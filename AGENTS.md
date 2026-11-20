@@ -5,9 +5,9 @@
 > **两条全局规则**
 >
 > 1. **本项目所有代码注释、UI 文案、提交信息、PR 描述统一使用中文。**
-> 2. 本文件只写「必须做什么 / 禁止做什么 / 去哪看」。长篇历史复盘已归档到
->    `docs/engineering-notes/ARCHIVE-agents-full-2026-11-01.md`（**非权威**，仅考古用；
->    与本文件或源码冲突时，以本文件与源码为准）。
+> 2. 本文件只写「必须做什么 / 禁止做什么 / 去哪看」。长篇历史复盘去 git 历史里翻
+>    （`git log -p -- AGENTS.md`），仓库内不再保留整份历史副本 —— 考古时以源码与
+>    `CHANGELOG.md` 为准。
 
 ---
 
@@ -56,9 +56,9 @@ app/src/main/kotlin/com/yunx/app/
 │   ├── backup/               认证备份（口令派生密钥 + AES-GCM）
 │   └── update/               UpdateChecker
 └── ui/
-    ├── MainScreen.kt         ★ 主容器：底部导航 + 覆盖层式二级页面 + 全局窗口弹窗
-    ├── SnackbarController.kt ★ 全局 Snackbar 通道
-    ├── navigation/MainTab.kt 底部 4 Tab 枚举
+    ├── MainScreen.kt         ★ 主框架（`MainRoute` destination）：底部导航 + 四个 Tab 内容 + 全局窗口弹窗；全屏页已全部迁出为 NavHost destination
+    ├── SnackbarController.kt ★ 全局 Snackbar 通道（`AppSnackbarHost` / `GlobalSnackbarHost`）
+    ├── navigation/           ★ AppNavHost（根 NavHost + 全局提示条宿主）· AppRoute（类型安全路由表，全屏页登记处）· AppGraph（应用级依赖图）· AppEvents（进程内事件通道）· MainTab（底部 4 Tab 枚举）
     ├── screens/              一级/二级页面 + 各平台 *CloudScreen / *AccountSheet / *SaveSheet + CloudDriveScaffold（★ 网盘页共享骨架）
     ├── drive/                网盘页共享件（CloudDriveBrowser 浏览主体 / CloudAccountSheet / CloudPickerSheet / DriveDirPicker / ShareFormSheet）
     ├── resolve/              解析结果页（ShareDetailScreen / ResolveFileActionSheet / DownloadLinkDialog）
@@ -67,7 +67,7 @@ app/src/main/kotlin/com/yunx/app/
     ├── viewmodel/            每个功能一个 ViewModel + 内嵌 Factory
     ├── components/           可复用组件（★ FileNameText / RemoteImage / RemoteImageLoader / 底栏三件套 / Markdown）
     ├── items/                CustomFabMenu / MultiSelectBar / PlatformLogos（★ 平台图标与可读名的唯一来源）
-    └── theme/                Color / Type / Theme / ★ AppThemeManager（主题与显示开关的唯一内存态）/ Motion / SquircleShape
+    └── theme/                Color / ColorContrast / Type / Theme / ★ AppThemeManager（主题与显示开关的唯一内存态）/ AppLanguage / Motion / SquircleShape / WindowLayout（★ 窗口宽度判据 isWideWindow 等）
 ```
 
 两个**不在** `app/src/main/kotlin` 下的关键路径：
@@ -82,13 +82,16 @@ app/src/main/kotlin/com/yunx/app/
 无 Hilt/Koin。每个 ViewModel 内嵌 `class Factory : ViewModelProvider.Factory`，依赖由 `ui/MainScreen.kt` 手工传入（样例 `ui/viewmodel/BookmarkViewModel.kt`）。
 
 ### 3.2 提示统一走全局 Snackbar
-`SnackbarController.show("…")` 是唯一出口；页面用 `rememberGlobalSnackbarHostState()` / `GlobalSnackbarHost()` 渲染。
-**禁止**：在 ViewModel 里持有 `SnackbarHostState`；用 Toast（唯一例外是 `MainScreen` 提前 return 的引导页，它不在 Scaffold 内）。
-全屏覆盖层与 `WindowDialog` 会遮住宿主 ⇒ 它们内部必须自带 `SnackbarHost`。
+`SnackbarController.show("…")` 是唯一出口；宿主 `AppSnackbarHost` 挂在 `ui/navigation/AppNavHost.kt` 根层（`rememberGlobalSnackbarHostState()`），主框架与全屏页共用同一条队列（「最上层宿主显示」，页面自建宿主仍优先）。提示条是否抬高由「当前有没有底栏」决定（见 §3.41）。
+**禁止**：在 ViewModel 里持有 `SnackbarHostState`；用 Toast（全仓零 `Toast.makeText`，没有例外）。
+`WindowDialog` 是独立窗口，盖不住根层宿主 ⇒ 弹窗内部必须自带一个 `SnackbarHost`（范例 `UpdateDialog`）。
 
-### 3.3 二级页面：`AnimatedVisibility` 全屏覆盖层，不用 NavHost
-`showXxx: Boolean` + `AnimatedVisibility(enter = fadeIn(tween(220)) + scaleIn(0.96f), exit = fadeOut(tween(180)) + scaleOut(0.96f))`，覆盖页必须自带 `BackHandler { onBack() }`。
-**禁止**：引入 Navigation-Compose 或任何路由表。
+### 3.3 二级页面：全屏页一律是 NavHost destination
+`ui/navigation/AppRoute.kt` 是**唯一**路由表（Navigation Compose 类型安全路由，`@Serializable` sealed interface）：`MainRoute` 主框架、`OnboardingRoute`、`AboutRoute` / `SupportRoute` / `ThemeRoute` / `LanguageRoute` / `LinkOpenRoute` / `MultiAccountDownloadRoute` / `BookmarkRoute` / `AnnouncementRoute(initialDetailId)` / `PreviewRoute`、`AccountLoginRoute(platform, addAccount)`（`AccountLoginPlatform` 11 家共用一页）、`XunleiVerifyRoute`、`VideoLoginRoute`。
+新增全屏页 = 加一个 `@Serializable` route + 在 `ui/navigation/AppNavHost.kt` 里 `composable<XxxRoute>{}`，入口一律从 `AppNavHost` 的 `navController.navigate(...)` 进；依赖走 `AppGraph`（同一个仓库 / 下载管理器实例），不新建第二份。
+过渡统一 `OverlayEnter` / `OverlayExit`（`fadeIn(220) + scaleIn(0.96)` / `fadeOut(160) + scaleOut(0.96)`），与迁移前的覆盖层动画保持一致。
+**返回一律走 NavHost 的 pop**：页面**不要再注册 `BackHandler`**（自己吞返回会吃掉手势进度，预测性返回就拿不到目标页预览）；`popBackStack` 由 NavHost 的 `PredictiveBackHandler` 驱动。
+**禁止**：另建一套 `showXxx: Boolean` + `AnimatedVisibility` 的全屏覆盖层；把不可序列化对象塞进 route 参数（跨页临时请求走 `ui/navigation/AppEvents.kt` 的进程内事件通道）。
 
 ### 3.4 设置项只能加在 `SettingsRepository`
 `data/prefs/SettingsRepository.kt`（SP 名 `yunx_settings`）是唯一入口：`var` + 自定义 getter/setter，值域用 `coerceIn` 兜住，默认值放 `companion object` 常量。
@@ -136,13 +139,13 @@ app/src/main/kotlin/com/yunx/app/
 
 ### 3.14 主页快捷方式：状态存 Room，不存设置
 `BookmarkEntity.homePinned`（`MIGRATION_13_14`）与 `homeLabel`（`MIGRATION_14_15`）经 `BookmarkDao.observeHomePinned()` / `updateHomePinned` / `updateHomeLabel` 读写。**禁止**用 `SettingsRepository` 存 ID 列表（会出现两份状态、删除残留、顺序不同步）。
-UI 在 `ui/screens/ResolveScreen.kt` 的 `HomeShortcutsSection`：**禁用 `LazyVerticalGrid`**（外层已纵向滚动，同向嵌套会崩），用 `chunked(HOME_SHORTCUT_COLUMNS = 4)` 手写行网格。
-瓦片文字规则唯一实现 `homeTileLabel(bookmark)`：自定义 `homeLabel` > `title` 前 `HOME_LABEL_MAX_LENGTH = 4` 字 > `platformShortLabel`。GitHub 收藏（`platform = "GITHUB"`）不得被网盘解析吞掉。
+**现状（按代码核实）**：数据层齐全，UI 层已无调用点——`BookmarkViewModel.homeBookmarks` / `setHomePinned` / `setHomeLabel` 全仓无使用者，`ui/screens/ResolveScreen.kt` 只保留了未使用的 `bookmarkViewModel` / `onOpenBookmarks` 两个参数（主页快捷方式网格与「管理」入口都已不在），`ui/screens/BookmarkScreen.kt` 也不再提供 pin 开关。**别照本节旧描述去 `ResolveScreen` 里找 `HomeShortcutsSection`**；要恢复这套 UI，先确认它是不是上游合并时被误删的。
+重建时的既有结论仍然成立：网格**禁用 `LazyVerticalGrid`**（外层已纵向滚动，同向嵌套会崩），用 `chunked(4)` 手写行网格；瓦片文字规则 = 自定义 `homeLabel` > `title` 前 4 字 > 平台可读名。GitHub 收藏（`platform = "GITHUB"`）不得被网盘解析吞掉（入口分流见 `ui/MainScreen.kt:749`）。
 
-### 3.15 叠加页：容器变换（Container Transform）机制已整体移除
-`SharedTransitionLayout` / `overlayRoute` / `OverlayPage` / `OVERLAY_KEY_*` **零命中**，不要再按旧描述找源侧/目标侧 modifier。
-现状：主界面之上有 4 个叠加页（关于云析 / 支持开发 / 主题与外观 / 收藏），各自 `AnimatedVisibility(visible = showXxx) + Modifier.fillMaxSize()` 叠在最外层 Box 内，与主界面是**叠加不是互斥**；引导页与 11 个登录页走 `if (showXxx) { XxxScreen(...); return }` 提前返回。
-共享元素现在只活在 `ui/screens/AnnouncementScreen.kt` 内部（列表项 ↔ 详情 ↔ 全屏看图）。叠加页仍须自带 `BackHandler`。
+### 3.15 页面级容器变换（Container Transform）已整体移除
+旧那套「主界面之上叠 4 个 `AnimatedVisibility(visible = showXxx) + Modifier.fillMaxSize()` 叠加页、引导页与登录页 `if (showXxx) { XxxScreen(...); return }` 提前返回」的写法**已不存在**：这些页面现在全是 NavHost destination（关于云析 / 支持开发 / 主题与外观 / 收藏 / 引导页 / 统一登录页等，见 §3.3），`ui/MainScreen.kt` 里只剩 `WindowDialog` 这类弹出层，不再有全屏 `AnimatedVisibility`。
+**不要再按旧描述找源侧 / 目标侧 modifier**（`sharedElement` 零命中）；共享元素只活在公告页内部：`ui/screens/AnnouncementScreen.kt` 的 `SharedTransitionLayout` + `ui/screens/AnnouncementListScreen.kt` / `ui/screens/AnnouncementDetailScreen.kt` 的 `sharedBounds`（列表项 ↔ 详情 ↔ 全屏看图）。
+凡是要「叠加」的新页面先想清楚：是全屏页（走 §3.3 的 route）还是弹窗（`WindowDialog` / `OverlayBottomSheet`），不要复活布尔覆盖层。
 
 ### 3.16 深色模式黑字：全屏页必须有 `Surface`
 `LocalContentColor` 默认是 `Color.Black`，只有 `Surface` / `Scaffold` 才会设成 `contentColorFor(底色)`。新增全屏覆盖页/手动布局页用 `Surface(Modifier.fillMaxSize(), color = colorScheme.surface)` 铺底；确需 `Modifier.background` 时每个 `Text` 都要显式给 `color`。
@@ -206,7 +209,7 @@ QQ 入口 = 先跳 QQ、失败再复制：`openQQGroup(context)` 用 `mqqapi://c
 其它已收口的坑：`/rb/delete` 返回 `800007` 需二次确认（补 `ignore_warn=1` 重试）、`990009` 表示上个任务未完成；访问码服务端生成不可自定义（UI 用 `PasscodeMode.SERVER_GENERATED`）；`share/receive` 不回传新文件 id，`transferFile` 靠重新列目录按文件名认领。
 
 ### 3.26 网盘页「+」新建菜单（个人盘）
-入口唯一：十家个人盘页顶栏搜索图标旁的「+」→ 新建文件夹 / 上传文件，多选态自动隐藏；**分享浏览页不挂**。共享组件 `CloudAddMenu` / `CreateFolderDialog` 与名称校验 `cloudNameError` 都在 `ui/screens/CloudFileSheets.kt`（校验：非空、非 `.` / `..`、不含 `/` `\` 与控制字符、≤255 字符）。
+入口唯一：十家个人盘页顶栏搜索图标旁的「+」→ 新建文件夹 / 上传文件，多选态自动隐藏；**分享浏览页不挂**。实现都在网盘页共享骨架 `ui/screens/CloudDriveScaffold.kt`：`showAddMenu` 状态 → `OverlayBottomSheet` 菜单，新建文件夹复用通用输入弹窗 `CloudDriveRenameDialog`（只换标题与占位文案，见 `CloudDriveScaffold.kt:589`），名称校验 `cloudNameError(raw)` 同在该文件（`CloudDriveScaffold.kt:576`：非空、非 `.` / `..`、不含 `/` `\` 与控制字符、≤255 字符）；浏览主体 `CloudDriveBrowser` 在 `ui/drive/CloudDriveScreen.kt`，十家平台页共用它。
 根目录取值各不相同：夸克/UC `"0"`、迅雷 `""`、百度 `"/"`（绝对路径，别拼成 `//名字`）、115 `Pan115Constants.ROOT_CID`、139 `"/"`、123 `"0"`。
 **禁止**：把 `onUploadFile` 传成空 lambda（默认 `null` 时就置灰标「开发中」）；自行兜底建目录错误（十家都没有错误码表，按「服务端报错就提示」处理）。
 `LaunchedEffect(目录) { listState.scrollToItem(...) }` 不能无条件执行，用 `rememberSaveable` 的 `appliedDirKey` 标记「已应用过一次」；`DriveScreen` 的 `LazyListState` 必须提升到 `AnimatedContent` 之外。
@@ -392,7 +395,7 @@ CDN：RANGE_WORKERS_CAP=8 · RANGE_IGNORED_TOLERANCE=3 · STAGGER_CAP=8 · STAGG
 
 1. **先读同类文件**再写新代码（加页面先读 `BookmarkScreen.kt` / `AboutScreen.kt`）。
 2. 涉及 **下载引擎 / Room 迁移 / 凭证存储**（`data/security`、`SecureAccountDaos`）的改动，**先说明方案并等用户确认**再改。
-3. **不引入新依赖、新架构**（DI 框架、Navigation-Compose、其他网络库）。确需引入时先说明必要性并取得同意。
+3. **不引入新依赖、新架构**（DI 框架、第二个导航库、其他网络库）。导航已统一在 `ui/navigation/`（Navigation Compose 类型安全路由 + `AppGraph` 手工依赖图，见 §3.3），新增页面按它登记即可，**不要再引入 NavHost 之外的导航方案或 DI 容器**。确需引入新依赖时先说明必要性并取得同意。
 
 ### 6.2 改动中
 

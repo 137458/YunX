@@ -39,7 +39,7 @@ chunkIoDispatcher：ThreadPoolExecutor(core = max = MAX_INFLIGHT_CHUNKS, 30s, Li
 val minChunkBytes = 256 * 1024L            // 「单片最小 256KB」= 分片数上限阀，不是「每片就是 256KB」
 val bySize = when { total < 5MB -> 1; total < 50MB -> 8; total < 500MB -> 32; else -> 64 }
 val want = maxOf(bySize, threads * 8)      // 每线程平均 8 片盈余
-return minOf(want, (total / minChunkBytes).toInt(), 512)   // 512 为硬封顶
+return minOf(want, (total / minChunkBytes).toInt().coerceAtLeast(1), 512)   // 512 为硬封顶，至少 1 片
 ```
 
 **实际单片 = `ceil(total / chunkCount)`**；只有弹性区（后 30%）才用 `ElasticAllocator` 按实测速度动态定块（`clamp(单路速度 × 5s, 256KB, 4MB)`，尾部收缩到 `remaining / workers`、下限 64KB）。小文件的分片数（⇒ 实际并发路数）可能低于用户设置的线程数，这是为避免碎片化的取舍 —— 排查「线程数没生效」先看这一层。
@@ -63,7 +63,7 @@ PREEMPT_ENDGAME_INFLIGHT = 3        PREEMPT_ENDGAME_MIN_AGE_MS = 3_000L
 
 ### 5.4 断点续传与分片计划签名
 
-`plan.txt` 形如 `chunks=37 total=39536652 main=25`；签名不一致时**整目录清空重下**。缓存目录 `context.externalCacheDir/download_tmp/{taskId}/`。改动分片规划算法会让**所有用户的现存断点失效**，必须在交付说明里写清。
+`plan.txt` 形如 `chunks=37 total=39536652 main=25`；签名不一致时**整目录清空重下**。缓存目录 `cacheBase()/download_tmp/{taskId}/`，其中 `cacheBase() = context.externalCacheDir ?: context.cacheDir`（外部缓存不可用时回退内部缓存）。改动分片规划算法会让**所有用户的现存断点失效**，必须在交付说明里写清。
 
 ### 5.5 进度落盘必须节流（ANR 历史）
 

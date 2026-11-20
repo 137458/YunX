@@ -26,7 +26,7 @@
 > **云析永远免费开源。** 如果你是在任何地方"花钱买到"的，说明你被骗了，请立即退款。
 > 任何收费版本均为二次打包的诈骗版本，与本项目无关。
 
-> **云析使用AGPL-3.0开源协议** 如果你使用了云析的代码，未经授权请遵守协议，同样以AGPL-3.0开放源代码
+> **云析使用 AGPL-3.0 开源协议** 如果你使用了云析的代码，未经授权请遵守协议，同样以 AGPL-3.0 开放源代码
 
 > 本仓库为 Android 端 App；官方 PC 端见 [YunX-Desktop](https://github.com/tidain/YunX-Desktop)
 
@@ -45,7 +45,7 @@
 
 - **视频链接解析** —— 粘贴抖音 / 小红书 / 快手 / 微博 / AcFun 的分享链接免登录直出直链；哔哩哔哩登录后画质更高，Pixiv 未登录只能拿到部分公开作品、在「账号」页粘贴浏览器 Cookie 后可解析全部作品（含 R18 与受限作品），哔哩哔哩的音视频分轨由应用内部合轨（不依赖 ffmpeg）
 
-- **高速下载** —— Range 分片并发 + 断点续传，任务保存请求头与固定分片规划，并发上限 32
+- **高速下载** —— Range 分片并发 + 断点续传，任务保存请求头与固定分片规划；单任务分片线程默认 32、上限 512，同时下载任务默认 3、上限 10
 
 - **在线预览与播放** —— 图片 / 视频 / 音频直接在线播放（逐请求带上 Referer / Cookie，直链不再 403）；网盘里的常见文本文件也能在线打开
 
@@ -119,22 +119,24 @@
 | 分类    | 选型                                           |
 | ----- | -------------------------------------------- |
 | 语言    | Kotlin                                       |
-| UI    | Jetpack Compose + Material 3                 |
-| 持久化   | Room（KSP 注解处理）+ SharedPreferences            |
+| UI    | Jetpack Compose（BOM 2026.09.00）+ Miuix 0.9.4（HyperOS 风格）；Expressive 组件用 `material3:1.5.0-alpha26` |
+| 持久化   | Room 2.8.5（KSP 2.3.12 注解处理）+ SharedPreferences |
 | 网络    | OkHttp 4.12.0（请求 + 分片下载）                     |
-| 预览播放  | Media3 ExoPlayer / Coil 3                    |
+| 预览播放  | Media3 ExoPlayer 1.4.1 / Coil 3.0.4           |
 | 音视频合轨 | MediaExtractor + MediaMuxer（系统原生，逐样本重封装不重编码） |
-| 构建    | Gradle + KSP                                 |
+| 构建    | Gradle 9.3.1（wrapper）+ AGP 9.1.1 + KSP 2.3.12 |
 
 ## 构建
 
-要求：minSdk 24，targetSdk 34。
+要求：minSdk 24、targetSdk 34、compileSdk 37；版本与依赖的真源是 `gradle/libs.versions.toml` 与 `gradle/wrapper/gradle-wrapper.properties`（AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.3.21 / KSP 2.3.12）。
 
 ```bash
 git clone https://github.com/CYQawa/YunX.git
+cd YunX
+./gradlew.bat assembleDebug   # Windows；其他平台用 ./gradlew
 ```
 
-用 Android Studio 打开项目直接构建即可。项目在 AndroidIDE 上开发调试，理论上也兼容其它 Android 构建环境。
+用 Android Studio 打开项目直接构建亦可（仓库自带 Gradle wrapper，无需本地安装 Gradle）。
 
 ## 友情推荐
 
