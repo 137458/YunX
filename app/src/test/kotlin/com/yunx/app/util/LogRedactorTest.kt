@@ -62,4 +62,15 @@ class LogRedactorTest {
         assertFalse(json.contains("secret123"))
         assertEquals("""{"username":"u","password":"<redacted>"}""", json)
     }
+
+    @Test
+    fun redactsCredentialAfterAuthorizationScheme() {
+        val bearer = LogRedactor.line("request Authorization: Bearer jwt-secret code=200")
+        assertFalse(bearer.contains("jwt-secret"))
+        assertEquals("request Authorization: <redacted> code=200", bearer)
+
+        val basic = LogRedactor.line("authorization=Basic dXNlcjpwYXNz")
+        assertFalse(basic.contains("dXNlcjpwYXNz"))
+        assertEquals("authorization=<redacted>", basic)
+    }
 }
