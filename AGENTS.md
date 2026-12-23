@@ -19,12 +19,12 @@
 | --- | --- |
 | 包名 / 源码根 | `com.yunx.app` / `app/src/main/kotlin/com/yunx/app` |
 | 语言 | Kotlin 2.3.21（JVM target 17） |
-| UI | Jetpack Compose + **Miuix 0.9.4**（HyperOS 风格）；仅 Expressive 专属组件用 `material3:1.5.0-alpha26` |
+| UI | Jetpack Compose + **Miuix 0.9.4**（HyperOS 风格）+ **COUI-Kit 17.0.2**（ColorOS 17 风格）；Expressive 使用稳定版 `material3:1.5.0` |
 | 持久化 | Room 2.8.5（KSP2，**库版本 24**）+ SharedPreferences（`yunx_settings`） |
 | 网络 | OkHttp 4.12.0 |
 | 预览播放 | Media3 1.4.1 ExoPlayer / Coil 3.0.4 |
-| 工具链 | AGP 9.1.1 / Gradle 9.3.1 / KSP 2.3.12 / Compose BOM 2026.09.00 |
-| SDK | minSdk 24 / targetSdk 34 / compileSdk 37 |
+| 工具链 | AGP 9.1.1 / Gradle 9.3.1 / KSP 2.3.12 / Compose BOM 2026.11.01 |
+| SDK | minSdk 31 / targetSdk 34 / compileSdk 37.1 |
 | 协议 | GNU AGPL-3.0 |
 
 - **支持 10 家网盘**：夸克、UC、迅雷、百度、139（和彩云）、123、115、光鸭、蓝奏云、蓝奏云优享版。
@@ -117,15 +117,14 @@ app/src/main/kotlin/com/yunx/app/
 ### 3.9 新增平台支持的完整清单
 成对创建 `{X}Api.kt` / `{X}Constants.kt` / `{X}AccountRepository.kt` / `{X}ResolveRepository.kt`（实现 `ShareResolveRepository`）/ `{X}Account{Entity,Dao}.kt` / `{X}AccountSheet.kt` / `{X}CloudScreen.kt` / `{X}LoginScreen.kt` / `{X}AccountViewModel.kt` / `{X}CloudViewModel.kt`，并在 `ShareLinkParser`、`DownloadPlatform`、`AppDatabase`、`ui/items/PlatformLogos.kt` 登记。
 
-### 3.10 material3 显式钉 alpha（Material 3 Expressive，勿顺手改回）
-`gradle/libs.versions.toml` 里的 `material3Expressive` 刻意覆盖 BOM 给的 1.4.0：ButtonGroup / SplitButton / ToggleButton / LoadingIndicator / MaterialShapes / FloatingToolbar 等**只存在于 1.5.0-alpha**。
+### 3.10 material3 显式钉版本（Material 3 Expressive）
+`gradle/libs.versions.toml` 里的 `material3Expressive` 显式固定为 1.5.0：ButtonGroup / SplitButton / ToggleButton / LoadingIndicator / MaterialShapes / FloatingToolbar 等 Expressive API 已在该稳定版提供。
 升 BOM 或该 alpha 前**逐条重核四条门槛**：① Kotlin metadata 可读（禁 `-Xskip-metadata-version-check` 伪造）；② `material3.aar` 内 `META-INF/.../aar-metadata.properties` 的 `minCompileSdk` ≤ compileSdk、`minAndroidGradlePluginVersion` ≤ AGP；③ manifest minSdk ≤ 24；④ pom 依赖的 `ui`/`foundation`/`runtime` 与 BOM 同线（跨线就是混版）。
 **数值的唯一真源**是 `libs.versions.toml` 中 `material3Expressive` 上方的注释，本节只写规则、不抄版本号。
 `MaterialTheme.motionScheme` 是 `@Composable` 属性：要把它给非 composable 的 lambda（`transitionSpec` / `remember` / 点击回调）用时，必须先在 composable 里取局部变量再捕获，否则报 `@Composable invocations can only happen from the context of a @Composable function`。
 
-### 3.11 minSdk 钉 24（勿降回 23）
-两道约束：miuix 0.9.4 与 `material3:1.5.0-alpha26` 的 AAR 清单都写 `minSdkVersion=24`；且 minSdk < 24 时 D8 把接口 `$default` 桥搬进合成 `Xxx$-CC` 类却不改写第三方 AAR 的调用点 ⇒ 运行时 `NoSuchMethodError: No static method weight$default(...)`（只有未混淆的 debug/CI 包暴露，release 的 R8 会先内联掉）。
-降回 23 的前提：① 依赖 AAR 的 minSdk 都先降；② 确认 AGP 已修该 D8 缺陷（**AGP 9.1.1 下尚未复验**，复验办法是用 debug 包打开带表格的 README 实测不崩）。
+### 3.11 minSdk 钉 31（COUI-Kit 硬要求）
+COUI-Kit 17.0.2 的 AAR 清单硬要求 `minSdkVersion=31`，官方文档明确禁止用 `overrideLibrary` 绕过；因此 YunX 统一提升到 minSdk 31。Miuix blur 仍要求 API 33 的着色器能力，但由运行时 `isRuntimeShaderSupported()` 降级，不改变安装下限。
 
 ### 3.12 文件名展示一律用 `FileNameText`
 `ui/components/FileNameText.kt`（受 `SettingsRepository.fileNameMultiLine` 控制）：默认单行 + 跑马灯，可折行最多 3 行；需要多行/居中就传 `maxLines` / `textAlign`。
@@ -258,7 +257,7 @@ AAR 里的 `libgojni.so` 没有 `DT_SONAME`，而 gomobile 的 `go.Seq.<clinit>`
 只用 `GET /api/v1/announcements?page=&pageSize=` 与 `{id}` 详情，管理端不碰；**判成功读 body 的 `success` 而非 HTTP 码**。列表接口计「客户端启动数」⇒ **禁止轮询**（调用点只有启动检查一次 + 手动刷新/翻页），`pageSize` 固定 100、翻页按 id 去重。
 已读纯客户端维护：`data/announcement/AnnouncementReadStore.kt` 存 SharedPreferences JSON 数组（上限 500），打开详情或关掉启动弹窗都算已读。详情按 id 缓存（同会话只请求一次，`viewCount` 只 +1），刷新必须让缓存作废（列表刷新先 `detailCache.clear()`，详情页走 `reloadCurrentDetail()` 而不是复用 `openDetail`）。弹窗候选 `pickPopupCandidate`：未读置顶 → 按 `publishAt`（null 退 `createdAt`）取最大 → 全读则不弹；启动检查失败静默。
 **禁止**：全局放开 `network_security_config.xml` 的 `base-config` 明文（只给 `yunx.cyqawa.os.kg` 开 `domain-config`；上 HTTPS 后同时删例外并改 `AnnouncementApi.BASE_URL`）；用 `BadgedBox`；把角标画在 `IconButton` 内（内部 `.clip(CircleShape)` 会切成水滴形，须套 48dp 外层 Box）；用 `produceState` 加载会变的 URL；正文换 WebView；再引图片库（唯一例外是 §3.43 的 Coil）。
-不用 `java.time`（minSdk 24 无脱糖），走 `AnnouncementTime.kt` 的 `SimpleDateFormat`（`Z` 是字面量，须配 `timeZone = UTC`）。共享元素形变：`resizeMode = RemeasureToBounds`、退出动画 ≥300ms、`visible` 只用 `detailId` 真值（`shownDetailId` 永不清空，否则详情页关不掉）。
+不用 `java.time`（统一走兼容日期解析路径），走 `AnnouncementTime.kt` 的 `SimpleDateFormat`（`Z` 是字面量，须配 `timeZone = UTC`）。共享元素形变：`resizeMode = RemeasureToBounds`、退出动画 ≥300ms、`visible` 只用 `detailId` 真值（`shownDetailId` 永不清空，否则详情页关不掉）。
 
 ### 3.36 凭证不再加密（明文落库）
 账号 Cookie/JWT、GitHub Token、下载任务请求头**一律明文落库**。`data/security/CredentialCipher.kt` 只有 `PlaintextCredentialCipher` 一个实现：`encrypt` 原样返回、`isEncrypted` 判前缀 `yunx:v1:`、`decrypt` 只对历史密文只读解一次；`PlaintextCredentialCipher.shared` 全进程唯一，DAO / `GitHubTokenStore` / `DownloadManager` 共用。

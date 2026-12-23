@@ -21,6 +21,8 @@ package com.yunx.app
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import com.itos.coui.material3.CouiMaterial3Style
+import com.itos.coui.theme.Coui
 import com.yunx.app.crash.CrashHandler
 import com.yunx.app.util.ArchiveProbe
 import com.yunx.app.util.TextCipher
@@ -73,6 +75,8 @@ class YunXApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // COUI-Kit 读取宿主 MaterialTheme 的动态色与字体；必须在任何 Compose UI 创建前初始化一次。
+        Coui.initialize(defaultStyle = CouiMaterial3Style())
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler(this))
         runCatching {
             val hits = ArchiveProbe.fast(this).toMutableList()
@@ -122,7 +126,7 @@ class YunXApp : Application() {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // TRIM_MEMORY_RUNNING_LOW 自 API 34 起被平台弃用，但 targetSdk 34 下 onTrimMemory 仍会回调，minSdk 24 需要该分支
+        // TRIM_MEMORY_RUNNING_LOW 自 API 34 起被平台弃用，但 targetSdk 34 下 onTrimMemory 仍会回调，minSdk 31 仍保留该分支
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             com.yunx.app.data.network.HttpClients.evictIdleConnections()
             android.util.Log.w("YunX", "onTrimMemory level=$level：已释放空闲连接")

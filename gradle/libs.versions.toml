@@ -1,6 +1,5 @@
 [versions]
-# AGP 9.1：compose 1.12.x（miuix 0.9.4 的编译基线）在 AAR metadata 里强制要求 AGP ≥ 9.1.0（实测 ui/foundation 1.12.1 与
-# material3-android 1.5.0-alpha26 的 minAndroidGradlePluginVersion 都是 9.1.0、minCompileSdk 都是 37），取 9.1 线最新 patch。
+# AGP 9.1：COUI-Kit 17.0.2 与 Compose 1.13.x 的 AAR metadata 要求 AGP ≥ 9.1.0、compileSdk 37.1，取 9.1 线最新 patch。
 # AGP 9 默认启用 built-in Kotlin，本项目继续用外部 KGP（kotlin-android + compose/serialization 插件 + KSP），
 # 由 gradle.properties 的 android.builtInKotlin=false 显式退出（AGP 9 官方过渡路径）。
 agp = "9.1.1"
@@ -8,10 +7,10 @@ agp = "9.1.1"
 # Kotlin 编译器允许读取 metadata 比自身新一个小版本的二进制（+1 窗口，2.3 读 2.4 合法），
 # 选 2.3 线是为了与 KSP 2.3.12（基于 Kotlin 2.3.20 前端）同源，避免跳到 2.4 后 KSP 尚无对应版本。
 kotlin = "2.3.21"
-# kotlin-stdlib 统一约束到 2.4.20（miuix 0.9.4 的传递依赖要求）：运行时取最高版本，避免
-# miuix / compose 1.12 在旧 stdlib 上缺方法；项目 Kotlin 2.3.21 编译器读 2.4 metadata 在官方 +1 兼容窗口内。
+# kotlin-stdlib 统一约束到 Miuix 0.9.4 / COUI-Kit 17.0.2 的 2.4.x 线；
+# 项目 Kotlin 2.3.21 编译器消费 2.4 metadata，仍处于官方 +1 兼容窗口。
 kotlinStdlib = "2.4.20"
-coreKtx = "1.17.0"
+coreKtx = "1.19.1"
 webkit = "1.17.1"   # 登录 WebView：关闭 X-Requested-With + 同步桌面 client hints（UserAgentMetadata）
 # androidx.lifecycle 全家桶统一取 2.9.2：runtime-ktx / viewmodel-ktx / viewmodel-compose 同组工件
 # 按 androidx 约定应同版本发布，历史上 runtime 2.9.2 + viewmodel 2.8.7 的混搭纯属漂移。
@@ -20,33 +19,26 @@ lifecycle = "2.9.2"
 # 并在 decorView 上初始化 ViewTree owner；Miuix 弹窗的 NavigationBackHandler 才能真正接到系统返回事件。
 activityCompose = "1.13.0"
 okhttp = "4.12.0"
-navigationevent = "1.1.2"   # 必须与 miuix 0.9.4 的 pom 对齐（它 requires navigationevent-compose 1.1.2），见下方依赖注释
-# miuix 0.9.4 以 Compose Multiplatform 1.12.0 编译，BOM 2026.09.00 起内含 compose 1.12.1（runtime/ui/foundation），与之对齐
-composeBom = "2026.09.00"
-# 刻意覆盖 BOM 给的 material3 1.4.0（Expressive 的 ButtonGroup/LoadingIndicator/波浪进度条等组件只在 1.5.0-alpha）。
-# 四条门槛核对结论（2026-10-10 由 alpha18 升到 alpha26，升 BOM 或该 alpha 前按 AGENTS.md §3.10 重核；①②③ 的数值都是从工件里读出来的实测值，不是文档转述）：
-# ① Kotlin metadata：alpha26 的 pom 依赖 kotlin-stdlib 2.1.20（alpha18 同），项目 Kotlin 2.3.21 向后兼容可读；
-# ② AAR 门槛：material3.aar 内 META-INF/com/android/build/gradle/aar-metadata.properties 写 minCompileSdk=37、
-#    minAndroidGradlePluginVersion=9.1.0（alpha18 当年是 35 / 8.6.0），项目 compileSdk 37 + AGP 9.1.1 满足；
-# ③ manifest minSdk=24（alpha18 / alpha22 是 23），与项目 minSdk 24 齐平；
-# ④ compose 编译基线：alpha26 的 pom 依赖 ui/foundation/runtime 1.12.0-beta01，与 BOM 2026.09.00 强制的 1.12.1 同属 1.12 线。
-#    升版就是因为 alpha18 的基线停在 1.11.0-beta02，而 compose 1.12.1 的 aar-metadata 要求 minCompileSdk=37 / AGP ≥ 9.1.0，
-#    等于让 1.11 线编译的 material3 跑在 1.12 线上（混版，Expressive 组件运行时行为无人背书）。
-material3Expressive = "1.5.0-alpha26"
+navigationevent = "1.1.2"   # Miuix 0.9.4 与本地预测性返回实现的稳定基线
+# Compose BOM 2026.11.01 解析到 1.13.0，和 COUI-Kit 17.0.2 的直接依赖一致；
+# Miuix 0.9.4 的液态组件已在该解析结果上完成编译验证。
+composeBom = "2026.11.01"
+# Material3 1.5.0 已将 Expressive 组件稳定化，并和 Compose 1.13.0 解析线共存。
+material3Expressive = "1.5.0"
 # Navigation Compose：预测性返回由 NavHost 内部的 PredictiveBackHandler 驱动（反编译 2.9.5 的
 # NavComposeUtils_androidKt 确认调用 androidx.activity.compose.PredictiveBackHandler；该能力自 2.8.0 起提供）。
 # 2.9.5 的 aar-metadata 为 minCompileSdk=35 / AGP ≥ 8.6.0，本项目 compileSdk 37 + AGP 9.1.1 满足；
-# 其 pom 依赖 compose runtime/ui/animation 1.7.2，由 BOM 2026.09.00 的 1.12.1 取高版本覆盖。
+# 其 pom 依赖 compose runtime/ui/animation 1.7.2，由 BOM 2026.11.01 的 1.13.0 取高版本覆盖。
 navigation = "2.9.5"
 
 # Room 2.7 起正式支持 KSP2（KSP 2.x 默认走 KSP2 处理器），2.6.1 只兼容 KSP1
 room = "2.8.5"
 ksp = "2.3.12"
 material = "1.14.0"   # 官方 Material 主库，自带 com.google.android.material.color.utilities 包
-# miuix 0.9.4（HyperOS Compose）：传递依赖 kotlin-stdlib 2.4.20 + CMP foundation 1.12.0（均由 Gradle 取最高版本解析）。
-# 消费方真实门槛 = Kotlin metadata +1 窗口（2.3 读 2.4）、compose 运行时 ≥ 1.12（BOM 2026.09.00）、
-# compose 1.12.x 强制 AGP ≥ 9.1、minSdk 24 —— 分别由 kotlin 2.3.21 / BOM / agp 9.1.1 / 项目 minSdk 满足。
+# Miuix 0.9.4 是当前可与本地 liquid blur API 完整兼容的最新稳定版；beta/rc 版本待液态组件迁移后再升。
 miuix = "0.9.4"
+# COUI-Kit 17.0.2（ColorOS 17 视觉组件；核心 AAR minSdk 31，官方要求 API 31+）。
+couiKit = "17.0.2"
 kotlinx-serialization = "1.11.0"
 markdownRenderer = "0.35.0"   # mikepenz/multiplatform-markdown-renderer（GFM 渲染；0.35.0 用 Kotlin 2.1.x 编译，2.3 读 2.1 metadata 向后兼容）
 
@@ -75,6 +67,10 @@ miuix-ui-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.
 miuix-blur-android = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
 miuix-preference-android = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
 miuix-icons-android = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+# COUI-Kit（ColorOS 17）：核心、Material 3 适配和官方图标保持同一版本。
+coui = { module = "io.github.itoseo:coui", version.ref = "couiKit" }
+coui-material3 = { module = "io.github.itoseo:coui-material3", version.ref = "couiKit" }
+coui-icons = { module = "io.github.itoseo:coui-icons", version.ref = "couiKit" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

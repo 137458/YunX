@@ -22,7 +22,7 @@ import android.media.MediaFormat
 import android.os.Build
 
 /**
- * `MediaFormat#getInteger(key, fallback)` 自 API 29 才提供，而本应用 minSdk 24。
+ * `MediaFormat#getInteger(key, fallback)` 自 API 29 才提供，仍统一走兼容读取封装。
  * 低版本直接调用会在 24–28 的设备上抛 NoSuchMethodError；改用单参 `getInteger(key)`
  * 时缺键又会抛 IllegalStateException（`KEY_ROTATION`、`KEY_MAX_INPUT_SIZE` 都属可选键）。
  */

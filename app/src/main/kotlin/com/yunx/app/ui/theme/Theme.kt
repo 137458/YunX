@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.findViewTreeNavigationEventDispatcherOwner
+import com.itos.coui.theme.LocalCouiDarkTheme
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -225,7 +226,11 @@ fun ComposeEmptyActivityTheme(
             MaterialTheme(
                 colorScheme = md3Colors,
                 typography = Typography,
-                content = content
+                content = {
+                    // 只提供宿主的明暗状态，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；
+                    // 不包一层固定 CouiTheme，避免覆盖 Miuix/Monet 的动态色。
+                    CompositionLocalProvider(LocalCouiDarkTheme provides isDark, content = content)
+                }
             )
         }
         if (navOwner != null) {

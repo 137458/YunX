@@ -76,6 +76,10 @@ import com.yunx.app.data.download.DownloadSaver
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.CouiSettingsDivider
+import com.yunx.app.ui.components.CouiSettingsGroup
+import com.yunx.app.ui.components.CouiSettingsNavigationRow
+import com.yunx.app.ui.components.CouiSettingsSwitchRow
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.LocaleController
@@ -423,16 +427,13 @@ fun SettingsScreen(
             )
         }
 
-        // ---------- 分类 3: 通用 ----------
-        SmallTitle(text = AppStrings.get(R.string.section_general))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        // ---------- 分类 3: 通用（COUI-Kit） ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.section_general),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            // 上游 v1.3.1 新增「列表缩略图」：关掉后列表行退回文件图标，且不再向网盘发取图请求。
-            // 读 AppThemeManager 的 Compose 内存态（改动即时反映到已打开的文件列表），写回同一管理器做持久化。
-            SwitchPreference(
+            // 列表缩略图开关直接读 AppThemeManager，保证已打开的网盘列表立即重组。
+            CouiSettingsSwitchRow(
                 checked = AppThemeManager.cloudThumbnails,
                 onCheckedChange = { checked ->
                     AppThemeManager.setCloudThumbnails(context, checked)
@@ -442,35 +443,47 @@ fun SettingsScreen(
                     AppStrings.get(R.string.settings_thumbnails_desc_on)
                 } else {
                     AppStrings.get(R.string.settings_thumbnails_desc_off)
-                }
+                },
             )
-            SwitchPreference(
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
                 checked = clipboardSuggest,
                 onCheckedChange = { checked ->
                     clipboardSuggest = checked
                     settingsRepo.clipboardSuggestEnabled = checked
                 },
                 title = AppStrings.get(R.string.settings_clipboard_detect),
-                summary = if (clipboardSuggest) AppStrings.get(R.string.settings_clipboard_detect_desc_on) else AppStrings.get(R.string.settings_clipboard_detect_desc_off)
+                summary = if (clipboardSuggest) {
+                    AppStrings.get(R.string.settings_clipboard_detect_desc_on)
+                } else {
+                    AppStrings.get(R.string.settings_clipboard_detect_desc_off)
+                },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_check_update),
                 summary = AppStrings.get(R.string.settings_check_update_desc),
-                onClick = onCheckUpdate
+                onClick = onCheckUpdate,
             )
-            SwitchPreference(
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
                 checked = acceptPrerelease,
                 onCheckedChange = { checked ->
                     acceptPrerelease = checked
                     settingsRepo.acceptPrereleaseUpdate = checked
                 },
                 title = AppStrings.get(R.string.settings_accept_prerelease),
-                summary = if (acceptPrerelease) AppStrings.get(R.string.settings_accept_prerelease_desc_on) else AppStrings.get(R.string.settings_accept_prerelease_desc_off)
+                summary = if (acceptPrerelease) {
+                    AppStrings.get(R.string.settings_accept_prerelease_desc_on)
+                } else {
+                    AppStrings.get(R.string.settings_accept_prerelease_desc_off)
+                },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_export_log),
                 summary = AppStrings.get(R.string.settings_export_log_desc),
-                onClick = { showLogDialog = true }
+                onClick = { showLogDialog = true },
             )
         }
 

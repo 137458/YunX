@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.Color
  * Material 3 Expressive 的加载 / 进度指示器封装。
  *
  * 为什么包一层：`LoadingIndicator` 与波浪进度条目前只在 material3 1.5.0-alpha 中
- * （见 `gradle/libs.versions.toml` 里 material3Expressive 的说明），API 可能随 alpha 变动；
+ * （见 `gradle/libs.versions.toml` 里 material3Expressive 的说明），当前使用稳定 API；
  * 调用点统一走这里，将来升级 alpha 或退回稳定版只需要改本文件，不用动几十个调用点。
  *
  * 选型约定（避免同一页面里两种加载指示器风格混杂）：

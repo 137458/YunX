@@ -38,7 +38,7 @@ import androidx.core.content.ContextCompat
  *     只能看「通知总开关」是否被关闭（国产 ROM 常默认关闭）；
  *   - 存储：Android 10+（Q）写公共目录走 MediaStore，**不需要**任何存储权限；
  *     只有 Android 9- 需要 `WRITE_EXTERNAL_STORAGE`（Manifest 里带 `maxSdkVersion="29"`）；
- *   - 后台运行：「忽略电池优化」白名单（API 23+ 可用，minSdk 24 恒满足），
+ *   - 后台运行：「忽略电池优化」白名单（API 23+ 可用，minSdk 31 恒满足），
  *     加入后息屏/后台不会被系统冻结，是「锁屏后保持下载」生效的前提。
  *
  * ★ 这些检查都是"读状态"，只有 `ActivityResultContracts.RequestPermission` 才能真的弹授权框，

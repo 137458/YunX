@@ -44,15 +44,15 @@ val releaseSigningReady: Boolean = releaseKeystorePath != null &&
 
 android {
     namespace = "com.yunx.app"
-    compileSdk = 37
+    // COUI-Kit 17.0.2 的 AAR metadata 要求 compileSdk 37.1（AGP 9.1 支持 minor API level）。
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.yunx.app.preview"
-        // minSdk 24 现在有两道硬约束：miuix 0.9.4 的 AAR 清单写的就是 minSdkVersion=24（material3 1.5.0-alpha26 同），
-        // 以及 AGP 8.13 的 D8 脱糖缺陷 —— minSdk < 24 时它把接口的 $default 桥方法（如 RowScope.weight$default）
-        // 搬进 $-CC 伴生类，却不改写第三方库字节码里的调用点，未混淆（debug）的包渲染 README 表格必崩 NoSuchMethodError。
-        // 该缺陷在 AGP 9.1.1 下尚未复验，别按「换了工具链就能降 23」动手；完整原因与实测证据见 AGENTS.md §3.11。
-        minSdk = 24
+        // COUI-Kit 17.0.2 官方硬要求 API 31，不能用 overrideLibrary 绕过；因此本版本正式提升最低系统版本。
+        minSdk = 31
         targetSdk = 34
         versionCode = 15
         versionName = "1.3.1"
@@ -68,7 +68,7 @@ android {
             keyPassword = "android"
         }
         // 正式发布签名：只在环境变量齐备时注册（本地不导出时不注册，见文件顶部说明）。
-        // 签名方案交给 AGP 按 minSdk 决定（minSdk 24 ⇒ v2 即可，不再显式开关 v1/v2，避免 API 变更踩坑）。
+        // 签名方案交给 AGP 按 minSdk 决定（minSdk 31 ⇒ v2 即可，不再显式开关 v1/v2，避免 API 变更踩坑）。
         if (releaseSigningReady) {
             create("release") {
                 storeFile = releaseKeystorePath?.let { file(it) }
@@ -177,6 +177,10 @@ dependencies {
     implementation(libs.miuix.blur.android)
     implementation(libs.miuix.preference.android)
     implementation(libs.miuix.icons.android)
+    // COUI-Kit（ColorOS 17）：与 Miuix 并存，设置页和部分新交互使用 COUI 组件。
+    implementation(libs.coui)
+    implementation(libs.coui.material3)
+    implementation(libs.coui.icons)
     // 版本约束见 libs.versions.toml 的 androidx-navigationevent-compose 注释（与 miuix 0.9.4 的 pom 对齐）
     implementation(libs.androidx.navigationevent.compose)
     // 导航：NavHost 承载系统预测性返回（实现细节见 libs.versions.toml 的 navigation 注释）

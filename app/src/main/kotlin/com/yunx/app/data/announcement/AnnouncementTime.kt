@@ -30,7 +30,7 @@ import java.util.TimeZone
  *
  * 服务端时间统一是 **UTC ISO 8601**（形如 `2026-10-04T10:00:00.000Z`），展示前必须转本地时区。
  *
- * ★ 这里刻意不用 `java.time` / `Instant`：项目 minSdk = 24（见 app/build.gradle.kts），
+ * ★ 这里刻意不用 `java.time` / `Instant`：项目保持跨版本日期解析路径（见 app/build.gradle.kts），
  *   而 `java.time` 要 API 26 才有，也没开 core library desugaring —— 用了就是 API 24/25 上的
  *   `NoClassDefFoundError`。SimpleDateFormat 虽然老，但 24 起就在，无兼容风险。
  */

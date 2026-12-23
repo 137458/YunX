@@ -27,7 +27,7 @@ import javax.crypto.spec.SecretKeySpec
  * 上传用到的纯计算：十六进制 / Base64 / HMAC / OSS 签名 / 迅雷 gcid。
  *
  * 单独抽出来是因为这些是最容易算错、又最适合单测的部分（不碰 Android、不碰网络）。
- * Base64 自己实现是为了两件事：`java.util.Base64` 要 API 26（本项目 minSdk 24），
+ * Base64 自己实现是为了两件事：保持上传签名实现无平台分支，
  * 而 `android.util.Base64` 在 JVM 单测里直接抛 "not mocked"。
  */
 internal object UploadSigning {

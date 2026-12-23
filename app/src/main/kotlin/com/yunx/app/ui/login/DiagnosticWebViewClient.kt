@@ -176,7 +176,7 @@ internal open class DiagnosticWebChromeClient : WebChromeClient() {
 // RestrictedApi + DEPRECATION：该 feature 在 androidx.webkit 里标了 @RestrictTo(LIBRARY_GROUP)；
 // 1.15.0 起弃用不是有了替代 API，而是「移除 X-Requested-With 的 origin trial 已结束」——
 // 现代 WebView 默认已不发送该头，此 API 变成 no-op。保留调用是为了继续覆盖仍发送该头的
-// 旧 WebView（minSdk 24 的老设备），对新 WebView 无副作用。
+// 旧 WebView 兼容路径，对新 WebView 无副作用。
 @SuppressLint("RestrictedApi")
 @Suppress("DEPRECATION")
 internal fun WebSettings.suppressRequestedWithHeader() {
