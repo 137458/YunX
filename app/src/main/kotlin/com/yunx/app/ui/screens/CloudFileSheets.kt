@@ -24,9 +24,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,40 +37,39 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunx.app.data.network.model.ShareInfo
 import com.yunx.app.data.upload.UploadPhase
 import com.yunx.app.data.upload.UploadProgress
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
-/** 分享结果（WindowDialog）：链接 + 提取码 + 复制 */
+/** 分享结果（常驻 GlassOverlayDialog）：链接 + 提取码 + 复制 */
 @Composable
 internal fun ShareResultDialog(
     info: ShareInfo,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    show: Boolean = true
 ) {
     val context = LocalContext.current
+    val haptics = rememberHaptics()
     val platformName = when {
         info.shareUrl.contains("139.com") -> AppStrings.get(R.string.platform_c139)
         info.shareUrl.contains("123pan") || info.shareUrl.contains("123865") -> AppStrings.get(R.string.platform_pan123)
@@ -88,8 +85,8 @@ internal fun ShareResultDialog(
             append(AppStrings.get(R.string.csa_share_passcode_line, info.passcode))
         }
     }
-    WindowDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         onDismissRequest = onDismiss,
         title = AppStrings.get(R.string.csa_share_success)
     ) {
@@ -123,25 +120,27 @@ internal fun ShareResultDialog(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_copy_all),
+                GlassDialogButton(
                     onClick = {
+                        haptics.confirm()
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.setPrimaryClip(ClipData.newPlainText("share_text", shareText))
                         SnackbarController.show(AppStrings.get(R.string.csa_share_text_copied))
                     },
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
+                ) {
+                    Text(AppStrings.get(R.string.csa_copy_all), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColorsPrimary()
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(AppStrings.get(R.string.csa_done), style = MiuixTheme.textStyles.button)
                 }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 
@@ -169,16 +168,20 @@ internal fun rememberUploadPicker(onPicked: (List<Uri>) -> Unit): () -> Unit {
 }
 
 /**
- * 上传进度弹窗：第几个/共几个、文件名、字节进度与阶段，只留一个「取消」。
+ * 上传进度弹窗（常驻 GlassOverlayDialog）：第几个/共几个、文件名、字节进度与阶段，只留一个「取消」。
  *
  * 点外部不关闭、没有「确定」——上传是真在后台跑的，随手关掉弹窗会让人误以为停了。
- * 进度条用 miuix 表面色自绘（`LinearProgressIndicator` 的进度态在 miuix 里没有稳定 API，
- * 这里只画一条 4dp 的圆角进度轨，观感与设置页的进度条一致）。
+ * 使用 Miuix 原生 `LinearProgressIndicator` 与共享 `FileNameText`（遵守 §3.12）。
  */
 @Composable
-internal fun UploadProgressDialog(progress: UploadProgress, onCancel: () -> Unit) {
-    WindowDialog(
-        show = true,
+internal fun UploadProgressDialog(
+    progress: UploadProgress,
+    onCancel: () -> Unit,
+    show: Boolean = true
+) {
+    val haptics = rememberHaptics()
+    GlassOverlayDialog(
+        show = show,
         // 上传在后台真跑，随手关弹窗会让人误以为停了：仅「取消」能结束
         onDismissRequest = { },
         title = if (progress.count > 1) {
@@ -191,29 +194,20 @@ internal fun UploadProgressDialog(progress: UploadProgress, onCancel: () -> Unit
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
+            FileNameText(
                 text = progress.name,
                 style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.Medium
             )
-            // 进度轨：底色 + 按 fraction 铺满的前景色
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(rememberSquircleShape(2.dp))
-                    .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progress.fraction)
-                        .height(4.dp)
-                        .clip(rememberSquircleShape(2.dp))
-                        .background(MiuixTheme.colorScheme.primary)
+            LinearProgressIndicator(
+                progress = progress.fraction,
+                modifier = Modifier.fillMaxWidth(),
+                height = 4.dp,
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = MiuixTheme.colorScheme.primary,
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest
                 )
-            }
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -234,11 +228,14 @@ internal fun UploadProgressDialog(progress: UploadProgress, onCancel: () -> Unit
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))
-            Button(
-                onClick = onCancel,
+            GlassDialogButton(
+                onClick = {
+                    haptics.confirm()
+                    onCancel()
+                },
                 enabled = !progress.cancelling,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary()
+                role = GlassDialogButtonRole.Destructive,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = if (progress.cancelling) AppStrings.get(R.string.csa_cancelling) else AppStrings.get(R.string.csa_cancel_upload),

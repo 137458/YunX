@@ -53,9 +53,11 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -75,20 +77,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.ScrollToTopButton
+import com.yunx.app.ui.components.SyncedGlassTextField
+import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.drive.CloudStepHeader as CloudStepHeader
 import com.yunx.app.ui.drive.DrivePickerErrorPane as DrivePickerErrorPane
 import com.yunx.app.ui.items.MultiSelectAction
 import com.yunx.app.ui.items.MultiSelectBar
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.ShareFileRow
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.delay
@@ -107,11 +112,12 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedTextField
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 // CloudStepHeader / DrivePickerErrorPane 已下沉为 ui/drive 通用件；
 // 此处别名引入，保持同包调用点（CloudDriveScreen.kt）不变
 
@@ -174,11 +180,15 @@ internal fun CloudDriveScaffold(
         }
     }
 
+    // 按 AGENTS §3.26 仅在目录切换时恢复一次滚动位置，避免搜索过滤变更 displayFiles.size 触发跳滚
     val currentDirKey = remember(pathNames) { pathNames.joinToString("/") }
-    LaunchedEffect(currentDirKey, displayFiles.size) {
-        // 索引必须钳制：开启搜索后列表项变少，历史保存的下标可能越界
-        val saved = scrollPositions[currentDirKey] ?: 0
-        listState.scrollToItem(saved.coerceIn(0, displayFiles.size.coerceAtLeast(0)))
+    var appliedDirKey by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentDirKey) {
+        if (appliedDirKey != currentDirKey) {
+            val saved = scrollPositions[currentDirKey] ?: 0
+            listState.scrollToItem(saved.coerceIn(0, displayFiles.size.coerceAtLeast(0)))
+            appliedDirKey = currentDirKey
+        }
     }
 
     val recordScroll = {
@@ -187,22 +197,24 @@ internal fun CloudDriveScaffold(
 
     val listBackdrop = rememberBlurBackdrop()
 
-    Box(modifier = modifier.fillMaxSize()) {
-        PullToRefresh(
-            pullToRefreshState = rememberPullToRefreshState(),
-            isRefreshing = isRefreshing,
-            onRefresh = onRefresh,
-            contentPadding = scaffoldPadding,
-            topAppBarScrollBehavior = scrollBehavior,
-            modifier = Modifier
-                .fillMaxSize()
-                .blurBackdropSource(listBackdrop)
-        ) {
-            LazyColumn(
-                state = listState,
+    CompositionLocalProvider(LocalBlurBackdrop provides listBackdrop) {
+        Box(modifier = modifier.fillMaxSize()) {
+            PullToRefresh(
+                pullToRefreshState = rememberPullToRefreshState(),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                contentPadding = scaffoldPadding,
+                topAppBarScrollBehavior = scrollBehavior,
                 modifier = Modifier
                     .fillMaxSize()
-                    .scrollEndHaptic(),
+                    .blurBackdropSource(listBackdrop)
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .overScrollVertical()
+                        .scrollEndHaptic(),
                 contentPadding = PaddingValues(
                     start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
                     top = 16.dp + scaffoldPadding.calculateTopPadding(),
@@ -435,17 +447,18 @@ internal fun CloudDriveScaffold(
         }
     }
 
-    // 「新建文件夹」输入弹窗：复用重命名弹窗，只改标题与占位文案
-    val createFolder = onCreateFolder
-    if (createFolder != null) {
-        CloudDriveRenameDialog(
-            show = showCreateFolder,
-            initialName = "",
-            onConfirm = { name -> createFolder(name) },
-            onDismiss = { showCreateFolder = false },
-            title = AppStrings.get(R.string.csa_new_folder),
-            label = AppStrings.get(R.string.csa_folder_name)
-        )
+        // 「新建文件夹」输入弹窗：复用重命名弹窗，只改标题与占位文案
+        val createFolder = onCreateFolder
+        if (createFolder != null) {
+            CloudDriveRenameDialog(
+                show = showCreateFolder,
+                initialName = "",
+                onConfirm = { name -> createFolder(name) },
+                onDismiss = { showCreateFolder = false },
+                title = AppStrings.get(R.string.csa_new_folder),
+                label = AppStrings.get(R.string.csa_folder_name)
+            )
+        }
     }
 }
 
@@ -510,25 +523,21 @@ fun CloudDriveLoadingView(modifier: Modifier = Modifier) {
     }
 }
 
-/** 空目录 / 无匹配结果文本项 */
+/** 空目录 / 无匹配结果视图（统一复用共享 EmptyState） */
 @Composable
 fun CloudDriveEmptyView(
     isEmpty: Boolean,
     searchQuery: String = "",
     modifier: Modifier = Modifier
 ) {
-    Text(
-        text = if (isEmpty) AppStrings.get(R.string.csa_dir_empty) else AppStrings.get(R.string.csa_no_match_files, searchQuery.trim()),
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 32.dp),
-        textAlign = TextAlign.Center
+    EmptyState(
+        symbol = if (isEmpty) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Search,
+        title = if (isEmpty) AppStrings.get(R.string.csa_dir_empty) else AppStrings.get(R.string.csa_no_match_files, searchQuery.trim()),
+        modifier = modifier.fillMaxWidth()
     )
 }
 
-/** 通用删除二次确认弹窗（WindowDialog，无 Scrim 叠黑与 Back 拦截冲突） */
+/** 通用删除二次确认弹窗（常驻 GlassOverlayDialog + GlassDialogButton） */
 @Composable
 fun CloudDriveDeleteDialog(
     show: Boolean,
@@ -537,7 +546,8 @@ fun CloudDriveDeleteDialog(
     message: String,
     onConfirm: () -> Unit
 ) {
-    WindowDialog(
+    val haptics = rememberHaptics()
+    GlassOverlayDialog(
         show = show,
         onDismissRequest = onDismissRequest,
         title = title
@@ -552,27 +562,26 @@ fun CloudDriveDeleteDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
+                GlassDialogButton(
                     onClick = onDismissRequest,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     onClick = {
+                        haptics.confirm()
                         onDismissRequest()
                         onConfirm()
                     },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        color = MiuixTheme.colorScheme.error,
-                        contentColor = MiuixTheme.colorScheme.onError
-                    )
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(AppStrings.get(R.string.csa_delete), style = MiuixTheme.textStyles.button)
                 }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 
@@ -592,7 +601,7 @@ internal fun cloudNameError(raw: String): String? {
     }
 }
 
-/** 通用重命名弹窗（WindowDialog + Miuix TextField） */
+/** 通用重命名 / 新建文件夹弹窗（常驻 GlassOverlayDialog + SyncedGlassTextField + GlassDialogButton） */
 @Composable
 fun CloudDriveRenameDialog(
     show: Boolean,
@@ -604,17 +613,24 @@ fun CloudDriveRenameDialog(
     /** 输入框占位文案 */
     label: String = AppStrings.get(R.string.csa_new_file_name),
 ) {
-    if (!show) return
-    var name by remember(initialName) { mutableStateOf(initialName) }
-    var nameEdited by remember(initialName) { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    var name by remember { mutableStateOf(initialName) }
+    var nameEdited by remember { mutableStateOf(false) }
+    // 每次打开弹窗时同步初始名并重置校验标志（退场期间保留原值，避免关闭动画闪烁）
+    LaunchedEffect(show, initialName) {
+        if (show) {
+            name = initialName
+            nameEdited = false
+        }
+    }
     val nameError = cloudNameError(name)
-    WindowDialog(
+    GlassOverlayDialog(
         show = show,
         onDismissRequest = onDismiss,
         title = title
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = name,
                 onValueChange = {
                     name = it
@@ -639,31 +655,33 @@ fun CloudDriveRenameDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
+                GlassDialogButton(
                     onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     onClick = {
+                        haptics.confirm()
                         onDismiss()
                         if (nameError == null && name.trim() != initialName) {
                             onConfirm(name.trim())
                         }
                     },
                     enabled = nameError == null && name.trim() != initialName,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColorsPrimary()
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(AppStrings.get(R.string.rs_confirm), style = MiuixTheme.textStyles.button)
                 }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 
-/** 抽屉内通用操作项行（Squircle 图标底板 + 标题 + 副标题） */
+/** 抽屉内通用操作项行（Squircle 圆角波纹裁切 + 轻触感反馈 + 图标底板 + 标题 + 副标题） */
 @Composable
 fun CloudActionItem(
     icon: ImageVector,
@@ -672,10 +690,15 @@ fun CloudActionItem(
     tint: Color,
     onClick: () -> Unit
 ) {
+    val haptics = rememberHaptics()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .squircleClip(12.dp)
+            .clickable {
+                haptics.tick()
+                onClick()
+            }
             .padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -706,29 +729,5 @@ fun CloudActionItem(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
-    }
-}
-
-/** Miuix 纯原生胶囊选择标签（替代 MD3 FilterChip） */
-@Composable
-fun CloudSelectChip(
-    selected: Boolean,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = rememberSquircleShape(10.dp),
-        color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurface,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
     }
 }

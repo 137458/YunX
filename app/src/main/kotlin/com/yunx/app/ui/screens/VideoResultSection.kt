@@ -40,7 +40,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -49,14 +51,13 @@ import top.yukonga.miuix.kmp.icon.symbol.Music1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -69,14 +70,16 @@ import com.yunx.app.data.network.video.VideoMedia
 import com.yunx.app.data.network.video.VideoMediaKind
 import com.yunx.app.data.network.video.VideoParseResult
 import com.yunx.app.R
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.RemoteImage
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.preview.MediaPlayerPane
 import com.yunx.app.ui.preview.PreviewKind
 import com.yunx.app.ui.preview.PreviewLauncher
 import com.yunx.app.ui.preview.PreviewMedia
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
 import java.text.SimpleDateFormat
@@ -88,15 +91,17 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import com.yunx.app.ui.components.blurBackdropSource
-import com.yunx.app.ui.components.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 视频解析结果展示区（已全量适配 Miuix 规范）：
@@ -134,8 +139,21 @@ fun VideoResultSection(
             modifier = modifier
         )
     } else {
+        val scaffoldPadding = LocalScaffoldPadding.current
         BackHandler { onBack() }
-        Column(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = scaffoldPadding.calculateTopPadding() + 16.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + 16.dp
+                )
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -149,7 +167,8 @@ fun VideoResultSection(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onBack) {
-                    SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back),
+                    SymbolBackIcon(
+                        contentDescription = AppStrings.get(R.string.csa_back),
                         tint = MiuixTheme.colorScheme.onSurfaceSecondary
                     )
                 }
@@ -268,44 +287,53 @@ private fun VideoMediaGridLayout(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = result.title.ifBlank { AppStrings.get(R.string.vm_video_gallery_title) },
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(onClick = onBack) {
-                SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back),
-                    tint = MiuixTheme.colorScheme.onSurfaceSecondary
-                )
-            }
-        }
+    val scaffoldPadding = LocalScaffoldPadding.current
+    val gridBackdrop = rememberBlurBackdrop()
 
-        Spacer(modifier = Modifier.height(8.dp))
-        VideoMetaBlock(result = result)
-
-        val gridBackdrop = rememberBlurBackdrop()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-        ) {
+    CompositionLocalProvider(LocalBlurBackdrop provides gridBackdrop) {
+        Box(modifier = modifier.fillMaxSize()) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .blurBackdropSource(gridBackdrop),
-                contentPadding = PaddingValues(bottom = if (multiSelectMode) 80.dp else 12.dp),
+                    .fillMaxSize()
+                    .blurBackdropSource(gridBackdrop)
+                    .overScrollVertical()
+                    .scrollEndHaptic(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = scaffoldPadding.calculateTopPadding() + 16.dp,
+                    bottom = (if (multiSelectMode) 88.dp else 16.dp) + scaffoldPadding.calculateBottomPadding()
+                ),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = result.title.ifBlank { AppStrings.get(R.string.vm_video_gallery_title) },
+                                style = MiuixTheme.textStyles.title3,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = onBack) {
+                                SymbolBackIcon(
+                                    contentDescription = AppStrings.get(R.string.csa_back),
+                                    tint = MiuixTheme.colorScheme.onSurfaceSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        VideoMetaBlock(result = result)
+                    }
+                }
                 items(result.medias, key = { it.url.ifBlank { it.hashCode().toString() } }) { media ->
                     val isSelected = selectedMedias.any { it === media }
                     MediaGridCell(
@@ -354,7 +382,9 @@ private fun VideoMediaGridLayout(
                         multiSelectMode = false
                         onDownloadSelected(batch)
                     },
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = scaffoldPadding.calculateBottomPadding()),
                     backdrop = gridBackdrop,
                 )
             }
@@ -487,17 +517,20 @@ private fun MediaGridCell(
     }
 }
 
-/** 缩略图角标（半透明胶囊） */
+/** 缩略图角标（GPU SDF 平滑超椭圆胶囊） */
 @Composable
 private fun CellBadge(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MiuixTheme.colorScheme.surfaceContainerHighest
+    Box(
+        modifier = modifier
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                cornerRadius = 999.dp,
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
@@ -602,7 +635,7 @@ private fun InlineVideoPlayer(media: PreviewMedia, modifier: Modifier = Modifier
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(rememberSquircleShape(16.dp)),
+            .squircleClip(16.dp),
         color = MiuixTheme.colorScheme.surfaceContainer
     ) {
         MediaPlayerPane(

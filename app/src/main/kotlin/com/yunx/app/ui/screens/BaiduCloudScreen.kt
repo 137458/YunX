@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +39,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.drive.CloudDriveBrowser
 import com.yunx.app.ui.drive.CloudDriveUiState
 import com.yunx.app.ui.drive.DriveActions
@@ -46,18 +48,16 @@ import com.yunx.app.ui.drive.DriveExpiryOption
 import com.yunx.app.ui.drive.DriveIcons
 import com.yunx.app.ui.drive.DriveSpec
 import com.yunx.app.ui.drive.PasscodePolicy
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.viewmodel.BaiduCloudUiState
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 百度非会员限速阈值：>300MB 提示 */
 private const val BAIDU_LIMIT_BYTES = 300L * 1024 * 1024
@@ -93,6 +93,7 @@ fun BaiduCloudScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptics = rememberHaptics()
     val state by viewModel.uiState.collectAsState()
     val moveState by viewModel.moveUiState.collectAsState()
     val driveState = state.toBaiduDriveState()
@@ -169,61 +170,72 @@ fun BaiduCloudScreen(
         modifier = modifier
     )
 
-    if (showLimitDialog) {
-        var neverShow by remember { mutableStateOf(false) }
-        WindowDialog(
-            show = true,
-            onDismissRequest = { showLimitDialog = false },
-            title = AppStrings.get(R.string.csa_baidu_limit_title)
+    // 常驻：百度非会员大文件限速提示弹窗（保留完整退场弹簧动画）
+    var neverShow by remember { mutableStateOf(false) }
+    LaunchedEffect(showLimitDialog) {
+        if (showLimitDialog) neverShow = false
+    }
+    GlassOverlayDialog(
+        show = showLimitDialog,
+        onDismissRequest = { showLimitDialog = false },
+        title = AppStrings.get(R.string.csa_baidu_limit_title)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = AppStrings.get(R.string.csa_baidu_limit_message),
-                    style = MiuixTheme.textStyles.body1
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { neverShow = !neverShow }
-                ) {
-                    Checkbox(
-                        state = ToggleableState(neverShow),
-                        onClick = { neverShow = !neverShow }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(AppStrings.get(R.string.csa_do_not_show_again), style = MiuixTheme.textStyles.body2)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showLimitDialog = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            showLimitDialog = false
-                            if (neverShow) {
-                                settingsRepo.baiduLimitHintDismissed = true
-                                limitHintDismissed = true
-                            }
-                            pendingDownload?.invoke()
-                            pendingDownload = null
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColorsPrimary()
-                    ) {
-                        Text(AppStrings.get(R.string.csa_continue_download), style = MiuixTheme.textStyles.button)
+            Text(
+                text = AppStrings.get(R.string.csa_baidu_limit_message),
+                style = MiuixTheme.textStyles.body1
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .squircleClip(10.dp)
+                    .clickable {
+                        haptics.tick()
+                        neverShow = !neverShow
                     }
+            ) {
+                Checkbox(
+                    state = ToggleableState(neverShow),
+                    onClick = {
+                        haptics.tick()
+                        neverShow = !neverShow
+                    }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(AppStrings.get(R.string.csa_do_not_show_again), style = MiuixTheme.textStyles.body2)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GlassDialogButton(
+                    onClick = { showLimitDialog = false },
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        showLimitDialog = false
+                        if (neverShow) {
+                            settingsRepo.baiduLimitHintDismissed = true
+                            limitHintDismissed = true
+                        }
+                        pendingDownload?.invoke()
+                        pendingDownload = null
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_continue_download), style = MiuixTheme.textStyles.button)
                 }
             }
-            AppSnackbarHost(rememberGlobalSnackbarHostState())
         }
     }
 }

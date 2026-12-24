@@ -25,10 +25,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,13 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.data.network.model.ShareInfo
 import com.yunx.app.data.upload.UploadProgress
 import com.yunx.app.R
+import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.MultiSelectAction
@@ -72,7 +68,6 @@ import com.yunx.app.ui.screens.rememberUploadPicker
 import com.yunx.app.ui.screens.ShareResultDialog
 import com.yunx.app.ui.screens.UploadProgressDialog
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -82,14 +77,12 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 文件操作抽屉的步骤 */
@@ -142,8 +135,6 @@ fun CloudDriveBrowser(
     var step by remember { mutableStateOf(DriveStep.MENU) }
     var actionFile by remember { mutableStateOf<ShareFile?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showAddSheet by remember { mutableStateOf(false) }
-    var showCreateFolder by remember { mutableStateOf(false) }
     // 上传选文件器：选完把 uri 列表交回调用方（由各平台 VM 逐个上传）
     val launchUploadPicker = rememberUploadPicker { uris -> onUploadFiles?.invoke(uris) }
     val scrollPositions = remember { mutableStateMapOf<String, Int>() }
@@ -177,11 +168,15 @@ fun CloudDriveBrowser(
         if (shareResult != null) step = DriveStep.MENU
     }
 
-    downloadLink?.let { link ->
+    // 常驻：下载直链弹窗（用 lastDownloadLink 保留退场帧）
+    var lastDownloadLink by remember { mutableStateOf<DownloadLink?>(null) }
+    if (downloadLink != null) lastDownloadLink = downloadLink
+    lastDownloadLink?.let { link ->
         DownloadLinkDialog(
             link = link,
             onDownload = onStartDownload,
-            onDismiss = onDismissDownloadDialog
+            onDismiss = onDismissDownloadDialog,
+            show = downloadLink != null
         )
     }
 
@@ -290,8 +285,6 @@ fun CloudDriveBrowser(
     val moveIcon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile)
     val editIcon = rememberSymbolVector(MiuixIcons.Symbol.Edit)
     val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
-    val newFolderIcon = rememberSymbolVector(MiuixIcons.Symbol.AddFolder)
-    val uploadIcon = rememberSymbolVector(MiuixIcons.Symbol.UploadCloud)
 
     // 保留最后一次打开的文件供抽屉退场帧渲染，防止关闭瞬间内容突然消失
     var lastSheetFile by remember { mutableStateOf<ShareFile?>(null) }
@@ -428,11 +421,16 @@ fun CloudDriveBrowser(
         }
     }
 
+    // 常驻：重命名弹窗（用 lastRenameFile 保留退场帧）
     val dialogFile = actionFile
+    var lastRenameFile by remember { mutableStateOf<ShareFile?>(null) }
     if (dialogFile != null && step == DriveStep.RENAME) {
+        lastRenameFile = dialogFile
+    }
+    lastRenameFile?.let { file ->
         CloudDriveRenameDialog(
-            show = true,
-            initialName = dialogFile.fname,
+            show = dialogFile != null && step == DriveStep.RENAME,
+            initialName = file.fname,
             onConfirm = {
                 actions.rename(it)
                 closeActions()
@@ -461,58 +459,27 @@ fun CloudDriveBrowser(
         onConfirm = { actions.deleteSelected() }
     )
 
-    shareResult?.let { info ->
-        ShareResultDialog(info = info, onDismiss = onDismissShareResult)
-    }
-
-    // 「+」菜单：常驻 OperationSheet（保留退场动画 + miuix-glass 玻璃表面）
-    OperationSheet(
-        show = showAddSheet,
-        onDismiss = { showAddSheet = false },
-    ) {
-        Column(modifier = sheetColumnModifier()) {
-            if (onCreateFolder != null) {
-                CloudActionItem(
-                    icon = newFolderIcon,
-                    title = AppStrings.get(R.string.csa_new_folder),
-                    desc = AppStrings.get(R.string.csa_new_folder_desc),
-                    tint = MiuixTheme.colorScheme.primary,
-                    onClick = {
-                        showAddSheet = false
-                        showCreateFolder = true
-                    }
-                )
-            }
-            if (onUploadFiles != null) {
-                CloudActionItem(
-                    icon = uploadIcon,
-                    title = AppStrings.get(R.string.csa_upload_file),
-                    desc = AppStrings.get(R.string.csa_upload_desc),
-                    tint = MiuixTheme.colorScheme.primary,
-                    onClick = {
-                        showAddSheet = false
-                        launchUploadPicker()
-                    }
-                )
-            }
-        }
-    }
-
-    // 「新建文件夹」输入弹窗：复用重命名弹窗
-    val createFolder = onCreateFolder
-    if (createFolder != null) {
-        CloudDriveRenameDialog(
-            show = showCreateFolder,
-            initialName = "",
-            onConfirm = { name -> createFolder(name) },
-            onDismiss = { showCreateFolder = false },
-            title = AppStrings.get(R.string.csa_new_folder),
-            label = AppStrings.get(R.string.csa_folder_name)
+    // 常驻：分享结果弹窗（用 lastShareResult 保留退场帧）
+    var lastShareResult by remember { mutableStateOf<ShareInfo?>(null) }
+    if (shareResult != null) lastShareResult = shareResult
+    lastShareResult?.let { info ->
+        ShareResultDialog(
+            show = shareResult != null,
+            info = info,
+            onDismiss = onDismissShareResult
         )
     }
 
-    // 上传进度：不可外点关闭，只能「取消上传」
-    uploadProgress?.let { UploadProgressDialog(progress = it, onCancel = onCancelUpload) }
+    // 常驻：上传进度弹窗（不可外点关闭，只能「取消上传」；用 lastUploadProgress 保留退场帧）
+    var lastUploadProgress by remember { mutableStateOf<UploadProgress?>(null) }
+    if (uploadProgress != null) lastUploadProgress = uploadProgress
+    lastUploadProgress?.let { progress ->
+        UploadProgressDialog(
+            show = uploadProgress != null,
+            progress = progress,
+            onCancel = onCancelUpload
+        )
+    }
 }
 
 /** 操作抽屉头部：40dp 图标底板 + 文件名 + 文件/文件夹标签 */
@@ -536,12 +503,10 @@ private fun DriveActionHeader(file: ShareFile, folderIcon: ImageVector) {
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            FileNameText(
                 text = file.fname,
                 style = MiuixTheme.textStyles.title4,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.Medium
             )
             Text(
                 text = if (file.isdir) AppStrings.get(R.string.csa_label_folder) else AppStrings.get(R.string.csa_label_file),

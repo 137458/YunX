@@ -25,6 +25,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +40,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.SyncedGlassTextField
+import com.yunx.app.ui.components.SyncedTextField
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +63,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,8 +74,6 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.components.YunXWavyLoading
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.VideoAccountViewModel
 import com.yunx.app.util.DiagnosticLog
@@ -75,23 +84,25 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 视频平台通用登录页：WebView 打开平台官网，登录完成后自动提取 Cookie 并保存。
@@ -270,166 +281,178 @@ fun VideoLoginScreen(
     // 系统返回键 → 返回上一页（保存中禁用）
     BackHandler { if (!isSaving && !isSavingManual) onBack() }
 
+    val backdrop = rememberBlurBackdrop()
+    val haptics = rememberHaptics()
+
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
-                navigationIcon = {
-                    IconButton(onClick = { if (!isSaving && !isSavingManual) onBack() }) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
-                    }
-                },
-                actions = {
-                    // 刷新：登录流程里的失败（验证码 token 失效、页面状态过期）平台自己会提示「请刷新网页」，
-                    // 得给用户一个能刷的入口 —— 以前只能返回再进来
-                    IconButton(
-                        onClick = {
-                            if (!isSaving && !isSavingManual) {
-                                loadError = null
-                                // 渲染进程崩溃过的 WebView 已经销毁，reload 无效，只能重建
-                                if (rendererGone) {
-                                    // 与覆盖层「重试」共用同一份重建预算，不能靠刷新按钮绕过上限
-                                    if (restartBudget.canRetry) {
-                                        restartBudget = restartBudget.consume()
-                                        rendererGone = false
-                                        isLoading = true
-                                        webViewEpoch++
-                                    }
-                                } else {
-                                    isLoading = true
-                                    webView.reload()
-                                }
-                            }
-                        },
-                        // 重建次数用尽后刷新也无效，直接禁用，避免用户反复点了没反应
-                        enabled = !isSaving && !isSavingManual &&
-                            !(rendererGone && !restartBudget.canRetry)
-                    ) {
-                        Icon(
-                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
-                            contentDescription = AppStrings.get(R.string.lg_refresh_page),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    }
-                    // 手动输入 Cookie
-                    IconButton(
-                        onClick = { if (!isSaving && !isSavingManual) showCookieDialog = true },
-                        enabled = !isSaving && !isSavingManual
-                    ) {
-                        Icon(
-                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
-                            contentDescription = AppStrings.get(R.string.lg_manual_cookie),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    }
-                    if (isSaving) {
-                        LoginLoadingIndicator(modifier = Modifier.padding(horizontal = 12.dp))
-                    } else {
-                        TextButton(
-                            text = AppStrings.get(R.string.lg_save),
+            BlurredBar(backdrop = backdrop) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = { if (!isSaving && !isSavingManual) onBack() }) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
+                        }
+                    },
+                    actions = {
+                        // 刷新：登录流程里的失败（验证码 token 失效、页面状态过期）平台自己会提示「请刷新网页」，
+                        // 得给用户一个能刷的入口 —— 以前只能返回再进来
+                        IconButton(
                             onClick = {
-                                scope.launch {
-                                    isSaving = true
-                                    val cookie = CookieManager.getInstance().getCookie(cookieUrl).orEmpty()
-                                    val saved = viewModel.save(platform, cookie, newAccount) != null
-                                    isSaving = false
-                                    if (saved) {
-                                        SnackbarController.show(AppStrings.get(R.string.lg_login_success))
-                                        onSaved()
+                                if (!isSaving && !isSavingManual) {
+                                    loadError = null
+                                    // 渲染进程崩溃过的 WebView 已经销毁，reload 无效，只能重建
+                                    if (rendererGone) {
+                                        // 与覆盖层「重试」共用同一份重建预算，不能靠刷新按钮绕过上限
+                                        if (restartBudget.canRetry) {
+                                            restartBudget = restartBudget.consume()
+                                            rendererGone = false
+                                            isLoading = true
+                                            webViewEpoch++
+                                        }
                                     } else {
-                                        SnackbarController.show(AppStrings.get(R.string.lg_no_login_state))
+                                        isLoading = true
+                                        webView.reload()
                                     }
                                 }
                             },
-                            enabled = !isSavingManual && !rendererGone
-                        )
+                            // 重建次数用尽后刷新也无效，直接禁用，避免用户反复点了没反应
+                            enabled = !isSaving && !isSavingManual &&
+                                !(rendererGone && !restartBudget.canRetry)
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
+                                contentDescription = AppStrings.get(R.string.lg_refresh_page),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        }
+                        // 手动输入 Cookie
+                        IconButton(
+                            onClick = { if (!isSaving && !isSavingManual) showCookieDialog = true },
+                            enabled = !isSaving && !isSavingManual
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
+                                contentDescription = AppStrings.get(R.string.lg_manual_cookie),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        }
+                        if (isSaving) {
+                            LoginLoadingIndicator(modifier = Modifier.padding(horizontal = 12.dp))
+                        } else {
+                            TextButton(
+                                text = AppStrings.get(R.string.lg_save),
+                                onClick = {
+                                    scope.launch {
+                                        isSaving = true
+                                        val cookie = CookieManager.getInstance().getCookie(cookieUrl).orEmpty()
+                                        val saved = viewModel.save(platform, cookie, newAccount) != null
+                                        isSaving = false
+                                        if (saved) {
+                                            SnackbarController.show(AppStrings.get(R.string.lg_login_success))
+                                            onSaved()
+                                        } else {
+                                            SnackbarController.show(AppStrings.get(R.string.lg_no_login_state))
+                                        }
+                                    }
+                                },
+                                enabled = !isSavingManual && !rendererGone
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
         ) {
-            key(webViewEpoch) {
-                AndroidView(
-                    factory = { webView },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            if (isLoading) {
-                // 首次加载白屏时给个波浪进度提示（深色模式下同样可见）
-                YunXWavyLoading(modifier = Modifier.fillMaxWidth())
-            }
-            // 主文档加载失败：给一张能看懂、能重试的卡片（网络不通 / 被墙是常态）
-            loadError?.let { message ->
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(28.dp),
-                    shape = rememberSquircleShape(16.dp),
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding()
+            ) {
+                key(webViewEpoch) {
+                    AndroidView(
+                        factory = { webView },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (isLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                // 主文档加载失败：给一张能看懂、能重试的卡片（网络不通 / 被墙是常态）
+                loadError?.let { message ->
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(28.dp),
+                        shape = rememberSquircleShape(16.dp),
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh
                     ) {
-                        Text(
-                            text = AppStrings.get(R.string.lg_web_load_failed),
-                            style = MiuixTheme.textStyles.title3,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = message,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = AppStrings.get(R.string.lg_web_load_failed_hint),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Button(
-                            onClick = {
-                                loadError = null
-                                isLoading = true
-                                webView.loadUrl(platform.loginUrl)
-                            }
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(AppStrings.get(R.string.lg_retry))
+                            Text(
+                                text = AppStrings.get(R.string.lg_web_load_failed),
+                                style = MiuixTheme.textStyles.title3,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = message,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = AppStrings.get(R.string.lg_web_load_failed_hint),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = {
+                                    loadError = null
+                                    isLoading = true
+                                    webView.loadUrl(platform.loginUrl)
+                                }
+                            ) {
+                                Text(AppStrings.get(R.string.lg_retry))
+                            }
                         }
                     }
                 }
-            }
-            // 渲染进程崩溃（基类已销毁旧 WebView）：覆盖在主文档错误卡片之上，只能重建页面
-            if (rendererGone) {
-                LoginLoadFailureOverlay(
-                    message = rendererCrashMessage(restartBudget),
-                    onRetry = if (restartBudget.canRetry) {
-                        {
-                            restartBudget = restartBudget.consume()
-                            rendererGone = false
-                            isLoading = true
-                            webViewEpoch++
-                        }
-                    } else null
-                )
+                // 渲染进程崩溃（基类已销毁旧 WebView）：覆盖在主文档错误卡片之上，只能重建页面
+                if (rendererGone) {
+                    LoginLoadFailureOverlay(
+                        message = rendererCrashMessage(restartBudget),
+                        onRetry = if (restartBudget.canRetry) {
+                            {
+                                restartBudget = restartBudget.consume()
+                                rendererGone = false
+                                isLoading = true
+                                webViewEpoch++
+                            }
+                        } else null
+                    )
+                }
             }
         }
 
         // 登录教程弹窗
-        OverlayDialog(
+        GlassOverlayDialog(
             show = showTutorial,
             title = AppStrings.get(R.string.lg_login_tutorial),
-            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { showTutorial = false }
         ) {
             Column(
@@ -457,20 +480,20 @@ fun VideoLoginScreen(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                TextButton(
-                    text = AppStrings.get(R.string.lg_got_it),
+                GlassDialogButton(
                     onClick = { showTutorial = false },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
+                    role = GlassDialogButtonRole.Primary
+                ) {
+                    Text(AppStrings.get(R.string.lg_got_it), style = MiuixTheme.textStyles.button)
+                }
             }
         }
 
         // 手动输入 Cookie 弹窗
-        OverlayDialog(
+        GlassOverlayDialog(
             show = showCookieDialog,
             title = AppStrings.get(R.string.lg_manual_cookie),
-            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { if (!isSavingManual) showCookieDialog = false }
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -480,7 +503,7 @@ fun VideoLoginScreen(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
-                SyncedTextField(
+                SyncedGlassTextField(
                     value = cookieInput,
                     onValueChange = { cookieInput = it },
                     modifier = Modifier
@@ -496,14 +519,17 @@ fun VideoLoginScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.lg_cancel),
+                    GlassDialogButton(
                         onClick = { if (!isSavingManual) showCookieDialog = false },
                         modifier = Modifier.weight(1f),
-                        enabled = !isSavingManual
-                    )
-                    Button(
+                        enabled = !isSavingManual,
+                        role = GlassDialogButtonRole.Normal
+                    ) {
+                        Text(AppStrings.get(R.string.lg_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
                         onClick = {
+                            haptics.confirm()
                             scope.launch {
                                 isSavingManual = true
                                 val saved = viewModel.save(platform, normalizePastedCookie(cookieInput), newAccount) != null
@@ -518,13 +544,18 @@ fun VideoLoginScreen(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        enabled = cookieInput.isNotBlank() && !isSavingManual
+                        enabled = cookieInput.isNotBlank() && !isSavingManual,
+                        role = GlassDialogButtonRole.Primary
                     ) {
-                        Text(if (isSavingManual) AppStrings.get(R.string.lg_saving) else AppStrings.get(R.string.lg_save))
+                        Text(
+                            text = if (isSavingManual) AppStrings.get(R.string.lg_saving) else AppStrings.get(R.string.lg_save),
+                            style = MiuixTheme.textStyles.button
+                        )
                     }
                 }
             }
         }
+    }
     }
 }
 
@@ -580,97 +611,124 @@ private fun ManualCookieLoginScreen(
     // 系统返回键 → 返回上一页（保存中忽略返回：回调整体保持注册，避免事件穿透到 Activity 退出应用）
     BackHandler { if (!isSaving) onBack() }
 
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
-                navigationIcon = {
-                    IconButton(onClick = { if (!isSaving) onBack() }) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
-                    }
-                }
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp)
-        ) {
-            // 先把「为什么没有网页登录」讲清楚，否则用户会以为功能坏了
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = AppStrings.get(R.string.lg_why_no_web_login),
-                            style = MiuixTheme.textStyles.title4,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = AppStrings.get(R.string.lg_manual_only_reason, platform.displayName),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "Cookie",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            SyncedTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = AppStrings.get(R.string.lg_paste_cookie_hint),
-                useLabelAsPlaceholder = true,
-                minLines = 4,
-                maxLines = 12
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = AppStrings.get(R.string.lg_video_cookie_steps, platform.displayName),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Button(
-                onClick = {
-                    scope.launch {
-                        isSaving = true
-                        val saved = viewModel.save(platform, normalizePastedCookie(input), newAccount) != null
-                        isSaving = false
-                        if (saved) {
-                            SnackbarController.show(AppStrings.get(R.string.lg_login_success))
-                            onSaved()
-                        } else {
-                            SnackbarController.show(AppStrings.get(R.string.lg_cookie_invalid_expired))
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            ) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
+                    scrollBehavior = scrollBehavior,
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = { if (!isSaving) onBack() }) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = input.isNotBlank() && !isSaving
-            ) {
-                Text(if (isSaving) AppStrings.get(R.string.lg_saving) else AppStrings.get(R.string.lg_save))
+                )
             }
         }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .imePadding()
+                    .overScrollVertical()
+                    .scrollEndHaptic()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = 20.dp,
+                        top = innerPadding.calculateTopPadding() + 20.dp,
+                        end = 20.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 20.dp
+                    )
+            ) {
+                // 先把「为什么没有网页登录」讲清楚，否则用户会以为功能坏了
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = AppStrings.get(R.string.lg_why_no_web_login),
+                                style = MiuixTheme.textStyles.title4,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = AppStrings.get(R.string.lg_manual_only_reason, platform.displayName),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = "Cookie",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                SyncedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = AppStrings.get(R.string.lg_paste_cookie_hint),
+                    useLabelAsPlaceholder = true,
+                    minLines = 4,
+                    maxLines = 12
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = AppStrings.get(R.string.lg_video_cookie_steps, platform.displayName),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isSaving = true
+                            val saved = viewModel.save(platform, normalizePastedCookie(input), newAccount) != null
+                            isSaving = false
+                            if (saved) {
+                                SnackbarController.show(AppStrings.get(R.string.lg_login_success))
+                                onSaved()
+                            } else {
+                                SnackbarController.show(AppStrings.get(R.string.lg_cookie_invalid_expired))
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = input.isNotBlank() && !isSaving
+                ) {
+                    Text(if (isSaving) AppStrings.get(R.string.lg_saving) else AppStrings.get(R.string.lg_save))
+                }
+            }
+        }
+    }
     }
 }
 

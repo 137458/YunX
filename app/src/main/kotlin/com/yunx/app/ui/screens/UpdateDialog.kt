@@ -62,10 +62,8 @@ import com.yunx.app.data.download.DownloadStats
 import com.yunx.app.data.update.UpdateChecker
 import com.yunx.app.data.update.UpdatePackageDigest
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.MarkdownText
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.FileInputStream
@@ -73,14 +71,18 @@ import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 弹窗层的下载态：只认 Idle / Downloading / Done / Failed 四态。
@@ -251,6 +253,7 @@ private fun Modifier.verticalEdgeFade(top: Boolean, bottom: Boolean, fade: Dp): 
  */
 @Composable
 fun UpdateDialog(
+    show: Boolean = true,
     currentVersion: String,
     release: UpdateChecker.Release,
     download: UpdateDialogState,
@@ -280,8 +283,8 @@ fun UpdateDialog(
         updateDialogNotesState(release.body, notesExpanded, UPDATE_NOTES_PREVIEW_LINES)
     }
 
-    WindowDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         title = AppStrings.get(R.string.vm_update_new_version),
         summary = plan.summary,
         onDismissRequest = onLater,
@@ -324,14 +327,14 @@ fun UpdateDialog(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Button(
+            GlassDialogButton(
                 onClick = when (plan.primaryAction) {
                     UpdatePrimaryAction.DOWNLOAD -> onDownload
                     UpdatePrimaryAction.INSTALL -> onInstall
                     UpdatePrimaryAction.OPEN_RELEASE -> onOpenReleasePage ?: onDownload
                 },
                 enabled = plan.primaryEnabled,
-                colors = ButtonDefaults.buttonColorsPrimary(),
+                role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(text = plan.primaryText, style = MiuixTheme.textStyles.button)
@@ -342,26 +345,34 @@ fun UpdateDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.vm_update_cancel_download),
+                    GlassDialogButton(
                         onClick = onCancelDownload,
+                        role = GlassDialogButtonRole.Destructive,
                         modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = plan.dismissText,
+                    ) {
+                        Text(
+                            text = AppStrings.get(R.string.vm_update_cancel_download),
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
+                    GlassDialogButton(
                         onClick = onLater,
+                        role = GlassDialogButtonRole.Normal,
                         modifier = Modifier.weight(1f),
-                    )
+                    ) {
+                        Text(text = plan.dismissText, style = MiuixTheme.textStyles.button)
+                    }
                 }
             } else {
-                TextButton(
-                    text = plan.dismissText,
+                GlassDialogButton(
                     onClick = onLater,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
+                ) {
+                    Text(text = plan.dismissText, style = MiuixTheme.textStyles.button)
+                }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 
@@ -371,8 +382,10 @@ private fun DownloadProgress(plan: UpdateDialogPlan, state: UpdateDialogState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(rememberSquircleShape(12.dp))
-            .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.08f))
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.08f),
+                cornerRadius = 12.dp,
+            )
             .padding(12.dp),
     ) {
         Text(
@@ -421,12 +434,14 @@ private fun NotesSection(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(rememberSquircleShape(14.dp))
-            .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f))
-            .border(
-                0.5.dp,
-                MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.25f),
-                rememberSquircleShape(14.dp),
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
+                cornerRadius = 14.dp,
+            )
+            .squircleBorder(
+                width = 0.5.dp,
+                color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.25f),
+                cornerRadius = 14.dp,
             )
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
@@ -439,6 +454,8 @@ private fun NotesSection(
                     bottom = hasContentBelow,
                     fade = UpdateNotesFade,
                 )
+                .scrollEndHaptic()
+                .overScrollVertical()
                 .verticalScroll(scrollState),
         ) {
             MarkdownText(
@@ -467,7 +484,7 @@ private fun DialogTextLink(text: String, color: Color, onClick: () -> Unit) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(rememberSquircleShape(6.dp))
+            .squircleClip(6.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
     )

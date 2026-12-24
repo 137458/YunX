@@ -47,10 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.MultiAccountEntity
 import com.yunx.app.R
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.SyncedGlassTextField
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.util.AccountNames
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
@@ -59,10 +60,10 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import com.yunx.app.ui.components.SyncedTextField
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
@@ -84,10 +85,11 @@ internal fun AccountListSection(
     onRemove: (String) -> Unit,
     onAddAccount: () -> Unit,
     onEmpty: () -> Unit,
+    active: Boolean = true,
     @StringRes defaultNameRes: Int? = null
 ) {
-    // 最后一个账号被退出后弹窗没有内容可展示了，自动关闭
-    LaunchedEffect(accounts.isEmpty()) { if (accounts.isEmpty()) onEmpty() }
+    // 仅在抽屉展开且最后一个账号被退出后自动关闭，避免常驻隐藏态误触发
+    LaunchedEffect(active, accounts.isEmpty()) { if (active && accounts.isEmpty()) onEmpty() }
 
     SmallTitle(text = AppStrings.get(R.string.sh_accounts_count, accounts.size))
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -104,6 +106,7 @@ internal fun AccountListSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .squircleClip(12.dp)
                 .clickable(onClick = onAddAccount)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -139,16 +142,25 @@ internal fun AccountRow(
     onRemove: (String) -> Unit,
     @StringRes defaultNameRes: Int? = null
 ) {
+    val haptics = rememberHaptics()
     var menuExpanded by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var showRemove by remember { mutableStateOf(false) }
+    var renameInput by remember(account.id) { mutableStateOf(account.remark) }
+    LaunchedEffect(showRename, account.remark) {
+        if (showRename) renameInput = account.remark
+    }
     val displayName = account.displayName(defaultNameRes)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .squircleClip(12.dp)
             // 非主账号整行可点：点一下即设为主账号（主账号行点击无动作）
-            .clickable(enabled = !account.isPrimary) { onSetPrimary(account.id) }
+            .clickable(enabled = !account.isPrimary) {
+                haptics.tick()
+                onSetPrimary(account.id)
+            }
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -218,87 +230,88 @@ internal fun AccountRow(
         }
     }
 
-    if (showRename) {
-        var input by remember(account.id) { mutableStateOf(account.remark) }
-        WindowDialog(
-            show = showRename,
-            onDismissRequest = { showRename = false },
-            title = AppStrings.get(R.string.sh_rename_remark)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                SyncedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    label = AppStrings.get(R.string.sh_remark),
-                    useLabelAsPlaceholder = true,
-                    singleLine = true
-                )
-                Text(
-                    text = AppStrings.get(R.string.sh_video_remark_hint),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+    // 常驻：改备注玻璃弹窗（保留完整退场弹簧动画）
+    GlassOverlayDialog(
+        show = showRename,
+        onDismissRequest = { showRename = false },
+        title = AppStrings.get(R.string.sh_rename_remark)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SyncedGlassTextField(
+                value = renameInput,
+                onValueChange = { renameInput = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                label = AppStrings.get(R.string.sh_remark),
+                useLabelAsPlaceholder = true,
+                singleLine = true
+            )
+            Text(
+                text = AppStrings.get(R.string.sh_video_remark_hint),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GlassDialogButton(
+                    onClick = { showRename = false },
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showRename = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            showRename = false
-                            onRename(account.id, input)
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
-                    }
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        showRename = false
+                        onRename(account.id, renameInput)
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
                 }
             }
         }
     }
 
-    if (showRemove) {
-        WindowDialog(
-            show = showRemove,
-            onDismissRequest = { showRemove = false },
-            title = AppStrings.get(R.string.sh_logout_account)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = AppStrings.get(R.string.sh_logout_confirm, displayName),
-                    style = MiuixTheme.textStyles.body1,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+    // 常驻：退出单账号确认玻璃弹窗（保留完整退场弹簧动画）
+    GlassOverlayDialog(
+        show = showRemove,
+        onDismissRequest = { showRemove = false },
+        title = AppStrings.get(R.string.sh_logout_account)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = AppStrings.get(R.string.sh_logout_confirm, displayName),
+                style = MiuixTheme.textStyles.body1,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                GlassDialogButton(
+                    onClick = { showRemove = false },
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showRemove = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            showRemove = false
-                            onRemove(account.id)
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            color = MiuixTheme.colorScheme.error,
-                            contentColor = MiuixTheme.colorScheme.onError
-                        )
-                    ) {
-                        Text(AppStrings.get(R.string.sh_logout), style = MiuixTheme.textStyles.button)
-                    }
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        showRemove = false
+                        onRemove(account.id)
+                    },
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.sh_logout), style = MiuixTheme.textStyles.button)
                 }
             }
         }
@@ -310,3 +323,8 @@ internal fun MultiAccountEntity.displayName(@StringRes defaultNameRes: Int? = nu
     val nick = if (defaultNameRes != null) AccountNames.display(defaultNameRes, nickname) else nickname
     return remark.ifBlank { nick }.ifBlank { AppStrings.get(R.string.sh_unnamed_account) }
 }
+
+/** 网盘账号抽屉共用的登录时间格式化 */
+internal fun formatCloudLoginTime(updatedAt: Long): String =
+    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+        .format(java.util.Date(updatedAt))

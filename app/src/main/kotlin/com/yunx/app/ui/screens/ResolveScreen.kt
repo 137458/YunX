@@ -71,9 +71,10 @@ import com.yunx.app.data.network.C139KoulingParser
 import com.yunx.app.data.network.GitHubLinkParser
 import com.yunx.app.data.network.ShareLinkParser
 import com.yunx.app.data.network.SharePlatform
+import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.data.network.video.VideoLinkParser
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.SyncedTextField
@@ -82,7 +83,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import com.yunx.app.ui.items.logoRes
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.resolve.DownloadLinkDialog
 import com.yunx.app.ui.resolve.ShareDetailScreen
 import com.yunx.app.ui.SnackbarController
@@ -109,7 +109,8 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 解析页：输入分享链接与提取码 → 解析 → 展示分享详情 → 获取下载直链。
@@ -367,8 +368,8 @@ fun ResolveScreen(
         }
     }
 
-    // 获取下载直链加载弹窗（转存/取链需要时间，避免无反馈，Miuix WindowDialog 规范）
-    WindowDialog(
+    // 获取下载直链加载弹窗（常驻型 GlassOverlayDialog，保留完整入/退场弹簧动效）
+    GlassOverlayDialog(
         show = viewModel.isFetchingDownloadLink,
         onDismissRequest = { },
         title = AppStrings.get(R.string.rs_fetch_link_title)
@@ -388,12 +389,16 @@ fun ResolveScreen(
                 color = MiuixTheme.colorScheme.onSurface
             )
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 
-    // 下载直链弹窗
-    downloadLink?.let { link ->
+    // 下载直链弹窗（常驻渲染：保留最后一条直链供退场动画渲染，避免关闭瞬间内容空闪）
+    var lastDownloadLink by remember { mutableStateOf<DownloadLink?>(null) }
+    LaunchedEffect(downloadLink) {
+        if (downloadLink != null) lastDownloadLink = downloadLink
+    }
+    lastDownloadLink?.let { link ->
         DownloadLinkDialog(
+            show = downloadLink != null,
             link = link,
             onDownload = { viewModel.startDownload(link) },
             onDismiss = { viewModel.dismissDownloadDialog() }
@@ -420,6 +425,8 @@ private fun ResolveInputContent(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .scrollEndHaptic()
+            .overScrollVertical()
             .verticalScroll(rememberScrollState())
             .padding(
                 top = scaffoldPadding.calculateTopPadding() + 16.dp,

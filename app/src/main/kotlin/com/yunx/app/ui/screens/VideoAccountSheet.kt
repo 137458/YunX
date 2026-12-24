@@ -47,29 +47,28 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.VideoAccountEntity
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.R
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 已登录视频平台的账号弹窗：账号列表（设主账号 / 改备注 / 退出）+ 添加账号 + 退出全部账号。
  *
- * Miuix 规范重构：OverlayBottomSheet、Card 自带内边框分割线、SmallTitle、WindowDialog。
+ * 常驻型液态玻璃抽屉（GlassBottomSheet）+ 常驻确认玻璃弹窗（GlassOverlayDialog）。
  *
  * @param accounts 该平台的全部账号（主账号在前，由 DAO 排序保证）
  * @param onRemoveAll 退出该平台全部账号（本机凭证全清）
@@ -83,18 +82,20 @@ internal fun VideoAccountSheet(
     onRemove: (String) -> Unit,
     onRemoveAll: () -> Unit,
     onAddAccount: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    show: Boolean = true
 ) {
+    val haptics = rememberHaptics()
     var showRemoveAll by remember { mutableStateOf(false) }
 
-    // 最后一个账号被退出后弹窗已无内容可展示，自动关闭
-    LaunchedEffect(accounts.isEmpty()) { if (accounts.isEmpty()) onDismiss() }
+    // 仅在抽屉展开且最后一个账号被退出后自动关闭，避免常驻隐藏态误触发
+    LaunchedEffect(show, accounts.isEmpty()) { if (show && accounts.isEmpty()) onDismiss() }
 
-    OverlayBottomSheet(
-        show = true,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+    GlassBottomSheet(
+        show = show,
+        backdrop = LocalBlurBackdrop.current,
         onDismissRequest = onDismiss
-    ) {
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,6 +156,7 @@ internal fun VideoAccountSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .squircleClip(12.dp)
                         .clickable(onClick = onAddAccount)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -176,6 +178,7 @@ internal fun VideoAccountSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .squircleClip(12.dp)
                         .clickable { showRemoveAll = true }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -201,42 +204,41 @@ internal fun VideoAccountSheet(
         }
     }
 
-    if (showRemoveAll) {
-        WindowDialog(
-            show = showRemoveAll,
-            onDismissRequest = { showRemoveAll = false },
-            title = AppStrings.get(R.string.sh_logout_all_accounts)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = AppStrings.get(R.string.sh_logout_all_confirm, platform.displayName, accounts.size),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+    // 常驻：退出全部账号确认玻璃弹窗（保留完整退场弹簧动画）
+    GlassOverlayDialog(
+        show = showRemoveAll,
+        onDismissRequest = { showRemoveAll = false },
+        title = AppStrings.get(R.string.sh_logout_all_accounts)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = AppStrings.get(R.string.sh_logout_all_confirm, platform.displayName, accounts.size),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassDialogButton(
+                    onClick = { showRemoveAll = false },
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showRemoveAll = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            showRemoveAll = false
-                            onRemoveAll()
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            color = MiuixTheme.colorScheme.error,
-                            contentColor = MiuixTheme.colorScheme.onError
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(AppStrings.get(R.string.sh_logout_all), style = MiuixTheme.textStyles.button)
-                    }
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        showRemoveAll = false
+                        onRemoveAll()
+                    },
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.sh_logout_all), style = MiuixTheme.textStyles.button)
                 }
             }
         }

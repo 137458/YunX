@@ -54,6 +54,7 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.SyncedPasswordField
@@ -70,15 +71,15 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 /**
  * 蓝奏云优享版登录页（账号密码登录，文档 §2.2）：获取设备标识 uuid → /unproved/login 换 appToken。
@@ -143,6 +144,7 @@ fun ILanzouLoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .overScrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = 24.dp,
@@ -230,16 +232,13 @@ fun ILanzouLoginScreen(
         }
     }
 
-    OverlayDialog(
+    GlassOverlayDialog(
         show = showTutorial,
         title = AppStrings.get(R.string.lg_login_instructions),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { showTutorial = false }
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(AppStrings.get(R.string.lg_ilanzou_tutorial_1), style = MiuixTheme.textStyles.body2)
@@ -252,12 +251,14 @@ fun ILanzouLoginScreen(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.lg_got_it),
+            Spacer(modifier = Modifier.height(8.dp))
+            GlassDialogButton(
                 onClick = { showTutorial = false },
-                modifier = Modifier.fillMaxWidth()
-            )
+                modifier = Modifier.fillMaxWidth(),
+                role = GlassDialogButtonRole.Primary
+            ) {
+                Text(AppStrings.get(R.string.lg_got_it), style = MiuixTheme.textStyles.button)
+            }
         }
     }
     }

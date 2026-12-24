@@ -136,11 +136,12 @@ import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.AppBottomBar
 import com.yunx.app.ui.components.blurBackdropSource
-import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.liquid.BottomBarStyle
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.SyncedPasswordField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -198,9 +199,13 @@ import com.yunx.app.ui.screens.UpdateDialog
 import com.yunx.app.ui.screens.UpdateDialogState
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.BOTTOM_BAR_CONTENT_PADDING_DP
+import com.yunx.app.ui.theme.effectsDefault
+import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.isWideWindow
 import com.yunx.app.ui.theme.shouldShowBottomBar
 import com.yunx.app.ui.theme.shouldShowNavigationRail
+import com.yunx.app.ui.theme.spatialDefault
+import com.yunx.app.ui.theme.spatialFast
 import com.yunx.app.ui.util.installApk
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.ui.viewmodel.BaiduAccountViewModel
@@ -237,20 +242,25 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassNavigationRail
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 主页框架（Miuix 架构）：
@@ -760,10 +770,30 @@ fun MainScreen(
     }
     // 折叠标题状态提升到本层：跨页面共享，页面切换时折叠/展开状态保持不变
     val scrollBehavior = MiuixScrollBehavior()
+    val haptics = rememberHaptics()
+    val railState = rememberGlassNavigationRailState()
 
-    // 主框架与全屏覆盖层（关于页）放在同一 Box：覆盖层带过渡动画。
-    // 用 BoxWithConstraints 而不是读 LocalConfiguration：后者给的是整块屏幕的宽高，
-    // 多窗口 / 分屏 / 折叠态下与本应用实际拿到的窗口不一致，会把半屏误判成大屏。
+    // 保留最近一次公告 / 更新 Release 供常驻 GlassOverlayDialog 渲染退场帧，避免关闭瞬间内容空闪
+    var lastPopupAnnouncement by remember { mutableStateOf(popupAnnouncement) }
+    if (popupAnnouncement != null) lastPopupAnnouncement = popupAnnouncement
+    var lastPendingRelease by remember { mutableStateOf(pendingRelease) }
+    if (pendingRelease != null) lastPendingRelease = pendingRelease
+    var tokenInput by rememberSaveable { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var tokenError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showGitHubTokenDialog) {
+        if (showGitHubTokenDialog) {
+            tokenInput = GitHubTokenStore.getToken(context) ?: ""
+            passwordVisible = false
+            tokenError = null
+        }
+    }
+
+    // 显式 Surface 铺底（AGENTS §3.16），避免深色模式下 Scaffold 外的裸文本触发默认黑字
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MiuixTheme.colorScheme.surface,
+    ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     // 侧边栏与底栏严格互斥，判据是纯函数（真值表见 WindowLayoutTest）
     val isWideScreen = isWideWindow(maxWidth.value.toInt())
@@ -771,34 +801,37 @@ fun MainScreen(
     val showNavigationRail = shouldShowNavigationRail(isWideScreen, useFloatingBottomBar)
     val showBottomBar = shouldShowBottomBar(isWideScreen, useFloatingBottomBar)
     // 系统栏底部 inset：内容避让与提示条避让共用同一份，且与 AppFloatingBottomBar 外壳同源。
-    // 底栏不占 Scaffold 槽位后没人替我们预留这段空间，两处都得显式加上。
     val bottomInset = WindowInsets.navigationBars
         .only(WindowInsetsSides.Bottom)
         .asPaddingValues()
         .calculateBottomPadding()
 
-    // 顶部大标题（竖屏 / 横屏共用）
+    // 顶部玻璃大标题（Miuix 0.9.5-rc06 原生 GlassTopAppBar + progressiveBlur + GlassIconButton）
     val topBarContent: @Composable () -> Unit = {
-        TopAppBar(
+        GlassTopAppBar(
             title = stringResource(currentTab.titleRes),
             largeTitle = stringResource(currentTab.titleRes),
             scrollBehavior = scrollBehavior,
-            color = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+            backdrop = blurBackdrop,
+            progressiveBlur = blurBackdrop != null,
+            // 宽屏侧栏收起成顶部居中玻璃药丸时同步淡出标题，避免重叠
+            titleAlpha = { if (showNavigationRail) railState.progress else 1f },
             actions = {
-                // 公告入口：所有 Tab 都显示（收藏只在解析页出现，公告是全局入口）。
-                // 使用 Miuix 原生 BadgedBox + Badge 锚点定位未读角标
+                // 公告入口：所有 Tab 都显示，使用 Miuix 原生 BadgedBox + GlassIconButton
                 BadgedBox(
                     badge = {
                         if (unreadAnnouncementCount > 0) {
                             AnnouncementUnreadBadge(count = unreadAnnouncementCount)
                         }
                     },
-                    modifier = Modifier.padding(end = 4.dp)
+                    modifier = Modifier.padding(end = 6.dp)
                 ) {
-                    IconButton(onClick = {
-                        // 从图标进 = 先看列表（不带详情 id）
-                        navController.navigate(AnnouncementRoute())
-                    }) {
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            navController.navigate(AnnouncementRoute())
+                        }
+                    ) {
                         Symbol(
                             symbol = MiuixIcons.Symbol.NotificationReminders,
                             contentDescription = if (unreadAnnouncementCount > 0) {
@@ -811,42 +844,40 @@ fun MainScreen(
                         )
                     }
                 }
-                // 解析页标题右上角：收藏网盘链接入口。
-                // 用带文字的按钮而不是纯图标：收藏是低频入口，只画一个书签图标时
-                // 用户既认不出图标含义，也不知道这里能进收藏夹。
                 if (currentTab == MainTab.Resolve) {
                     TextButton(
                         text = AppStrings.get(R.string.rs_bookmark),
-                        onClick = { navController.navigate(BookmarkRoute) }
+                        onClick = {
+                            haptics.tick()
+                            navController.navigate(BookmarkRoute)
+                        }
                     )
                 }
-                // 账号页标题右上角：网盘列表排序 / 隐藏未登录。
-                // ★ 只在账号列表上显示：进了某个网盘的浏览子页时排序没有意义，
-                //   由 DriveScreen 通过 onSubPageChange 通知本层隐藏。
-                // 与上面「收藏」同样用带文字的按钮：排序是低频入口，纯图标认不出含义。
                 if (currentTab == MainTab.Drive && !driveSubPageOpen) {
                     TextButton(
                         text = AppStrings.get(R.string.vm_main_sort),
-                        onClick = { showDriveSort = true }
+                        onClick = {
+                            haptics.tick()
+                            showDriveSort = true
+                        }
                     )
                 }
             }
         )
     }
 
-    // Tab 内容区（竖屏 / 横屏共用）：每个页面独立保存状态，切换 Tab 再切回来不丢失；带 Material3 过渡动画（按 Tab 顺序决定方向）
+    // Tab 内容区（竖屏 / 横屏共用）：每个页面独立保存状态，切 Tab 接入 Motion.kt 弹簧规格
     val tabContent: @Composable () -> Unit = {
         AnimatedContent(
             targetState = currentTab,
             transitionSpec = {
-                // 根据 Tab 顺序决定滑动方向：向右切（新Tab在右边）→ 新页从右滑入；向左切反向
                 val forward = targetState.ordinal > initialState.ordinal
                 if (forward) {
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 4 })
-                        .togetherWith(fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 4 })
+                    (fadeIn(effectsDefault()) + slideInHorizontally(spatialDefault()) { it / 4 })
+                        .togetherWith(fadeOut(effectsFast()) + slideOutHorizontally(spatialFast()) { -it / 4 })
                 } else {
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { -it / 4 })
-                        .togetherWith(fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { it / 4 })
+                    (fadeIn(effectsDefault()) + slideInHorizontally(spatialDefault()) { -it / 4 })
+                        .togetherWith(fadeOut(effectsFast()) + slideOutHorizontally(spatialFast()) { it / 4 })
                 }
             },
             label = "mainTab"
@@ -1001,315 +1032,282 @@ fun MainScreen(
         }
     }
 
-    // 宽屏时侧边导航栏整高铺满、顶栏只覆盖右侧内容区；
-    // 若把 Rail 塞进 Scaffold 内部，顶栏会横跨整宽而 Rail 挂在顶栏下方，平板上观感是「顶栏悬空」。
-    Row(modifier = Modifier.fillMaxSize()) {
-        if (showNavigationRail) {
-            MainNavigationRail(
-                currentTab = currentTab,
-                onTabSelected = { currentTab = it }
-            )
+    // 提升 LocalBlurBackdrop 覆盖整个 Scaffold 及其内部全部常驻玻璃弹窗
+    CompositionLocalProvider(LocalBlurBackdrop provides blurBackdrop) {
+        val railInsetStart = if (showNavigationRail) {
+            (GlassNavigationRailDefaults.ExpandedWidth + GlassNavigationRailDefaults.Margin) * railState.progress
+        } else {
+            0.dp
         }
-
-        // Scaffold 只保留 topBar 槽：底栏两种形态都改成下面 Box 的兄弟节点，
-        // bottomBar / floatingToolbar 槽一律不用（理由见文件头 KDoc）。
-        Scaffold(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            topBar = {
-                BlurredBar(
-                    backdrop = blurBackdrop,
-                    scrollBehavior = scrollBehavior,
-                ) {
-                    topBarContent()
-                }
-            },
-        ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            // 内容避让 = 系统栏 inset + 固定常量。常量而非实测栏高：避让只要够大不遮住末项即可，
-            // 实测回传会多一轮测量-回传-重组，首帧还会闪一下。
-            val effectiveScaffoldPadding = PaddingValues(
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-                bottom = if (showBottomBar) BOTTOM_BAR_CONTENT_PADDING_DP.dp + bottomInset else bottomInset
-            )
-            CompositionLocalProvider(
-                LocalScaffoldPadding provides effectiveScaffoldPadding,
-                LocalBlurBackdrop provides blurBackdrop,
-            ) {
-                // 内容区占满内容栏（宽屏时右栏），内部列表消费 LocalScaffoldPadding 获得穿透滚动效果
-                Box(modifier = Modifier.fillMaxSize()) {
-                    // 内容层必须先于底栏布局并挂采样源：液态玻璃的折射采样方向是「内容 → 底栏」，
-                    // 顺序反了底栏就没有可折射的图层，会退化成半透明纯色
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .blurBackdropSource(blurBackdrop)
-                    ) {
-                        tabContent()
-                    }
-                    // 底部导航栏：与内容同层的兄弟节点，不占 Scaffold 槽位，inset 避让由组件外壳自理
-                    if (showBottomBar) {
-                        AppBottomBar(
-                            currentTab = currentTab,
-                            onTabSelected = { currentTab = it },
-                            style = bottomBarStyle,
-                            backdrop = blurBackdrop,
-                            modifier = Modifier.align(Alignment.BottomCenter)
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    // 收藏页与公告页已迁为 NavHost destination（见 AppNavHost）
-
-    // 全局提示条宿主已上移到 AppNavHost 根层，任何 destination 都能显示提示
-
-    }
-
-
-
-
-    // 启动公告弹窗：展示未读的置顶公告（没有则最新未读）。两个出口都算已读，见 AnnouncementViewModel.consumePopup
-    popupAnnouncement?.let { announcement ->
-        AnnouncementPopupDialog(
-            announcement = announcement,
-            onDetail = {
-                navController.navigate(AnnouncementRoute(announcement.id))
-                announcementViewModel.consumePopup()
-            },
-            onDismiss = { announcementViewModel.consumePopup() }
-        )
-    }
-
-    // GitHub Token 配置弹窗（网盘页入口）：Keystore 加密存储，输入用密码可见性切换
-    // 注意：这个弹窗与更新检查无关，必须在 latestRelease 为 null 时也能弹出
-    if (showGitHubTokenDialog) {
-        var tokenInput by rememberSaveable { mutableStateOf(GitHubTokenStore.getToken(context) ?: "") }
-        var passwordVisible by remember { mutableStateOf(false) }
-        // 校验失败提示，修改输入即清除
-        var tokenError by remember { mutableStateOf<String?>(null) }
-        WindowDialog(
-            show = true,
-            title = "GitHub Token",
-            onDismissRequest = { showGitHubTokenDialog = false }
-        ) {
-            Column(
-                modifier = Modifier.padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = AppStrings.get(R.string.vm_github_token_usage),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Scaffold 只保留 topBar 槽：底栏两种形态与 GlassNavigationRail 均为内容兄弟节点
+            Scaffold(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = railInsetStart),
+                topBar = { topBarContent() },
+            ) { innerPadding ->
+                val layoutDirection = LocalLayoutDirection.current
+                val effectiveScaffoldPadding = PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = if (showBottomBar) BOTTOM_BAR_CONTENT_PADDING_DP.dp + bottomInset else bottomInset
                 )
-                Text(
-                    text = AppStrings.get(R.string.vm_github_token_howto_title),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = AppStrings.get(R.string.vm_github_token_howto_body),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                // 上面四步是电脑上的翻页路径，手机上一路点下来很容易翻丢 —— 直接给一个直达入口，
-                // 链接里已预填 public_repo 权限与说明，生成后复制回来粘到下方输入框即可。
-                TextButton(
-                    text = AppStrings.get(R.string.vm_github_get_token),
-                    onClick = {
-                        // 与设置页「GitHub 仓库」同一口径：没有可用浏览器就复制链接，不静默失败
-                        if (!AppLinks.openGitHubTokenPage(context)) {
-                            copyToClipboard(context, AppLinks.GITHUB_TOKEN_PAGE)
-                            SnackbarController.show(AppStrings.get(R.string.vm_github_no_browser_link_copied))
+                CompositionLocalProvider(LocalScaffoldPadding provides effectiveScaffoldPadding) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // 内容层必须先于底栏布局并挂采样源：折射采样方向是「内容 → 底栏/顶栏/侧栏」
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .blurBackdropSource(blurBackdrop)
+                        ) {
+                            tabContent()
                         }
-                    }
-                )
-                Text(
-                    text = AppStrings.get(R.string.vm_github_token_security_tip),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                )
-                SyncedPasswordField(
-                    value = tokenInput,
-                    onValueChange = {
-                        tokenInput = it
-                        tokenError = null
-                    },
-                    visible = passwordVisible,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = "Personal Access Token",
-                    trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Icon(
-                                imageVector = rememberSymbolVector(
-                                    if (passwordVisible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide
-                                ),
-                                contentDescription = if (passwordVisible) AppStrings.get(R.string.vm_password_hide) else AppStrings.get(R.string.vm_password_show)
+                        if (showBottomBar) {
+                            AppBottomBar(
+                                currentTab = currentTab,
+                                onTabSelected = { currentTab = it },
+                                style = bottomBarStyle,
+                                backdrop = blurBackdrop,
+                                modifier = Modifier.align(Alignment.BottomCenter)
                             )
                         }
                     }
-                )
-                tokenError?.let { message ->
-                    Text(
-                        text = message,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.error
+                }
+
+                // ---- 全局常驻玻璃弹窗（挂在 Scaffold 作用域内：享受实时玻璃折射、完整退场动画与全局 Snackbar 通道） ----
+
+                // 1. 启动公告弹窗
+                lastPopupAnnouncement?.let { announcement ->
+                    AnnouncementPopupDialog(
+                        show = popupAnnouncement != null,
+                        announcement = announcement,
+                        onDetail = {
+                            navController.navigate(AnnouncementRoute(announcement.id))
+                            announcementViewModel.consumePopup()
+                        },
+                        onDismiss = { announcementViewModel.consumePopup() }
                     )
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
-                    onClick = { showGitHubTokenDialog = false },
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = {
-                        val input = tokenInput.trim()
-                        if (input.isBlank()) {
-                            // 清空即清除 Token（无需联网校验）
-                            GitHubTokenStore.setToken(context, null)
-                            githubHasTokenState = false
-                            showGitHubTokenDialog = false
-                            SnackbarController.show(AppStrings.get(R.string.vm_github_token_cleared))
-                        } else {
-                            // 保存前先校验：无效 Token 会让 GitHub 拒绝之后的所有请求（含公开仓库解析）
-                            scope.launch {
-                                when (val check = githubApi.validateToken(input)) {
-                                    is TokenCheck.Valid -> {
-                                        // 保存失败（本机加密密钥暂时不可用）时留在弹窗里如实提示：
-                                        // 写不进去却报「已保存」，用户会以为配好了、实际仍在走匿名限额
-                                        if (GitHubTokenStore.setToken(context, input)) {
-                                            githubHasTokenState = true
-                                            showGitHubTokenDialog = false
-                                            SnackbarController.show(AppStrings.get(R.string.vm_github_token_saved, check.login))
-                                        } else {
-                                            tokenError = AppStrings.get(R.string.vm_github_token_save_failed)
-                                        }
-                                    }
-                                    TokenCheck.Invalid -> tokenError = AppStrings.get(R.string.vm_github_token_invalid)
-                                    TokenCheck.Unknown -> tokenError = AppStrings.get(R.string.vm_github_token_check_failed)
+
+                // 2. GitHub Token 配置弹窗（常驻 GlassOverlayDialog + 玻璃输入框 + GlassDialogButton）
+                GlassOverlayDialog(
+                    show = showGitHubTokenDialog,
+                    title = "GitHub Token",
+                    onDismissRequest = { showGitHubTokenDialog = false },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = AppStrings.get(R.string.vm_github_token_usage),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                        Text(
+                            text = AppStrings.get(R.string.vm_github_token_howto_title),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = AppStrings.get(R.string.vm_github_token_howto_body),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                        TextButton(
+                            text = AppStrings.get(R.string.vm_github_get_token),
+                            onClick = {
+                                if (!AppLinks.openGitHubTokenPage(context)) {
+                                    copyToClipboard(context, AppLinks.GITHUB_TOKEN_PAGE)
+                                    SnackbarController.show(AppStrings.get(R.string.vm_github_no_browser_link_copied))
                                 }
                             }
+                        )
+                        Text(
+                            text = AppStrings.get(R.string.vm_github_token_security_tip),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                        SyncedPasswordField(
+                            value = tokenInput,
+                            onValueChange = {
+                                tokenInput = it
+                                tokenError = null
+                            },
+                            visible = passwordVisible,
+                            colors = GlassTextFieldDefaults.textFieldColors(),
+                            modifier = Modifier.fillMaxWidth(),
+                            label = "Personal Access Token",
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = rememberSymbolVector(
+                                            if (passwordVisible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide
+                                        ),
+                                        contentDescription = if (passwordVisible) AppStrings.get(R.string.vm_password_hide) else AppStrings.get(R.string.vm_password_show)
+                                    )
+                                }
+                            }
+                        )
+                        tokenError?.let { message ->
+                            Text(
+                                text = message,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.error
+                            )
                         }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(AppStrings.get(R.string.lg_save))
-                }
-            }
-
-            // WindowDialog 是独立窗口，全局 Snackbar 宿主盖不住它 ⇒ 本弹窗自带一个（同 UpdateDialog）
-            AppSnackbarHost(rememberGlobalSnackbarHostState())
-        }
-    }
-
-    // 清除 GitHub Token 二次确认（网盘页更多菜单）
-    if (showGitHubClearConfirm) {
-        WindowDialog(
-            show = true,
-            title = AppStrings.get(R.string.vm_github_clear_token_title),
-            onDismissRequest = { showGitHubClearConfirm = false }
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = AppStrings.get(R.string.vm_github_clear_token_message),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showGitHubClearConfirm = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            GitHubTokenStore.setToken(context, null)
-                            githubHasTokenState = false
-                            showGitHubClearConfirm = false
-                            SnackbarController.show(AppStrings.get(R.string.vm_github_token_cleared))
-                        },
-                        modifier = Modifier.weight(1f)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(AppStrings.get(R.string.vm_clear))
+                        GlassDialogButton(
+                            onClick = { showGitHubTokenDialog = false },
+                            role = GlassDialogButtonRole.Normal,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                        }
+                        GlassDialogButton(
+                            onClick = {
+                                val input = tokenInput.trim()
+                                if (input.isBlank()) {
+                                    GitHubTokenStore.setToken(context, null)
+                                    githubHasTokenState = false
+                                    showGitHubTokenDialog = false
+                                    SnackbarController.show(AppStrings.get(R.string.vm_github_token_cleared))
+                                } else {
+                                    scope.launch {
+                                        when (val check = githubApi.validateToken(input)) {
+                                            is TokenCheck.Valid -> {
+                                                if (GitHubTokenStore.setToken(context, input)) {
+                                                    githubHasTokenState = true
+                                                    showGitHubTokenDialog = false
+                                                    SnackbarController.show(AppStrings.get(R.string.vm_github_token_saved, check.login))
+                                                } else {
+                                                    tokenError = AppStrings.get(R.string.vm_github_token_save_failed)
+                                                }
+                                            }
+                                            TokenCheck.Invalid -> tokenError = AppStrings.get(R.string.vm_github_token_invalid)
+                                            TokenCheck.Unknown -> tokenError = AppStrings.get(R.string.vm_github_token_check_failed)
+                                        }
+                                    }
+                                }
+                            },
+                            role = GlassDialogButtonRole.Primary,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
+                        }
                     }
                 }
+
+                // 3. 清除 GitHub Token 二次确认弹窗
+                GlassOverlayDialog(
+                    show = showGitHubClearConfirm,
+                    title = AppStrings.get(R.string.vm_github_clear_token_title),
+                    onDismissRequest = { showGitHubClearConfirm = false },
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = AppStrings.get(R.string.vm_github_clear_token_message),
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            GlassDialogButton(
+                                onClick = { showGitHubClearConfirm = false },
+                                role = GlassDialogButtonRole.Normal,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                            }
+                            GlassDialogButton(
+                                onClick = {
+                                    haptics.confirm()
+                                    GitHubTokenStore.setToken(context, null)
+                                    githubHasTokenState = false
+                                    showGitHubClearConfirm = false
+                                    SnackbarController.show(AppStrings.get(R.string.vm_github_token_cleared))
+                                },
+                                role = GlassDialogButtonRole.Destructive,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(AppStrings.get(R.string.vm_clear), style = MiuixTheme.textStyles.button)
+                            }
+                        }
+                    }
+                }
+
+                // 4. 发现新版本弹窗（常驻 GlassOverlayDialog）
+                lastPendingRelease?.let { release ->
+                    UpdateDialog(
+                        show = showUpdateDialog && pendingRelease != null,
+                        currentVersion = UpdateChecker.currentVersion(context),
+                        release = release,
+                        download = updateState,
+                        onDownload = { enqueueUpdateApk(release, mirror = false) },
+                        onDownloadMirror = { enqueueUpdateApk(release, mirror = true) },
+                        onInstall = {
+                            val path = (updateState as? UpdateDialogState.Done)?.savePath
+                            if (path.isNullOrBlank()) {
+                                SnackbarController.show(AppStrings.get(R.string.em_update_package_missing))
+                            } else {
+                                installApk(context, path)
+                            }
+                        },
+                        onCancelDownload = { cancelUpdateDownload() },
+                        onOpenDownloadPage = {
+                            showUpdateDialog = false
+                            currentTab = MainTab.Download
+                        },
+                        onOpenReleasePage = {
+                            val url = release.releaseUrl.ifBlank {
+                                "https://github.com/CYQawa/YunX/releases"
+                            }
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }.onFailure { SnackbarController.show(AppStrings.get(R.string.em_cannot_open_browser)) }
+                        },
+                        onLater = { showUpdateDialog = false },
+                        onIgnore = {
+                            settings.ignoredUpdateVersion = release.tagName
+                            showUpdateDialog = false
+                            SnackbarController.show(
+                                message = AppStrings.get(R.string.vm_update_ignored_toast, release.tagName),
+                                actionLabel = AppStrings.get(R.string.sh_undo),
+                                onAction = { settings.ignoredUpdateVersion = "" }
+                            )
+                        }
+                    )
+                }
+            }
+
+            // 宽屏液态玻璃侧边栏：覆盖在 Scaffold 之外，采样正文 backdrop，展开/收起弹簧形变
+            if (showNavigationRail) {
+                MainNavigationRail(
+                    currentTab = currentTab,
+                    onTabSelected = { currentTab = it },
+                    backdrop = blurBackdrop,
+                    state = railState,
+                )
             }
         }
     }
-
-    // 发现新版本弹窗（覆盖在主页之上）：下载进度、安装入口都在弹窗内完成
-    pendingRelease?.let { release ->
-        if (showUpdateDialog) {
-            UpdateDialog(
-                currentVersion = UpdateChecker.currentVersion(context),
-                release = release,
-                download = updateState,
-                onDownload = { enqueueUpdateApk(release, mirror = false) },
-                onDownloadMirror = { enqueueUpdateApk(release, mirror = true) },
-                // 弹窗只在 SHA-256 校验通过后才报 Done，拿不到 Done 就不会走到这里；
-                // savePath 为空仍兜底提示，避免拉起空安装器
-                onInstall = {
-                    val path = (updateState as? UpdateDialogState.Done)?.savePath
-                    if (path.isNullOrBlank()) {
-                        SnackbarController.show(AppStrings.get(R.string.em_update_package_missing))
-                    } else {
-                        installApk(context, path)
-                    }
-                },
-                onCancelDownload = { cancelUpdateDownload() },
-                onOpenDownloadPage = {
-                    showUpdateDialog = false
-                    currentTab = MainTab.Download
-                },
-                // 发布页外链：Release 正文可能被 GitHub 截断，给用户一条看完整说明的出口。
-                // html_url 缺失（如调试预览）时退回仓库 releases 索引，保证下载失败时
-                // 浏览器兜底通道始终存在，而不是整条链接消失
-                onOpenReleasePage = {
-                    val url = release.releaseUrl.ifBlank {
-                        "https://github.com/CYQawa/YunX/releases"
-                    }
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }.onFailure { SnackbarController.show(AppStrings.get(R.string.em_cannot_open_browser)) }
-                },
-                onLater = { showUpdateDialog = false },
-                onIgnore = {
-                    settings.ignoredUpdateVersion = release.tagName
-                    showUpdateDialog = false
-                    // 忽略是不可见状态，给一次撤销机会，避免用户误点后再也等不到提示
-                    SnackbarController.show(
-                        message = AppStrings.get(R.string.vm_update_ignored_toast, release.tagName),
-                        actionLabel = AppStrings.get(R.string.sh_undo),
-                        onAction = { settings.ignoredUpdateVersion = "" }
-                    )
-                }
-            )
-        }
-
+    }
     }
 }
 
 /**
  * 复制文本到剪贴板（写剪贴板不受「自动识别剪贴板」开关约束，见 AGENTS.md §3.22）。
- *
- * 从上游 v1.3.1 接过：GitHub Token 弹窗在「没有可用浏览器」时要把令牌生成页链接给到用户，
- * 复制是打开浏览器失败后的唯一出口，所以不能静默失败。
  */
 private fun copyToClipboard(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1317,32 +1315,41 @@ private fun copyToClipboard(context: Context, text: String) {
 }
 
 /**
- * 侧边导航栏（宽屏）：4 个主 Tab，使用 Miuix NavigationRail 与 NavigationRailItem。
- *
- * 按 miuix 官方要求传入 [rememberNavigationRailState] 启用可展开形态：
- * 顶部自带展开/收起开关，展开后条目切换为「图标 + 文字」横排并带选中高亮胶囊，
- * 收起态为经典紧凑布局；展开状态由官方 state 持有并跨配置变更保存。
- *
- * 整高铺满并自行消费系统栏 inset（defaultWindowInsetsPadding 默认开启），
- * 因此可以放在内容 Scaffold 之外，不再被顶栏压在下面。
+ * 宽屏侧边导航栏（Miuix 0.9.5-rc06 原生 `GlassNavigationRail`）：
+ * - 支持实时玻璃折射、边缘高光与弹簧展开/收起形变（收起为顶部居中玻璃胶囊）；
+ * - 切 Tab 同步触发轻触感反馈（与底栏体验完全一致）。
  */
 @Composable
 private fun MainNavigationRail(
     currentTab: MainTab,
     onTabSelected: (MainTab) -> Unit,
+    backdrop: Backdrop?,
+    state: GlassNavigationRailState,
     modifier: Modifier = Modifier
 ) {
-    NavigationRail(
-        modifier = modifier.fillMaxHeight(),
-        state = rememberNavigationRailState()
-    ) {
-        MainTab.entries.forEach { tab ->
-            NavigationRailItem(
-                selected = currentTab == tab,
-                onClick = { onTabSelected(tab) },
-                icon = tab.iconFor(currentTab == tab),
-                label = stringResource(tab.titleRes)
+    val tabs = remember { MainTab.entries }
+    val haptics = rememberHaptics()
+    val items = buildList {
+        for (tab in tabs) {
+            val label = stringResource(tab.titleRes)
+            add(
+                GlassNavigationItem(
+                    icon = tab.iconFor(currentTab == tab),
+                    label = label,
+                    contentDescription = label,
+                )
             )
         }
     }
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = currentTab.ordinal,
+        onSelect = { index ->
+            haptics.tick()
+            onTabSelected(tabs[index.coerceIn(0, tabs.lastIndex)])
+        },
+        backdrop = backdrop,
+        state = state,
+        modifier = modifier,
+    )
 }

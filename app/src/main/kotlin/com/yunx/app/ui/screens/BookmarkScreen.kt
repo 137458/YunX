@@ -28,6 +28,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -67,17 +68,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.BookmarkEntity
 import com.yunx.app.data.network.ShareLinkParser
+import com.yunx.app.data.network.SharePlatform
 import com.yunx.app.R
-import com.itos.coui.chip.CouiChipDefaults
 import com.yunx.app.ui.components.blurBackdropSource
-import com.yunx.app.ui.components.BlurredBar
-import com.yunx.app.ui.components.CouiSettingsChip
 import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.OperationSheet
-import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import com.yunx.app.ui.components.rememberHaptics
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Bookmark
 import top.yukonga.miuix.kmp.icon.symbol.Copy
@@ -86,33 +92,26 @@ import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.BookmarkViewModel
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedTextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /** 「自定义分类」虚拟选项标识（不参与持久化，仅用于弹窗交互） */
 private const val CUSTOM_CATEGORY = "__custom__"
 
 /**
  * 收藏网盘链接页：分类筛选 + 收藏列表，支持新增 / 解析 / 复制 / 修改分类 / 删除。
- * Miuix 规范重构：Scaffold、TopAppBar、Card、TextField、Button、OverlayDialog 驱动。
+ * Miuix 0.9.5-rc06 原生玻璃组件驱动：GlassTopAppBar、GlassScrollableTabRow、GlassOverlayDialog、SyncedGlassTextField、GlassDialogButton。
  */
 @Composable
 fun BookmarkScreen(
@@ -141,6 +140,7 @@ fun BookmarkScreen(
 
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val haptics = rememberHaptics()
     var lastEditingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
     if (editingBookmark != null) lastEditingBookmark = editingBookmark
     var lastMenuBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
@@ -150,30 +150,40 @@ fun BookmarkScreen(
 
     // 返回由 NavHost 处理（本页已是 destination），系统预测性返回动画得以保留
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            BlurredBar(
+            GlassTopAppBar(
+                title = AppStrings.get(R.string.rs_bookmarks_title),
+                progressiveBlur = backdrop != null,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-            ) {
-                TopAppBar(
-                    title = AppStrings.get(R.string.rs_bookmarks_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                navigationIcon = {
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            onBack()
                         }
-                    },
-                    actions = {
-                        IconButton(onClick = { showAddDialog = true }) {
-                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Add), contentDescription = AppStrings.get(R.string.rs_add_bookmark))
-                        }
+                    ) {
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
                     }
-                )
-            }
+                },
+                actions = {
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            showAddDialog = true
+                        }
+                    ) {
+                        Icon(
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Add),
+                            contentDescription = AppStrings.get(R.string.rs_add_bookmark),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -185,6 +195,8 @@ fun BookmarkScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .overScrollVertical()
+                    .scrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(
                     start = 16.dp,
@@ -225,7 +237,7 @@ fun BookmarkScreen(
         }
         }
 
-        // 添加收藏弹窗（Miuix OverlayDialog）
+        // 添加收藏弹窗（常驻 GlassOverlayDialog）
         AddBookmarkDialog(
             show = showAddDialog,
             categories = categories,
@@ -243,7 +255,7 @@ fun BookmarkScreen(
             onDismiss = { showAddDialog = false }
         )
 
-        // 修改分类弹窗（常驻 Miuix OverlayDialog + miuix-glass 玻璃表面，保留退场动画）
+        // 修改分类弹窗（常驻 GlassOverlayDialog，保留退场动画）
         lastEditingBookmark?.let { bookmark ->
             EditCategoryDialog(
                 show = editingBookmark != null,
@@ -284,7 +296,7 @@ fun BookmarkScreen(
             )
         }
 
-        // 删除确认：常驻 Miuix OverlayDialog + miuix-glass 玻璃表面
+        // 删除确认：常驻 GlassOverlayDialog
         lastPendingDelete?.let { target ->
             DeleteBookmarkDialog(
                 show = pendingDelete != null,
@@ -305,56 +317,85 @@ fun BookmarkScreen(
 private fun categoryLabel(category: String): String =
     BookmarkEntity.presetLabelRes(category)?.let { AppStrings.get(it) } ?: category
 
-/** 分类筛选标签行：使用 Miuix 原生 TabRow（API 31+ 全版本支持，带平滑过渡与横向滚动）。 */
+/** 分类筛选标签行：使用 Miuix 原生 GlassScrollableTabRow（采样页面玻璃背景 + 横向滚动胶囊 + 轻触感）。 */
 @Composable
 private fun CategoryFilterBar(
     categories: List<String>,
     selected: String?,
     onSelect: (String?) -> Unit
 ) {
+    val haptics = rememberHaptics()
+    val backdrop = LocalBlurBackdrop.current
     val allLabel = AppStrings.get(R.string.rs_all)
-    val tabs = remember(categories, allLabel) {
-        listOf(allLabel) + categories.map(::categoryLabel)
+    // 保留 (分类标识, 展示标签) 映射并对展示标签去重，避免用户自建同名分类触发 GlassScrollableTabRow 内部 key(label) 冲突
+    val tabEntries = remember(categories, allLabel) {
+        val seen = LinkedHashSet<String>()
+        buildList {
+            seen.add(allLabel)
+            add(null to allLabel)
+            categories.forEach { cat ->
+                val label = categoryLabel(cat)
+                if (seen.add(label)) {
+                    add(cat to label)
+                }
+            }
+        }
     }
-    val selectedIndex = if (selected == null) 0 else (categories.indexOf(selected) + 1).coerceAtLeast(0)
-    TabRow(
+    val tabs = remember(tabEntries) { tabEntries.map { it.second } }
+    val selectedIndex = remember(tabEntries, selected) {
+        tabEntries.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    }
+    GlassScrollableTabRow(
         tabs = tabs,
-        selectedTabIndex = selectedIndex,
-        onTabSelected = { index ->
-            onSelect(if (index == 0) null else categories.getOrNull(index - 1))
+        selectedIndex = selectedIndex,
+        onSelect = { index ->
+            haptics.tick()
+            onSelect(tabEntries.getOrNull(index)?.first)
         },
+        backdrop = backdrop,
         modifier = Modifier.fillMaxWidth(),
         height = 38.dp,
-        minWidth = 56.dp,
-        colors = TabRowDefaults.tabRowColors(
-            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MiuixTheme.colorScheme.onSurface,
-            selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-            selectedContentColor = MiuixTheme.colorScheme.onPrimary
-        )
+        minTabWidth = 56.dp,
     )
 }
 
-/** 弹窗内分类选择标签：接入 COUI-Kit 17.0.3 新增 Chip（平滑胶囊 + 拖动形变回弹）。 */
+/** 弹窗内分类选择标签：纯 Miuix GPU SDF squircleSurface + 轻触感反馈。 */
 @Composable
 private fun CategoryChip(
     selected: Boolean,
     label: String,
     onClick: () -> Unit
 ) {
-    val defaultColors = CouiChipDefaults.colors()
-    CouiSettingsChip(
-        text = label,
-        onClick = onClick,
-        colors = if (selected) {
-            defaultColors.copy(
-                container = MiuixTheme.colorScheme.primary,
-                content = MiuixTheme.colorScheme.onPrimary
-            )
-        } else {
-            defaultColors
-        }
-    )
+    val haptics = rememberHaptics()
+    val containerColor = if (selected) {
+        MiuixTheme.colorScheme.primary
+    } else {
+        MiuixTheme.colorScheme.surfaceContainerHigh
+    }
+    val contentColor = if (selected) {
+        MiuixTheme.colorScheme.onPrimary
+    } else {
+        MiuixTheme.colorScheme.onSurface
+    }
+    Box(
+        modifier = Modifier
+            .squircleSurface(color = containerColor, cornerRadius = 10.dp)
+            .clickable {
+                haptics.tick()
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /** 收藏列表项：平台 / 分类标签 + 标题 + 链接，点击解析、长按打开菜单 */
@@ -374,24 +415,31 @@ private fun BookmarkRow(
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (bookmark.platform.isNotBlank()) {
-                    Surface(
-                        shape = rememberSquircleShape(6.dp),
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh
+                    Box(
+                        modifier = Modifier
+                            .squircleBackground(
+                                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                cornerRadius = 6.dp,
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = bookmarkPlatformLabel(bookmark.platform),
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Surface(
+                Box(
                     // 分类名由用户自定义，必须限宽 + 单行省略，否则长分类名会撑破卡片行
-                    modifier = Modifier.widthIn(max = 120.dp),
-                    shape = rememberSquircleShape(6.dp),
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh
+                    modifier = Modifier
+                        .widthIn(max = 120.dp)
+                        .squircleBackground(
+                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                            cornerRadius = 6.dp,
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = categoryLabel(bookmark.category),
@@ -399,7 +447,6 @@ private fun BookmarkRow(
                         color = MiuixTheme.colorScheme.onSurfaceSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
@@ -453,7 +500,7 @@ private fun EmptyBookmark(
     )
 }
 
-/** 新增收藏弹窗（Miuix OverlayDialog） */
+/** 新增收藏弹窗（常驻 GlassOverlayDialog + SyncedGlassTextField + GlassDialogButton） */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddBookmarkDialog(
@@ -462,6 +509,7 @@ private fun AddBookmarkDialog(
     onConfirm: (link: String, title: String, category: String, pwd: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val haptics = rememberHaptics()
     var link by remember(show) { mutableStateOf("") }
     var title by remember(show) { mutableStateOf("") }
     var pwd by remember(show) { mutableStateOf("") }
@@ -477,35 +525,33 @@ private fun AddBookmarkDialog(
         }
     }
 
-    OverlayDialog(
+    GlassOverlayDialog(
         show = show,
         title = AppStrings.get(R.string.rs_add_bookmark),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .heightIn(max = 440.dp)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = link,
                 onValueChange = { link = it },
                 label = AppStrings.get(R.string.rs_share_link_label),
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = AppStrings.get(R.string.rs_title_optional),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = pwd,
                 onValueChange = { pwd = it },
                 label = AppStrings.get(R.string.rs_extract_code_optional),
@@ -539,7 +585,7 @@ private fun AddBookmarkDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                SyncedTextField(
+                SyncedGlassTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),
@@ -547,32 +593,40 @@ private fun AddBookmarkDialog(
                     singleLine = true
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onDismiss)
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     enabled = link.isNotBlank() && !(isCustom && customCategory.isBlank()),
                     onClick = {
+                        haptics.confirm()
                         onConfirm(
                             link.trim(),
                             title.trim(),
                             if (isCustom) customCategory.trim() else selectedCategory,
                             pwd.trim()
                         )
-                    }
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(AppStrings.get(R.string.rs_bookmark))
+                    Text(AppStrings.get(R.string.rs_bookmark), style = MiuixTheme.textStyles.button)
                 }
             }
         }
     }
 }
 
-/** 解析详情页「添加至收藏」弹窗（Miuix OverlayDialog） */
+/** 解析详情页「添加至收藏」弹窗（常驻 GlassOverlayDialog + SyncedGlassTextField + GlassDialogButton） */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddToBookmarkDialog(
@@ -580,28 +634,28 @@ internal fun AddToBookmarkDialog(
     initialCategory: String,
     categories: List<String>,
     onConfirm: (title: String, category: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    show: Boolean = true,
 ) {
-    var titleInput by remember { mutableStateOf(title) }
-    var selectedCategory by remember { mutableStateOf(initialCategory) }
-    var customCategory by remember { mutableStateOf("") }
+    val haptics = rememberHaptics()
+    var titleInput by remember(show, title) { mutableStateOf(title) }
+    var selectedCategory by remember(show, initialCategory) { mutableStateOf(initialCategory) }
+    var customCategory by remember(show) { mutableStateOf("") }
     val isCustom = selectedCategory == CUSTOM_CATEGORY
 
-    OverlayDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         title = AppStrings.get(R.string.rs_add_to_bookmark),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .heightIn(max = 440.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = titleInput,
                 onValueChange = { titleInput = it },
                 label = AppStrings.get(R.string.rs_title_optional),
@@ -635,7 +689,7 @@ internal fun AddToBookmarkDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                SyncedTextField(
+                SyncedGlassTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),
@@ -643,30 +697,38 @@ internal fun AddToBookmarkDialog(
                     singleLine = true
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onDismiss)
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     enabled = !(isCustom && customCategory.isBlank()),
                     onClick = {
+                        haptics.confirm()
                         onConfirm(
                             titleInput.trim(),
                             if (isCustom) customCategory.trim() else selectedCategory
                         )
-                    }
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(AppStrings.get(R.string.rs_bookmark))
+                    Text(AppStrings.get(R.string.rs_bookmark), style = MiuixTheme.textStyles.button)
                 }
             }
         }
     }
 }
 
-/** 修改分类弹窗（Miuix OverlayDialog） */
+/** 修改分类弹窗（常驻 GlassOverlayDialog + SyncedGlassTextField + GlassDialogButton） */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditCategoryDialog(
@@ -676,7 +738,8 @@ private fun EditCategoryDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedCategory by remember(show) { mutableStateOf(currentCategory) }
+    val haptics = rememberHaptics()
+    var selectedCategory by remember(show, currentCategory) { mutableStateOf(currentCategory) }
     var customCategory by remember(show) { mutableStateOf("") }
     val isCustom = selectedCategory == CUSTOM_CATEGORY
     val scrollState = rememberScrollState()
@@ -688,16 +751,14 @@ private fun EditCategoryDialog(
         }
     }
 
-    OverlayDialog(
+    GlassOverlayDialog(
         show = show,
         title = AppStrings.get(R.string.rs_edit_category),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .heightIn(max = 440.dp)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -724,7 +785,7 @@ private fun EditCategoryDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                SyncedTextField(
+                SyncedGlassTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),
@@ -732,20 +793,28 @@ private fun EditCategoryDialog(
                     singleLine = true
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onDismiss)
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     enabled = !(isCustom && customCategory.isBlank()),
                     onClick = {
+                        haptics.confirm()
                         onConfirm(if (isCustom) customCategory.trim() else selectedCategory)
-                    }
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(AppStrings.get(R.string.rs_confirm))
+                    Text(AppStrings.get(R.string.rs_confirm), style = MiuixTheme.textStyles.button)
                 }
             }
         }
@@ -809,7 +878,7 @@ private fun BookmarkMenuDialog(
     }
 }
 
-/** 删除确认弹窗：收藏删除不可逆，必须二次确认（Miuix OverlayDialog） */
+/** 删除确认弹窗：收藏删除不可逆，必须二次确认（常驻 GlassOverlayDialog + GlassDialogButton） */
 @Composable
 private fun DeleteBookmarkDialog(
     show: Boolean,
@@ -817,17 +886,13 @@ private fun DeleteBookmarkDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    OverlayDialog(
+    val haptics = rememberHaptics()
+    GlassOverlayDialog(
         show = show,
         title = AppStrings.get(R.string.vm_bookmark_delete_title),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = AppStrings.get(R.string.vm_bookmark_delete_message, title),
                 style = MiuixTheme.textStyles.body2,
@@ -838,34 +903,36 @@ private fun DeleteBookmarkDialog(
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onDismiss)
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(
-                        color = MiuixTheme.colorScheme.error,
-                        contentColor = MiuixTheme.colorScheme.onError
-                    )
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(AppStrings.get(R.string.csa_delete))
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        onConfirm()
+                    },
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_delete), style = MiuixTheme.textStyles.button)
                 }
             }
         }
     }
 }
 
-/** 平台枚举名 → 展示名 */
-internal fun bookmarkPlatformLabel(platform: String): String = when (platform) {
-    "QUARK" -> AppStrings.get(R.string.platform_quark)
-    "UC" -> AppStrings.get(R.string.platform_uc)
-    "XUNLEI" -> AppStrings.get(R.string.platform_xunlei)
-    "BAIDU" -> AppStrings.get(R.string.platform_baidu)
-    "C139" -> AppStrings.get(R.string.platform_c139)
-    "PAN123" -> AppStrings.get(R.string.platform_pan123)
-    else -> AppStrings.get(R.string.rs_platform_generic)
-}
+/** 平台枚举名 → 展示名（统一经 SharePlatform 枚举映射，覆盖全部网盘与 GitHub） */
+internal fun bookmarkPlatformLabel(platform: String): String =
+    SharePlatform.entries
+        .firstOrNull { it.name.equals(platform, ignoreCase = true) }
+        ?.displayName
+        ?: AppStrings.get(R.string.rs_platform_generic)
 
 private fun copyToClipboard(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

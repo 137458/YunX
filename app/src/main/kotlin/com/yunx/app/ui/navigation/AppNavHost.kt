@@ -19,14 +19,11 @@
 package com.yunx.app.ui.navigation
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -53,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -99,8 +95,12 @@ import com.yunx.app.ui.screens.SupportScreen
 import com.yunx.app.ui.screens.ThemeScreen
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.BOTTOM_BAR_CONTENT_PADDING_DP
+import com.yunx.app.ui.theme.effectsDefault
+import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.isWideWindow
 import com.yunx.app.ui.theme.shouldShowBottomBar
+import com.yunx.app.ui.theme.spatialDefault
+import com.yunx.app.ui.theme.spatialFast
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.ui.viewmodel.BaiduAccountViewModel
 import com.yunx.app.ui.viewmodel.BookmarkViewModel
@@ -116,18 +116,19 @@ import com.yunx.app.ui.viewmodel.VideoAccountViewModel
 import com.yunx.app.ui.viewmodel.XunleiAccountViewModel
 import com.yunx.app.data.announcement.AnnouncementReadStore
 import com.yunx.app.util.AppStrings
+import com.yunx.app.util.PermissionState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 全屏页过渡：与迁移前覆盖层的「淡入 + 轻微缩放」保持一致。 */
+/** 全屏页过渡：接入 Motion.kt 统一弹簧动效规格（淡入 + 轻微缩放）。 */
 private val OverlayEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)
+    fadeIn(effectsDefault()) + scaleIn(spatialDefault(), initialScale = 0.96f)
 }
 
-/** 全屏页退出：返回（含预测性返回松手完成）时播放，与迁移前一致。 */
+/** 全屏页退出：返回（含预测性返回松手完成）时播放，统一使用快速弹簧规格。 */
 private val OverlayExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.96f)
+    fadeOut(effectsFast()) + scaleOut(spatialFast(), targetScale = 0.96f)
 }
 
 /**
@@ -171,9 +172,7 @@ fun AppNavHost(
         pendingStoragePermission = null
     }
     graph.downloadManager.storagePermissionProvider = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            true // Android 10+ MediaStore 无需存储权限
-        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+        if (PermissionState.storageGranted(context)) {
             true
         } else {
             val deferred = CompletableDeferred<Boolean>()
@@ -257,6 +256,7 @@ fun AppNavHost(
                     popExitTransition = OverlayExit
                 ) { entry ->
                     AccountLoginDestination(
+                        entry = entry,
                         navController = navController,
                         graph = graph,
                         route = entry.toRoute()
@@ -268,7 +268,7 @@ fun AppNavHost(
                     popExitTransition = OverlayExit
                 ) { entry ->
                     val route = entry.toRoute<XunleiVerifyRoute>()
-                    val mainEntry = remember { navController.getBackStackEntry<MainRoute>() }
+                    val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
                     val vm: XunleiAccountViewModel = viewModel(
                         viewModelStoreOwner = mainEntry,
                         factory = XunleiAccountViewModel.Factory(graph.xunleiRepository)
@@ -299,7 +299,7 @@ fun AppNavHost(
                     if (platform == null) {
                         LaunchedEffect(Unit) { navController.popBackStack() }
                     } else {
-                        val mainEntry = remember { navController.getBackStackEntry<MainRoute>() }
+                        val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
                         val vm: VideoAccountViewModel = viewModel(
                             viewModelStoreOwner = mainEntry,
                             factory = VideoAccountViewModel.Factory(context)
@@ -317,8 +317,8 @@ fun AppNavHost(
                 composable<BookmarkRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
-                ) {
-                    val mainEntry = remember { navController.getBackStackEntry<MainRoute>() }
+                ) { entry ->
+                    val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
                     val vm: BookmarkViewModel = viewModel(
                         viewModelStoreOwner = mainEntry,
                         factory = BookmarkViewModel.Factory(graph.db.bookmarkDao())
@@ -338,7 +338,7 @@ fun AppNavHost(
                     popExitTransition = OverlayExit
                 ) { entry ->
                     val route = entry.toRoute<AnnouncementRoute>()
-                    val mainEntry = remember { navController.getBackStackEntry<MainRoute>() }
+                    val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
                     val vm: AnnouncementViewModel = viewModel(
                         viewModelStoreOwner = mainEntry,
                         factory = AnnouncementViewModel.Factory(remember { AnnouncementReadStore(context) })
@@ -441,11 +441,12 @@ fun AppNavHost(
  */
 @Composable
 private fun AccountLoginDestination(
+    entry: NavBackStackEntry,
     navController: NavHostController,
     graph: AppGraph,
     route: AccountLoginRoute
 ) {
-    val mainEntry = remember { navController.getBackStackEntry<MainRoute>() }
+    val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
     val pop: () -> Unit = { navController.popBackStack() }
     val platform = remember(route.platform) {
         AccountLoginPlatform.entries.firstOrNull { it.name == route.platform }

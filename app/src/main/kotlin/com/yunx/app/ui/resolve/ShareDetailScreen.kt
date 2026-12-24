@@ -25,10 +25,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +42,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
@@ -62,6 +59,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -69,15 +67,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -89,9 +84,13 @@ import com.yunx.app.data.network.model.ShareSession
 import com.yunx.app.data.network.SharePlatform
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
-import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.ScrollToTopButton
+import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.items.MultiSelectAction
@@ -99,7 +98,6 @@ import com.yunx.app.ui.items.MultiSelectBar
 import com.yunx.app.ui.preview.PreviewKind
 import com.yunx.app.ui.preview.previewNetworkHeaders
 import com.yunx.app.ui.preview.PreviewTypes
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.screens.AddToBookmarkDialog
 import com.yunx.app.ui.screens.BaiduSaveSheet
 import com.yunx.app.ui.screens.C139SaveSheet
@@ -108,8 +106,6 @@ import com.yunx.app.ui.screens.SaveToCloudSheet
 import com.yunx.app.ui.screens.UCSaveSheet
 import com.yunx.app.ui.screens.XunleiSaveSheet
 import com.yunx.app.ui.theme.AppThemeManager
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
 import com.yunx.app.ui.viewmodel.Pan123CloudViewModel
@@ -126,8 +122,6 @@ import java.util.Locale
 import java.util.TimeZone
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -138,10 +132,12 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedTextField
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 百度非会员限速阈值：>300MB 提示 */
 private const val BAIDU_LIMIT_BYTES = 300L * 1024 * 1024
@@ -223,14 +219,16 @@ fun ShareDetailScreen(
     val scaffoldPadding = LocalScaffoldPadding.current
     val listBackdrop = rememberBlurBackdrop()
 
-    Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .blurBackdropSource(listBackdrop)
-                .scrollEndHaptic()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+    CompositionLocalProvider(LocalBlurBackdrop provides listBackdrop) {
+        Box(modifier = modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blurBackdropSource(listBackdrop)
+                    .overScrollVertical()
+                    .scrollEndHaptic()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -377,14 +375,14 @@ fun ShareDetailScreen(
 
             if (displayFiles.isEmpty()) {
                 item {
-                    Text(
-                        text = if (files.isEmpty()) AppStrings.get(R.string.csa_dir_empty) else AppStrings.get(R.string.csa_no_match_files, searchQuery.trim()),
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp),
-                        textAlign = TextAlign.Center
+                    EmptyState(
+                        symbol = if (files.isEmpty()) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Search,
+                        title = if (files.isEmpty()) {
+                            AppStrings.get(R.string.csa_dir_empty)
+                        } else {
+                            AppStrings.get(R.string.csa_no_match_files, searchQuery.trim())
+                        },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -474,122 +472,120 @@ fun ShareDetailScreen(
         }
     }
 
-    // 百度 >300MB 限速提示弹窗（解析页百度分享下载，可勾选不再显示）
-    if (showBaiduLimitDialog) {
-        var neverShow by remember { mutableStateOf(baiduLimitDismissed) }
-        WindowDialog(
-            show = showBaiduLimitDialog,
-            onDismissRequest = { showBaiduLimitDialog = false },
-            title = AppStrings.get(R.string.csa_baidu_limit_title)
+    // 百度 >300MB 限速提示弹窗（常驻型 GlassOverlayDialog，可勾选不再显示）
+    var neverShowBaiduLimit by remember { mutableStateOf(baiduLimitDismissed) }
+    LaunchedEffect(showBaiduLimitDialog) {
+        if (showBaiduLimitDialog) neverShowBaiduLimit = baiduLimitDismissed
+    }
+    GlassOverlayDialog(
+        show = showBaiduLimitDialog,
+        onDismissRequest = { showBaiduLimitDialog = false },
+        title = AppStrings.get(R.string.csa_baidu_limit_title)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Text(
+                text = AppStrings.get(R.string.csa_baidu_limit_message),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable { neverShowBaiduLimit = !neverShowBaiduLimit }
             ) {
+                Checkbox(
+                    state = ToggleableState(neverShowBaiduLimit),
+                    onClick = { neverShowBaiduLimit = !neverShowBaiduLimit }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = AppStrings.get(R.string.csa_baidu_limit_message),
+                    text = AppStrings.get(R.string.csa_do_not_show_again),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassDialogButton(
+                    onClick = { showBaiduLimitDialog = false },
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        showBaiduLimitDialog = false
+                        baiduSettings.baiduLimitHintDismissed = neverShowBaiduLimit
+                        baiduLimitDismissed = neverShowBaiduLimit
+                        pendingBaiduAction?.invoke()
+                        pendingBaiduAction = null
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(AppStrings.get(R.string.csa_continue_download), style = MiuixTheme.textStyles.button)
+                }
+            }
+        }
+    }
+
+    // 批量处理中：常驻型玻璃加载弹窗（批量下载显示获取进度，如 "正在获取下载链接 2/5"；可中断）
+    var lastBatchProgress by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(viewModel.isBatchWorking, viewModel.batchProgress) {
+        if (viewModel.isBatchWorking) lastBatchProgress = viewModel.batchProgress
+    }
+    val displayBatchProgress = if (viewModel.isBatchWorking) viewModel.batchProgress else lastBatchProgress
+    GlassOverlayDialog(
+        show = viewModel.isBatchWorking,
+        onDismissRequest = { },
+        title = AppStrings.get(R.string.rs_batch_processing)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 16.dp)
+            ) {
+                InfiniteProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MiuixTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = displayBatchProgress?.let { AppStrings.get(R.string.rs_fetching_link_progress, it) }
+                        ?: AppStrings.get(R.string.rs_batch_processing_wait),
                     style = MiuixTheme.textStyles.body1,
                     color = MiuixTheme.colorScheme.onSurface
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { neverShow = !neverShow }
-                ) {
-                    Checkbox(
-                        state = ToggleableState(neverShow),
-                        onClick = { neverShow = !neverShow }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = AppStrings.get(R.string.csa_do_not_show_again),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
-                        onClick = { showBaiduLimitDialog = false },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        onClick = {
-                            showBaiduLimitDialog = false
-                            baiduSettings.baiduLimitHintDismissed = neverShow
-                            baiduLimitDismissed = neverShow
-                            pendingBaiduAction?.invoke()
-                            pendingBaiduAction = null
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColorsPrimary()
-                    ) {
-                        Text(AppStrings.get(R.string.csa_continue_download), style = MiuixTheme.textStyles.button)
-                    }
-                }
             }
-            AppSnackbarHost(rememberGlobalSnackbarHostState())
+            GlassDialogButton(
+                onClick = { viewModel.cancelBatch() },
+                role = GlassDialogButtonRole.Destructive,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(AppStrings.get(R.string.csa_interrupt), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 
-    // 批量处理中：加载弹窗（批量下载显示获取进度，如 "正在获取下载链接 2/5"；可中断）
-    if (viewModel.isBatchWorking) {
-        WindowDialog(
-            show = viewModel.isBatchWorking,
-            onDismissRequest = { },
-            title = AppStrings.get(R.string.rs_batch_processing)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                ) {
-                    InfiniteProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = MiuixTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = viewModel.batchProgress?.let { AppStrings.get(R.string.rs_fetching_link_progress, it) }
-                            ?: AppStrings.get(R.string.rs_batch_processing_wait),
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_interrupt),
-                        onClick = { viewModel.cancelBatch() },
-                        colors = ButtonDefaults.textButtonColors(
-                            color = MiuixTheme.colorScheme.error
-                        )
-                    )
-                }
-            }
-            AppSnackbarHost(rememberGlobalSnackbarHostState())
-        }
-    }
-
-    // 添加至收藏弹窗（当前分享链接，支持自定义标题与分类）
-    if (showAddBookmark) {
-        AddToBookmarkDialog(
-            title = session.title.ifBlank { AppStrings.get(R.string.rs_share_content) },
-            initialCategory = BookmarkEntity.DEFAULT_CATEGORY,
-            categories = BookmarkEntity.PRESET_CATEGORIES,
-            onConfirm = { title, category ->
-                showAddBookmark = false
-                viewModel.addCurrentToBookmark(title, category)
-            },
-            onDismiss = { showAddBookmark = false }
-        )
-    }
+    // 添加至收藏弹窗（常驻组合，保留 GlassOverlayDialog 完整退场动画）
+    AddToBookmarkDialog(
+        title = session.title.ifBlank { AppStrings.get(R.string.rs_share_content) },
+        initialCategory = BookmarkEntity.DEFAULT_CATEGORY,
+        categories = BookmarkEntity.PRESET_CATEGORIES,
+        onConfirm = { title, category ->
+            showAddBookmark = false
+            viewModel.addCurrentToBookmark(title, category)
+        },
+        onDismiss = { showAddBookmark = false },
+        show = showAddBookmark,
+    )
 
     // 转存弹窗：浏览网盘目录并保存（单文件转存；夸克/迅雷/百度按平台选目录选择器）
     if (viewModel.saveTarget != null) {
@@ -626,6 +622,7 @@ fun ShareDetailScreen(
             )
         }
     }
+    }
 }
 
 /**
@@ -635,35 +632,35 @@ fun ShareDetailScreen(
  */
 @Composable
 private fun GuestBrowseNotice(platform: SharePlatform) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = rememberSquircleShape(12.dp),
-        color = MiuixTheme.colorScheme.surfaceContainerHighest
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .squircleSurface(
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                cornerRadius = 12.dp,
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = when (platform) {
-                    SharePlatform.QUARK ->
-                        AppStrings.get(R.string.rs_guest_notice_quark)
-                    SharePlatform.UC ->
-                        AppStrings.get(R.string.rs_guest_notice_uc)
-                    else ->
-                        AppStrings.get(R.string.rs_guest_notice_default)
-                },
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-        }
+        Icon(
+            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.primary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = when (platform) {
+                SharePlatform.QUARK ->
+                    AppStrings.get(R.string.rs_guest_notice_quark)
+                SharePlatform.UC ->
+                    AppStrings.get(R.string.rs_guest_notice_uc)
+                else ->
+                    AppStrings.get(R.string.rs_guest_notice_default)
+            },
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        )
     }
 }
 
@@ -775,14 +772,11 @@ internal fun ShareFileRow(
             FileLeadingIcon(file = file)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                // 文件名过长时省略号截断。
-                // 不用 basicMarquee：每个可见行常驻动画会让长目录滚动时全部行持续重绘。
-                Text(
+                // 文件名统一走 FileNameText（遵循 AGENTS.md §3.12：跟随「文件名显示」全局设置）
+                FileNameText(
                     text = file.fname,
                     style = MiuixTheme.textStyles.body1,
-                    color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 // 副标题行：文件夹/大小 + 修改时间（同一行展示）
@@ -873,8 +867,10 @@ private fun FileLeadingIcon(file: ShareFile) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(rememberSquircleShape(9.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainerHighest),
+            .squircleSurface(
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                cornerRadius = 9.dp,
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(

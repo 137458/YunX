@@ -65,8 +65,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.LocalBlurBackdrop
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -80,7 +79,8 @@ fun GuangYaAccountSheet(
     onRename: (String, String) -> Unit,
     onRemove: (String) -> Unit,
     onAddAccount: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    show: Boolean = true
 ) {
     val context = LocalContext.current
     var showFullToken by rememberSaveable { mutableStateOf(false) }
@@ -98,11 +98,11 @@ fun GuangYaAccountSheet(
 
     val scrollState = rememberScrollState()
 
-    OverlayBottomSheet(
-        show = true,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+    GlassBottomSheet(
+        show = show,
+        backdrop = LocalBlurBackdrop.current,
         onDismissRequest = onDismiss
-    ) {
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -222,6 +222,7 @@ fun GuangYaAccountSheet(
                 onRemove = onRemove,
                 onAddAccount = onAddAccount,
                 onEmpty = onDismiss,
+                active = show,
                 defaultNameRes = R.string.er_guangya_default_nickname
             )
         }

@@ -42,8 +42,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +60,9 @@ import com.yunx.app.MainActivity
 import com.yunx.app.R
 import com.yunx.app.ui.GlobalSnackbarHost
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.CustomFabMenu
 import com.yunx.app.ui.items.FabMenuItem
@@ -74,6 +79,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 崩溃界面（运行在独立进程 :crash）：
@@ -133,75 +140,91 @@ private fun CrashScreen(crashLog: String) {
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            // 消费系统栏 insets：enableEdgeToEdge 后正文与 FAB 都不能被状态栏/导航栏遮挡
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+    val backdrop = rememberBlurBackdrop()
+
+    // 根层必须使用 Surface 铺底（AGENTS.md §3.16），避免深色模式下底色/内容色退回默认值
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MiuixTheme.colorScheme.surface
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
-        ) {
-            // 错误图标
-            Surface(
-                modifier = Modifier.size(64.dp),
-                shape = CircleShape,
-                color = MiuixTheme.colorScheme.errorContainer
+        CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 消费系统栏 insets：enableEdgeToEdge 后正文与 FAB 都不能被状态栏/导航栏遮挡
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        tint = MiuixTheme.colorScheme.onErrorContainer
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blurBackdropSource(backdrop)
+                        .scrollEndHaptic()
+                        .overScrollVertical()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp)
+                ) {
+                    // 错误图标
+                    Surface(
+                        modifier = Modifier.size(64.dp),
+                        shape = CircleShape,
+                        color = MiuixTheme.colorScheme.errorContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
+                                contentDescription = null,
+                                modifier = Modifier.size(32.dp),
+                                tint = MiuixTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = AppStrings.get(R.string.vm_crash_title),
+                        style = MiuixTheme.textStyles.title1,
+                        color = MiuixTheme.colorScheme.onSurface
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = AppStrings.get(R.string.vm_crash_desc),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    // 崩溃报告（整页可滚动，支持局部划选复制）
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.defaultColors(
+                            color = MiuixTheme.colorScheme.surfaceContainer
+                        ),
+                        insideMargin = PaddingValues(16.dp)
+                    ) {
+                        SelectionContainer {
+                            Text(
+                                text = crashLog,
+                                style = MiuixTheme.textStyles.footnote2.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp
+                                ),
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(88.dp)) // 给 FAB 留出空间（系统栏 insets 已由外层 Box 消费）
                 }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = AppStrings.get(R.string.vm_crash_title),
-                style = MiuixTheme.textStyles.title1,
-                color = MiuixTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = AppStrings.get(R.string.vm_crash_desc),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            // 崩溃报告（整页可滚动）
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer
-                ),
-                insideMargin = PaddingValues(16.dp)
-            ) {
-                Text(
-                    text = crashLog,
-                    style = MiuixTheme.textStyles.footnote2.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp
-                    ),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+
+                CustomFabMenu(
+                    expanded = fabExpanded,
+                    onCheckedChange = { fabExpanded = it },
+                    items = menuItems,
+                    backdrop = backdrop
                 )
+
+                // 全局 Snackbar（崩溃页为独立 Activity，需自带宿主）
+                GlobalSnackbarHost()
             }
-            Spacer(modifier = Modifier.height(88.dp)) // 给 FAB 留出空间（系统栏 insets 已由外层 Box 消费）
         }
-
-        CustomFabMenu(
-            expanded = fabExpanded,
-            onCheckedChange = { fabExpanded = it },
-            items = menuItems
-        )
-
-        // 全局 Snackbar（崩溃页为独立 Activity，需自带宿主）
-        GlobalSnackbarHost()
     }
 }
 

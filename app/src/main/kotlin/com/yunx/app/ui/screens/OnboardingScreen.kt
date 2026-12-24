@@ -43,8 +43,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AllSdCardData
@@ -56,14 +59,15 @@ import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -77,8 +81,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.yunx.app.R
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.PermissionState
@@ -88,7 +90,15 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 首次启动引导页（单页滚动）：介绍云析（免费）+ 功能特性 + 免责声明 + 权限准备 + 底部主操作。
@@ -139,54 +149,58 @@ fun OnboardingScreen(
         }
     }
 
+    val backdrop = rememberBlurBackdrop()
+
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MiuixTheme.colorScheme.background,
+        color = MiuixTheme.colorScheme.surface,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // 边到边：顶部状态栏高度由系统 inset 提供，不再用固定 56dp 硬撑
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-        ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 120.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // ---------- 顶部：渐变图标 + 名称 + 标语 ----------
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .background(
-                        brush = Brush.linearGradient(
-                            listOf(
-                                MiuixTheme.colorScheme.primary,
-                                MiuixTheme.colorScheme.tertiaryContainer
-                            )
-                        ),
-                        shape = rememberSquircleShape(26.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.icon),
-                    contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
+        CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
                     modifier = Modifier
-                        .size(96.dp)
-                        .clip(rememberSquircleShape(26.dp)),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = AppStrings.get(R.string.rs_app_name),
-                style = MiuixTheme.textStyles.headline1,
-                fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onBackground
-            )
+                        .fillMaxSize()
+                        .blurBackdropSource(backdrop)
+                        .scrollEndHaptic()
+                        .overScrollVertical()
+                        .verticalScroll(rememberScrollState())
+                        // 边到边：顶部状态栏与底部导航栏高度由系统 inset 提供，正文滚入底部渐进毛玻璃下
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .navigationBarsPadding()
+                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 120.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // ---------- 顶部：渐变图标 + 名称 + 标语 ----------
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .squircleClip(26.dp)
+                            .background(
+                                brush = Brush.linearGradient(
+                                    listOf(
+                                        MiuixTheme.colorScheme.primary,
+                                        MiuixTheme.colorScheme.tertiaryContainer
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.icon),
+                            contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
+                            modifier = Modifier
+                                .size(96.dp)
+                                .squircleClip(26.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text(
+                        text = AppStrings.get(R.string.rs_app_name),
+                        style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface
+                    )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = AppStrings.get(R.string.rs_onboarding_tagline),
@@ -237,19 +251,21 @@ fun OnboardingScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = MiuixTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.12f)
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .squircleBackground(
+                                color = MiuixTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.12f),
+                                cornerRadius = 14.dp,
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Favorites),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MiuixTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
+                        Icon(
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Favorites),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MiuixTheme.colorScheme.onTertiaryContainer
+                        )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
@@ -311,37 +327,62 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(8.dp))
         }
 
-        // ---------- 底部操作 ----------
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                // 手势导航条不能压住主操作按钮
-                .navigationBarsPadding(),
-            color = MiuixTheme.colorScheme.background,
-            shadowElevation = 8.dp
-        ) {
-            Button(
-                onClick = onFinish,
-                // Android 9- 未授予存储权限时不给开始（存储权限是必要权限）；文案不变
-                enabled = !storageBlocking,
-                // defaultMinSize 而非固定 height：系统字体放大时按钮不会被裁切
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-                    .defaultMinSize(minHeight = 52.dp)
-            ) {
-                Text(
-                    text = AppStrings.get(R.string.rs_get_started),
-                    style = MiuixTheme.textStyles.title3
-                )
+                // ---------- 底部操作（API 33+ 叠加渐进毛玻璃，低版本自动退回纯色 surface） ----------
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                ) {
+                    if (backdrop != null) {
+                        val surfaceColor = MiuixTheme.colorScheme.surface
+                        val isDark = LocalCouiDarkTheme.current == true
+                        val blendAlpha = if (isDark) 0.34f else 0.52f
+                        val blendEntries = remember(surfaceColor, blendAlpha) {
+                            listOf(BlendColorEntry(color = surfaceColor.copy(alpha = blendAlpha)))
+                        }
+                        val blurColors = BlurDefaults.blurColors(blendColors = blendEntries)
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .progressiveTextureBlur(
+                                    backdrop = backdrop,
+                                    shape = RectangleShape,
+                                    blurRadius = 20f,
+                                    gradient = ProgressiveBlur.Bottom,
+                                    colors = blurColors,
+                                )
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(MiuixTheme.colorScheme.surface)
+                        )
+                    }
+                    Button(
+                        onClick = onFinish,
+                        // Android 9- 未授予存储权限时不给开始（存储权限是必要权限）；文案不变
+                        enabled = !storageBlocking,
+                        // defaultMinSize 而非固定 height：系统字体放大时按钮不会被裁切
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // 手势导航条不能压住主操作按钮
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                            .defaultMinSize(minHeight = 52.dp)
+                    ) {
+                        Text(
+                            text = AppStrings.get(R.string.rs_get_started),
+                            style = MiuixTheme.textStyles.title3
+                        )
+                    }
+                }
             }
-        }
         }
     }
 }
 
-/** 功能特性条目：圆形图标底 + 标题 + 描述 */
+/** 功能特性条目：平滑超椭圆图标底 + 标题 + 描述 */
 @Composable
 private fun OnboardingFeature(
     icon: ImageVector,
@@ -354,19 +395,21 @@ private fun OnboardingFeature(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.size(44.dp),
-            shape = CircleShape,
-            color = MiuixTheme.colorScheme.primaryContainer
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .squircleBackground(
+                    color = MiuixTheme.colorScheme.primaryContainer,
+                    cornerRadius = 14.dp,
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = MiuixTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MiuixTheme.colorScheme.onPrimaryContainer
+            )
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column {
@@ -392,8 +435,10 @@ private fun OnboardingFeature(
 private fun GitHubCard(context: android.content.Context) {
     Card(
         onClick = {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO))
-            context.startActivity(intent)
+            runCatching {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO))
+                context.startActivity(intent)
+            }
         },
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.defaultColors(
@@ -404,19 +449,21 @@ private fun GitHubCard(context: android.content.Context) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = MiuixTheme.colorScheme.primaryContainer
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .squircleBackground(
+                        color = MiuixTheme.colorScheme.primaryContainer,
+                        cornerRadius = 14.dp,
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.HtmlViewer),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MiuixTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                Icon(
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.HtmlViewer),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MiuixTheme.colorScheme.onPrimaryContainer
+                )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

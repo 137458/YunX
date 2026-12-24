@@ -55,7 +55,6 @@ import com.yunx.app.data.db.MultiAccountEntity
 import com.yunx.app.data.db.XunleiAccountEntity
 import com.yunx.app.R
 import com.yunx.app.util.AccountNames
-import com.yunx.app.ui.drive.formatCloudLoginTime
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Card
@@ -63,8 +62,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.LocalBlurBackdrop
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -79,7 +77,8 @@ fun XunleiAccountSheet(
     onRename: (String, String) -> Unit,
     onRemove: (String) -> Unit,
     onAddAccount: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    show: Boolean = true
 ) {
     val context = LocalContext.current
     var showFullSecret by rememberSaveable { mutableStateOf(false) }
@@ -93,11 +92,11 @@ fun XunleiAccountSheet(
     val loginTime = remember(account.updatedAt) { formatCloudLoginTime(account.updatedAt) }
     val scrollState = rememberScrollState()
 
-    OverlayBottomSheet(
-        show = true,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+    GlassBottomSheet(
+        show = show,
+        backdrop = LocalBlurBackdrop.current,
         onDismissRequest = onDismiss
-    ) {
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -224,6 +223,7 @@ fun XunleiAccountSheet(
                 onRemove = onRemove,
                 onAddAccount = onAddAccount,
                 onEmpty = onDismiss,
+                active = show,
                 defaultNameRes = R.string.er_xunlei_default_nickname
             )
         }

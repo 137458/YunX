@@ -92,8 +92,10 @@ import com.yunx.app.data.network.video.VideoParsers
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.items.drivePlatformLogoRes
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
@@ -121,15 +123,15 @@ import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 网盘账号展示模型。
@@ -633,7 +635,10 @@ fun DriveScreen(
                         // ★ 列表状态提升到本层：进入某个网盘页时 AnimatedContent 会把账号列表移出组合，
                         //   状态若留在列表里（隐式 rememberLazyListState）就丢了，返回账号页会滚回顶部
                         state = accountListState,
-                        modifier = modifier.fillMaxSize(),
+                        modifier = modifier
+                            .fillMaxSize()
+                            .overScrollVertical()
+                            .scrollEndHaptic(),
                         contentPadding = PaddingValues(
                             start = scaffoldPadding.calculateStartPadding(layoutDirection),
                             top = 16.dp + scaffoldPadding.calculateTopPadding(),
@@ -726,11 +731,14 @@ fun DriveScreen(
         }
     }
 
-    // 已登录夸克：点击卡片弹出账号信息底部弹窗（含多账号管理）
+    // 10 家网盘账号抽屉 + 视频平台账号抽屉全部常驻渲染：用 last* 保留退场帧，恢复完整 SheetMotion.Glass 退场动画
     val quarkAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.QUARK).collectAsState()
-    if (showQuarkSheet && quarkAccount != null) {
+    var lastQuarkAccount by remember { mutableStateOf(quarkAccount) }
+    if (quarkAccount != null) lastQuarkAccount = quarkAccount
+    lastQuarkAccount?.let { acc ->
         QuarkAccountSheet(
-            account = quarkAccount,
+            show = showQuarkSheet && quarkAccount != null,
+            account = acc,
             accounts = quarkAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.QUARK, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.QUARK, id, remark) },
@@ -740,11 +748,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录 UC：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val ucAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.UC).collectAsState()
-    if (showUCSheet && ucAccount != null) {
+    var lastUcAccount by remember { mutableStateOf(ucAccount) }
+    if (ucAccount != null) lastUcAccount = ucAccount
+    lastUcAccount?.let { acc ->
         UCAccountSheet(
-            account = ucAccount,
+            show = showUCSheet && ucAccount != null,
+            account = acc,
             accounts = ucAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.UC, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.UC, id, remark) },
@@ -754,11 +764,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录迅雷：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val xunleiAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.XUNLEI).collectAsState()
-    if (showXunleiSheet && xunleiAccount != null) {
+    var lastXunleiAccount by remember { mutableStateOf(xunleiAccount) }
+    if (xunleiAccount != null) lastXunleiAccount = xunleiAccount
+    lastXunleiAccount?.let { acc ->
         XunleiAccountSheet(
-            account = xunleiAccount,
+            show = showXunleiSheet && xunleiAccount != null,
+            account = acc,
             accounts = xunleiAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.XUNLEI, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.XUNLEI, id, remark) },
@@ -768,11 +780,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录百度：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val baiduAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.BAIDU).collectAsState()
-    if (showBaiduSheet && baiduAccount != null) {
+    var lastBaiduAccount by remember { mutableStateOf(baiduAccount) }
+    if (baiduAccount != null) lastBaiduAccount = baiduAccount
+    lastBaiduAccount?.let { acc ->
         BaiduAccountSheet(
-            account = baiduAccount,
+            show = showBaiduSheet && baiduAccount != null,
+            account = acc,
             accounts = baiduAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.BAIDU, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.BAIDU, id, remark) },
@@ -782,11 +796,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录 139：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val c139Accounts by multiAccountViewModel.accountsOf(DownloadPlatform.C139).collectAsState()
-    if (showC139Sheet && c139Account != null) {
+    var lastC139Account by remember { mutableStateOf(c139Account) }
+    if (c139Account != null) lastC139Account = c139Account
+    lastC139Account?.let { acc ->
         C139AccountSheet(
-            account = c139Account,
+            show = showC139Sheet && c139Account != null,
+            account = acc,
             accounts = c139Accounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.C139, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.C139, id, remark) },
@@ -796,11 +812,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录 123：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val pan123Accounts by multiAccountViewModel.accountsOf(DownloadPlatform.PAN123).collectAsState()
-    if (showPan123Sheet && pan123Account != null) {
+    var lastPan123Account by remember { mutableStateOf(pan123Account) }
+    if (pan123Account != null) lastPan123Account = pan123Account
+    lastPan123Account?.let { acc ->
         Pan123AccountSheet(
-            account = pan123Account,
+            show = showPan123Sheet && pan123Account != null,
+            account = acc,
             accounts = pan123Accounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.PAN123, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.PAN123, id, remark) },
@@ -810,11 +828,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录 115：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val pan115Accounts by multiAccountViewModel.accountsOf(DownloadPlatform.PAN115).collectAsState()
-    if (showPan115Sheet && pan115Account != null) {
+    var lastPan115Account by remember { mutableStateOf(pan115Account) }
+    if (pan115Account != null) lastPan115Account = pan115Account
+    lastPan115Account?.let { acc ->
         Pan115AccountSheet(
-            account = pan115Account,
+            show = showPan115Sheet && pan115Account != null,
+            account = acc,
             accounts = pan115Accounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.PAN115, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.PAN115, id, remark) },
@@ -824,11 +844,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录光鸭：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val guangyaAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.GUANGYA).collectAsState()
-    if (showGuangYaSheet && guangyaAccount != null) {
+    var lastGuangYaAccount by remember { mutableStateOf(guangyaAccount) }
+    if (guangyaAccount != null) lastGuangYaAccount = guangyaAccount
+    lastGuangYaAccount?.let { acc ->
         GuangYaAccountSheet(
-            account = guangyaAccount,
+            show = showGuangYaSheet && guangyaAccount != null,
+            account = acc,
             accounts = guangyaAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.GUANGYA, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.GUANGYA, id, remark) },
@@ -838,11 +860,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录蓝奏优享：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val ilanzouAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.ILANZOU).collectAsState()
-    if (showILanzouSheet && ilanzouAccount != null) {
+    var lastILanzouAccount by remember { mutableStateOf(ilanzouAccount) }
+    if (ilanzouAccount != null) lastILanzouAccount = ilanzouAccount
+    lastILanzouAccount?.let { acc ->
         ILanzouAccountSheet(
-            account = ilanzouAccount,
+            show = showILanzouSheet && ilanzouAccount != null,
+            account = acc,
             accounts = ilanzouAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.ILANZOU, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.ILANZOU, id, remark) },
@@ -852,11 +876,13 @@ fun DriveScreen(
         )
     }
 
-    // 已登录蓝奏云：点击卡片弹出账号信息底部弹窗（含多账号管理）
     val lanzouAccounts by multiAccountViewModel.accountsOf(DownloadPlatform.LANZOU).collectAsState()
-    if (showLanzouSheet && lanzouAccount != null) {
+    var lastLanzouAccount by remember { mutableStateOf(lanzouAccount) }
+    if (lanzouAccount != null) lastLanzouAccount = lanzouAccount
+    lastLanzouAccount?.let { acc ->
         LanzouAccountSheet(
-            account = lanzouAccount,
+            show = showLanzouSheet && lanzouAccount != null,
+            account = acc,
             accounts = lanzouAccounts,
             onSetPrimary = { multiAccountViewModel.setPrimary(DownloadPlatform.LANZOU, it) },
             onRename = { id, remark -> multiAccountViewModel.rename(DownloadPlatform.LANZOU, id, remark) },
@@ -866,9 +892,12 @@ fun DriveScreen(
         )
     }
 
-    // 视频平台账号弹窗：需要登录且已登录的平台点「管理」打开
-    showVideoSheet?.let { platform ->
+    // 视频平台账号弹窗：常驻渲染 + lastVideoPlatform 保留退场帧
+    var lastVideoPlatform by remember { mutableStateOf<VideoPlatform?>(null) }
+    if (showVideoSheet != null) lastVideoPlatform = showVideoSheet
+    lastVideoPlatform?.let { platform ->
         VideoAccountSheet(
+            show = showVideoSheet != null,
             platform = platform,
             accounts = videoAccounts.filter { it.platform == platform.name },
             onSetPrimary = { onVideoSetPrimary(platform, it) },
@@ -880,12 +909,12 @@ fun DriveScreen(
         )
     }
 
-    // GitHub 卡片「更多」菜单：常驻 OverlayBottomSheet + miuix-glass 玻璃抽屉（保留退场动画）
-    OverlayBottomSheet(
+    // GitHub 卡片「更多」菜单：常驻 GlassBottomSheet（保留完整退场弹簧动画）
+    GlassBottomSheet(
         show = showGitHubSheet,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+        backdrop = LocalBlurBackdrop.current,
         onDismissRequest = { showGitHubSheet = false }
-    ) {
+    ) { _ ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1162,16 +1191,16 @@ private fun DriveSortDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    OverlayDialog(
+    val haptics = rememberHaptics()
+    GlassOverlayDialog(
         show = show,
         title = AppStrings.get(R.string.csb_drive_sort_title),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 4.dp, vertical = 4.dp)
         ) {
             SwitchPreference(
                 title = AppStrings.get(R.string.csb_drive_hide_unlogged),
@@ -1200,9 +1229,9 @@ private fun DriveSortDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 accounts.forEachIndexed { index, account ->
-                    // 首行不能上移、末行不能下移：箭头置灰且吞掉点击，避免「点了没反应」的疑惑
-                    val canUp = index > 0
-                    val canDown = index < accounts.lastIndex
+                    // 首行不能上移、末行不能下移：禁用按钮并置灰，确保无障碍语义与触感准确
+                    val canMoveUp = index > 0
+                    val canMoveDown = index < accounts.lastIndex
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1230,22 +1259,34 @@ private fun DriveSortDialog(
                                 modifier = Modifier.padding(end = 4.dp)
                             )
                         }
-                        IconButton(onClick = { if (canUp) onMove(index, index - 1) }) {
+                        IconButton(
+                            onClick = {
+                                haptics.tick()
+                                onMove(index, index - 1)
+                            },
+                            enabled = canMoveUp
+                        ) {
                             Icon(
                                 imageVector = rememberSymbolVector(MiuixIcons.Symbol.ExpandLess),
                                 contentDescription = AppStrings.get(R.string.csa_move_up, account.name),
-                                tint = if (canUp) {
+                                tint = if (canMoveUp) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions
                                 } else {
                                     MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
                                 }
                             )
                         }
-                        IconButton(onClick = { if (canDown) onMove(index, index + 1) }) {
+                        IconButton(
+                            onClick = {
+                                haptics.tick()
+                                onMove(index, index + 1)
+                            },
+                            enabled = canMoveDown
+                        ) {
                             Icon(
                                 imageVector = rememberSymbolVector(MiuixIcons.Symbol.ExpandMore1),
                                 contentDescription = AppStrings.get(R.string.csa_move_down, account.name),
-                                tint = if (canDown) {
+                                tint = if (canMoveDown) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions
                                 } else {
                                     MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
@@ -1256,11 +1297,13 @@ private fun DriveSortDialog(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_done),
+            GlassDialogButton(
                 onClick = onDismiss,
+                role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth()
-            )
+            ) {
+                Text(AppStrings.get(R.string.csa_done), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

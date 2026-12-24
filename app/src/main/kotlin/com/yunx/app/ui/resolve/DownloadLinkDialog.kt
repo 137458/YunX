@@ -39,31 +39,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunx.app.R
-import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * 下载直链弹窗（Miuix OverlayDialog）：展示文件名与直链（长按直链复制），支持「开始下载」（分片多线程下载）。
+ * 下载直链弹窗（常驻型 Miuix GlassOverlayDialog）：
+ * 展示文件名（统一走 [FileNameText]）与直链（支持长按与按钮复制），支持「开始下载」（分片多线程下载）。
  * 点「关闭」或弹窗外关闭 = 放弃下载，由上层清理临时转存。
  */
 @Composable
@@ -71,92 +75,115 @@ fun DownloadLinkDialog(
     link: DownloadLink,
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    show: Boolean = true,
 ) {
     val context = LocalContext.current
+    val haptics = rememberHaptics()
 
-    OverlayDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         onDismissRequest = onDismiss,
-        title = link.filename,
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = AppStrings.get(R.string.sh_direct_link_generated),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-            Card(
+            // 长文件名统一通过 FileNameText 展示（遵循跑马灯 / 多行设置）
+            FileNameText(
+                text = link.filename,
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = PaddingValues(12.dp)
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .scrollEndHaptic()
+                    .overScrollVertical()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Text(
-                        text = link.downloadUrl,
-                        modifier = Modifier
-                            .weight(1f)
-                            // 长按复制保留为快捷方式，但不再是唯一入口
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClickLabel = AppStrings.get(R.string.sh_copy_download_link),
-                                onLongClick = {
-                                    copyToClipboard(context, link.downloadUrl)
-                                    SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
-                                }
+                Text(
+                    text = AppStrings.get(R.string.sh_direct_link_generated),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(
+                            text = link.downloadUrl,
+                            modifier = Modifier
+                                .weight(1f)
+                                // 长按复制保留为快捷方式，但不再是唯一入口
+                                .combinedClickable(
+                                    onClick = {},
+                                    onLongClickLabel = AppStrings.get(R.string.sh_copy_download_link),
+                                    onLongClick = {
+                                        haptics.tick()
+                                        copyToClipboard(context, link.downloadUrl)
+                                        SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
+                                    }
+                                ),
+                            style = MiuixTheme.textStyles.body2.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
                             ),
-                        style = MiuixTheme.textStyles.body2.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp
-                        ),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // 显式复制按钮：保证 TalkBack 用户也能复制（长按手势对读屏不可达）
-                    IconButton(
-                        onClick = {
-                            copyToClipboard(context, link.downloadUrl)
-                            SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
-                            contentDescription = AppStrings.get(R.string.sh_copy_download_link),
-                            tint = MiuixTheme.colorScheme.primary
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        // 显式复制按钮：保证 TalkBack 用户也能复制（长按手势对读屏不可达）
+                        IconButton(
+                            onClick = {
+                                haptics.tick()
+                                copyToClipboard(context, link.downloadUrl)
+                                SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
+                                contentDescription = AppStrings.get(R.string.sh_copy_download_link),
+                                tint = MiuixTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
+                Text(
+                    text = AppStrings.get(R.string.dl_link_save_hint),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
-            Text(
-                text = AppStrings.get(R.string.dl_link_save_hint),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.em_log_disabled),
+                GlassDialogButton(
                     onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = onDownload,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColorsPrimary()
+                ) {
+                    Text(AppStrings.get(R.string.em_log_disabled), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.tick()
+                        onDownload()
+                    },
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),

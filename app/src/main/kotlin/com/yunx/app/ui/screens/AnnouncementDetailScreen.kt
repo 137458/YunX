@@ -44,11 +44,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -62,32 +62,33 @@ import com.yunx.app.data.announcement.formatLocalDateTime
 import com.yunx.app.data.announcement.parseIsoMillis
 import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
-import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.compactMarkdownTypography
 import com.yunx.app.ui.components.GitHubMarkdownImageTransformer
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.effectsDefault
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
@@ -123,33 +124,45 @@ fun AnnouncementDetailPage(
 
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val haptics = rememberHaptics()
 
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            BlurredBar(
+            GlassTopAppBar(
+                title = AppStrings.get(R.string.vm_announcement_detail_title),
+                progressiveBlur = backdrop != null,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-            ) {
-                TopAppBar(
-                    title = AppStrings.get(R.string.vm_announcement_detail_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                navigationIcon = {
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            onBack()
                         }
-                    },
-                    actions = {
-                        // 只有真的拿到内容才给刷新：加载中/失败态下重试按钮已经在页面中间了
-                        if (state is AnnouncementViewModel.DetailUiState.Loaded) {
-                            IconButton(onClick = onRefresh) {
-                                Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_announcement_refresh))
+                    ) {
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                    }
+                },
+                actions = {
+                    // 只有真的拿到内容才给刷新：加载中/失败态下重试按钮已经在页面中间了
+                    if (state is AnnouncementViewModel.DetailUiState.Loaded) {
+                        GlassIconButton(
+                            onClick = {
+                                haptics.tick()
+                                onRefresh()
                             }
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
+                                contentDescription = AppStrings.get(R.string.vm_announcement_refresh),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
                         }
                     }
-                )
-            }
+                }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -184,6 +197,7 @@ fun AnnouncementDetailPage(
             }
         }
     }
+    }
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -214,6 +228,7 @@ private fun AnnouncementDetailContent(
         state = detailListState,
         modifier = modifier
             .fillMaxSize()
+            .overScrollVertical()
             .scrollEndHaptic(),
         contentPadding = contentPadding
     ) {

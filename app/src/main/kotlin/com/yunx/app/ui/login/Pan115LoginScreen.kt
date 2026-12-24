@@ -26,6 +26,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,11 +34,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.SyncedGlassTextField
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -55,24 +63,21 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.Pan115Constants
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.components.YunXWavyLoading
 import com.yunx.app.ui.viewmodel.Pan115AccountViewModel
 import com.yunx.app.util.DiagnosticLog
 import com.yunx.app.util.webview.destroyWebView
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Paste
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -164,95 +169,107 @@ fun Pan115LoginScreen(
     )
 
 
+    val backdrop = rememberBlurBackdrop()
+    val haptics = rememberHaptics()
+
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.lg_pan115_title),
-                navigationIcon = {
-                    IconButton(onClick = { if (!isSaving && !isSavingManual) onBack() }) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { if (!isSaving && !isSavingManual) showCookieDialog = true },
-                        enabled = !isSaving && !isSavingManual
-                    ) {
-                        Icon(
-                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
-                            contentDescription = AppStrings.get(R.string.lg_manual_cookie),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    }
-                    if (isSaving) {
-                        LoginLoadingIndicator(modifier = Modifier.padding(horizontal = 12.dp))
-                    } else {
-                        TextButton(
-                            text = AppStrings.get(R.string.lg_save),
-                            onClick = {
-                                scope.launch {
-                                    isSaving = true
-                                    // 读取 WebView CookieManager 中的登录 Cookie 作为登录凭证
-                                    val cookie = Pan115Constants.extractCookies {
-                                        CookieManager.getInstance().getCookie(it)
+            BlurredBar(backdrop = backdrop) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.lg_pan115_title),
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = { if (!isSaving && !isSavingManual) onBack() }) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { if (!isSaving && !isSavingManual) showCookieDialog = true },
+                            enabled = !isSaving && !isSavingManual
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
+                                contentDescription = AppStrings.get(R.string.lg_manual_cookie),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        }
+                        if (isSaving) {
+                            LoginLoadingIndicator(modifier = Modifier.padding(horizontal = 12.dp))
+                        } else {
+                            TextButton(
+                                text = AppStrings.get(R.string.lg_save),
+                                onClick = {
+                                    scope.launch {
+                                        isSaving = true
+                                        // 读取 WebView CookieManager 中的登录 Cookie 作为登录凭证
+                                        val cookie = Pan115Constants.extractCookies {
+                                            CookieManager.getInstance().getCookie(it)
+                                        }
+                                        val saved = if (!Pan115Constants.isValidCookie(cookie)) {
+                                            false
+                                        } else {
+                                            viewModel.saveCookie(cookie)
+                                        }
+                                        isSaving = false
+                                        if (saved) {
+                                            SnackbarController.show(AppStrings.get(R.string.lg_login_success))
+                                            onSaved()
+                                        } else {
+                                            SnackbarController.show(AppStrings.get(R.string.lg_no_login_state))
+                                        }
                                     }
-                                    val saved = if (!Pan115Constants.isValidCookie(cookie)) {
-                                        false
-                                    } else {
-                                        viewModel.saveCookie(cookie)
-                                    }
-                                    isSaving = false
-                                    if (saved) {
-                                        SnackbarController.show(AppStrings.get(R.string.lg_login_success))
-                                        onSaved()
-                                    } else {
-                                        SnackbarController.show(AppStrings.get(R.string.lg_no_login_state))
-                                    }
-                                }
-                            },
-                            enabled = !isSaving && !isSavingManual && !rendererGone
-                        )
+                                },
+                                enabled = !isSaving && !isSavingManual && !rendererGone
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
         ) {
-            key(webViewEpoch) {
-                AndroidView(
-                    factory = { webView },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            if (isLoading) {
-                YunXWavyLoading(modifier = Modifier.fillMaxWidth())
-            }
-            if (rendererGone) {
-                LoginLoadFailureOverlay(
-                    message = rendererCrashMessage(restartBudget),
-                    onRetry = if (restartBudget.canRetry) {
-                        {
-                            restartBudget = restartBudget.consume()
-                            rendererGone = false
-                            isLoading = true
-                            webViewEpoch++
-                        }
-                    } else null
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                key(webViewEpoch) {
+                    AndroidView(
+                        factory = { webView },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (isLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (rendererGone) {
+                    LoginLoadFailureOverlay(
+                        message = rendererCrashMessage(restartBudget),
+                        onRetry = if (restartBudget.canRetry) {
+                            {
+                                restartBudget = restartBudget.consume()
+                                rendererGone = false
+                                isLoading = true
+                                webViewEpoch++
+                            }
+                        } else null
+                    )
+                }
             }
         }
     }
 
     // 登录教程弹窗
-    OverlayDialog(
+    GlassOverlayDialog(
         show = showTutorial,
         title = AppStrings.get(R.string.lg_login_tutorial),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { showTutorial = false }
     ) {
         Column(
@@ -285,19 +302,19 @@ fun Pan115LoginScreen(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
-        TextButton(
-            text = AppStrings.get(R.string.lg_got_it),
+        GlassDialogButton(
             onClick = { showTutorial = false },
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
+            role = GlassDialogButtonRole.Primary
+        ) {
+            Text(AppStrings.get(R.string.lg_got_it), style = MiuixTheme.textStyles.button)
+        }
     }
 
     // 手动输入 Cookie 弹窗
-    OverlayDialog(
+    GlassOverlayDialog(
         show = showCookieDialog,
         title = AppStrings.get(R.string.lg_manual_cookie),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { if (!isSavingManual) showCookieDialog = false }
     ) {
         Column {
@@ -307,7 +324,7 @@ fun Pan115LoginScreen(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = cookieInput,
                 onValueChange = { cookieInput = it },
                 modifier = Modifier
@@ -322,14 +339,17 @@ fun Pan115LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.lg_cancel),
+                GlassDialogButton(
                     onClick = { if (!isSavingManual) showCookieDialog = false },
                     modifier = Modifier.weight(1f),
-                    enabled = !isSavingManual
-                )
-                Button(
+                    enabled = !isSavingManual,
+                    role = GlassDialogButtonRole.Normal
+                ) {
+                    Text(AppStrings.get(R.string.lg_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     onClick = {
+                        haptics.confirm()
                         scope.launch {
                             isSavingManual = true
                             val saved = viewModel.saveCookie(cookieInput.trim())
@@ -345,15 +365,16 @@ fun Pan115LoginScreen(
                     },
                     modifier = Modifier.weight(1f),
                     enabled = cookieInput.isNotBlank() && !isSavingManual,
-                    colors = ButtonDefaults.buttonColorsPrimary()
+                    role = GlassDialogButtonRole.Primary
                 ) {
                     if (isSavingManual) {
                         LoginLoadingIndicator()
                     } else {
-                        Text(AppStrings.get(R.string.lg_save))
+                        Text(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
                     }
                 }
             }
         }
+    }
     }
 }

@@ -26,14 +26,19 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.ui.unit.dp
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.yunx.app.R
@@ -55,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private class XunleiJsBridge(
     private val onSuccess: (String) -> Unit,
@@ -170,45 +177,58 @@ fun XunleiVerifyWebViewScreen(
     DisposableEffect(webView) { onDispose { destroyWebView(webView) } }
     // 返回由 NavHost 处理（本页已是 destination），系统预测性返回动画得以保留
 
+    val backdrop = rememberBlurBackdrop()
+
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.lg_xunlei_verify_title),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back)
-                        )
+            BlurredBar(backdrop = backdrop) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.lg_xunlei_verify_title),
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
-        // 键盘避让：验证页验证码输入框聚焦时不被键盘遮挡
-        Box(Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
-            key(webViewEpoch) {
-                AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
-            }
-            if (isLoading) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter)
-                )
-            }
-            if (rendererGone) {
-                LoginLoadFailureOverlay(
-                    message = rendererCrashMessage(restartBudget),
-                    onRetry = if (restartBudget.canRetry) {
-                        {
-                            restartBudget = restartBudget.consume()
-                            rendererGone = false
-                            isLoading = true
-                            webViewEpoch++
-                        }
-                    } else null
-                )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
+        ) {
+            // 键盘避让：验证页验证码输入框聚焦时不被键盘遮挡
+            Box(Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
+                key(webViewEpoch) {
+                    AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+                }
+                if (isLoading) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.TopCenter)
+                    )
+                }
+                if (rendererGone) {
+                    LoginLoadFailureOverlay(
+                        message = rendererCrashMessage(restartBudget),
+                        onRetry = if (restartBudget.canRetry) {
+                            {
+                                restartBudget = restartBudget.consume()
+                                rendererGone = false
+                                isLoading = true
+                                webViewEpoch++
+                            }
+                        } else null
+                    )
+                }
             }
         }
+    }
     }
 }
 

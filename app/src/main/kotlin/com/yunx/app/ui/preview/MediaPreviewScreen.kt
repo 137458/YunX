@@ -19,6 +19,7 @@
 package com.yunx.app.ui.preview
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -26,22 +27,28 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +58,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -58,7 +66,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
@@ -94,13 +101,22 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 全屏在线预览页：图片 / 视频 / 音频 / 文本。
@@ -120,6 +136,7 @@ fun MediaPreviewScreen(
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = rememberGlobalSnackbarHostState()
+    val backdrop = rememberBlurBackdrop()
     // 返回由 NavHost 处理（页面已迁为 PreviewRoute destination），系统预测性返回动画得以保留；
     // 这里只保留页面内的关闭按钮回调
     // 视频点「全屏」时收起本页自己的顶栏，让画面占满整屏
@@ -130,51 +147,63 @@ fun MediaPreviewScreen(
     // 只有调用方给了下载回调才显示按钮（网盘预览不传 → 顶栏保持原样）
     val downloadCurrent = request.onDownload?.takeIf { request.media.isNotEmpty() }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        // ★ 底色必须显式给 surface：不给的话叠加在其它页面之上时，深色模式下会露出系统的黑底
-        containerColor = MiuixTheme.colorScheme.surface,
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
-        topBar = {
-            if (!immersive) {
-                TopAppBar(
-                    title = title,
-                    color = MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onClose) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
-                        }
-                    },
-                    actions = {
-                        if (downloadCurrent != null) {
-                            IconButton(onClick = { downloadCurrent(currentPage) }) {
-                                Icon(rememberSymbolVector(MiuixIcons.Symbol.Download), contentDescription = AppStrings.get(R.string.csa_download))
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            // 底色必须显式给 surface：不给的话叠加在其它页面之上时，深色模式下会露出系统的黑底
+            containerColor = MiuixTheme.colorScheme.surface,
+            snackbarHost = { AppSnackbarHost(snackbarHostState) },
+            topBar = {
+                if (!immersive) {
+                    BlurredBar(backdrop = backdrop) {
+                        TopAppBar(
+                            title = title,
+                            color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                            navigationIcon = {
+                                IconButton(onClick = onClose) {
+                                    SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                                }
+                            },
+                            actions = {
+                                if (downloadCurrent != null) {
+                                    IconButton(onClick = { downloadCurrent(currentPage) }) {
+                                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Download), contentDescription = AppStrings.get(R.string.csa_download))
+                                    }
+                                }
                             }
-                        }
+                        )
                     }
-                )
+                }
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when {
-                // 文本预览（仅网盘提供）：走 textUrl + textFileName
-                request.textUrl.isNotBlank() -> TextPreviewPane(
-                    request = request,
-                    modifier = Modifier.fillMaxSize()
-                )
-                // 媒体列表（图片可翻页；视频/音频逐条切换）
-                request.media.isNotEmpty() -> MediaPager(
-                    request = request,
-                    onFullscreenChanged = { immersive = it },
-                    onCurrentPageChange = { currentPage = it },
-                    modifier = Modifier.fillMaxSize()
-                )
-                else -> EmptyPreview(modifier = Modifier.fillMaxSize())
+        ) { innerPadding ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    // 文本预览（仅网盘提供）：走 textUrl + textFileName
+                    request.textUrl.isNotBlank() -> TextPreviewPane(
+                        request = request,
+                        contentPadding = innerPadding,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MiuixTheme.colorScheme.surface)
+                            .blurBackdropSource(backdrop)
+                    )
+                    // 媒体列表（图片可翻页；视频/音频逐条切换）
+                    request.media.isNotEmpty() -> MediaPager(
+                        request = request,
+                        backdrop = backdrop,
+                        contentPadding = innerPadding,
+                        onFullscreenChanged = { immersive = it },
+                        onCurrentPageChange = { currentPage = it },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    else -> EmptyPreview(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MiuixTheme.colorScheme.surface)
+                            .blurBackdropSource(backdrop)
+                            .padding(innerPadding)
+                    )
+                }
             }
         }
     }
@@ -200,6 +229,8 @@ private fun previewTitle(request: PreviewRequest): String {
 @Composable
 private fun MediaPager(
     request: PreviewRequest,
+    backdrop: LayerBackdrop?,
+    contentPadding: PaddingValues,
     onFullscreenChanged: (Boolean) -> Unit,
     onCurrentPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -208,6 +239,8 @@ private fun MediaPager(
     val pagerState = rememberPagerState(
         initialPage = request.startIndex.coerceIn(0, media.lastIndex)
     ) { media.size }
+    val isDark = LocalCouiDarkTheme.current == true
+    val badgeGlassShape = remember { GlassShape(999.dp) }
 
     // 把「当前在看第几条」同步给上层：顶栏的「下载」要下的是这一条（翻页不同、下的也不同）
     LaunchedEffect(pagerState.currentPage) { onCurrentPageChange(pagerState.currentPage) }
@@ -215,7 +248,11 @@ private fun MediaPager(
     Box(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
+                .padding(contentPadding),
             userScrollEnabled = media.size > 1
         ) { page ->
             val item = media[page]
@@ -238,20 +275,32 @@ private fun MediaPager(
             }
         }
 
-        // 页码「3 / 9」：只在多于一条媒体时显示
+        // 页码「3 / 9」：悬浮玻璃胶囊（采样同级 HorizontalPager 图层，无 backdrop 时降级为 GPU SDF squircleSurface）
         if (media.size > 1) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp),
-                shape = CircleShape,
-                color = MiuixTheme.colorScheme.surfaceContainerHighest
+                    .padding(bottom = contentPadding.calculateBottomPadding() + 20.dp)
+                    .glassPanel(
+                        backdrop = LocalBlurBackdrop.current,
+                        shape = badgeGlassShape,
+                        style = GlassDefaults.style(isDark),
+                        material = GlassMaterials.puredThinGlass(isDark),
+                        stroke = GlassEdgeStrokes.forTheme(isDark),
+                        shadow = GlassShadows.Regular,
+                        shading = false,
+                        fallback = Modifier.squircleSurface(
+                            color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                            cornerRadius = 999.dp,
+                        ),
+                    )
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "${pagerState.currentPage + 1} / ${media.size}",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    color = MiuixTheme.colorScheme.onSurface
                 )
             }
         }
@@ -528,7 +577,11 @@ private sealed interface TextPreviewState {
 
 /** 文本预览：取前 512KB → 解码 → 按扩展名决定 Markdown 渲染还是等宽纯文本 */
 @Composable
-private fun TextPreviewPane(request: PreviewRequest, modifier: Modifier = Modifier) {
+private fun TextPreviewPane(
+    request: PreviewRequest,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier
+) {
     var state by remember(request.textUrl) { mutableStateOf<TextPreviewState>(TextPreviewState.Loading) }
 
     LaunchedEffect(request.textUrl, request.textHeaders) {
@@ -557,7 +610,10 @@ private fun TextPreviewPane(request: PreviewRequest, modifier: Modifier = Modifi
     }
 
     when (val current = state) {
-        TextPreviewState.Loading -> Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        TextPreviewState.Loading -> Box(
+            modifier = modifier.padding(contentPadding),
+            contentAlignment = Alignment.Center
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 YunXWavyLoading(modifier = Modifier.width(160.dp))
                 Spacer(modifier = Modifier.size(12.dp))
@@ -568,7 +624,10 @@ private fun TextPreviewPane(request: PreviewRequest, modifier: Modifier = Modifi
                 )
             }
         }
-        is TextPreviewState.Failed -> Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        is TextPreviewState.Failed -> Box(
+            modifier = modifier.padding(contentPadding),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = current.message,
                 style = MiuixTheme.textStyles.body2,
@@ -579,6 +638,7 @@ private fun TextPreviewPane(request: PreviewRequest, modifier: Modifier = Modifi
         is TextPreviewState.Loaded -> TextContentPane(
             request = request,
             content = current.content,
+            contentPadding = contentPadding,
             modifier = modifier
         )
     }
@@ -588,10 +648,21 @@ private fun TextPreviewPane(request: PreviewRequest, modifier: Modifier = Modifi
 private fun TextContentPane(
     request: PreviewRequest,
     content: PreviewTextContent,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .scrollEndHaptic()
+            .overScrollVertical()
+            .verticalScroll(scrollState)
+            .padding(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding()
+            )
+    ) {
         // 文件名 + 截断说明（响应是 206 / 读满上限时）
         Column(
             modifier = Modifier
@@ -599,11 +670,10 @@ private fun TextContentPane(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
+            FileNameText(
                 text = request.textFileName.ifBlank { AppStrings.get(R.string.rs_text_file) },
                 style = MiuixTheme.textStyles.title4,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MiuixTheme.colorScheme.onSurface
             )
             if (content.truncated) {
                 Text(
@@ -624,8 +694,7 @@ private fun TextContentPane(
             Markdown(
                 content = rendered,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
+                    .fillMaxWidth()
                     .padding(16.dp),
                 typography = typography,
                 imageTransformer = GitHubMarkdownImageTransformer
@@ -636,8 +705,7 @@ private fun TextContentPane(
                 Text(
                     text = content.content,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
+                        .fillMaxWidth()
                         .padding(16.dp),
                     fontFamily = FontFamily.Monospace,
                     style = MiuixTheme.textStyles.body2

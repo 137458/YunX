@@ -30,8 +30,10 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,7 +71,10 @@ import androidx.compose.ui.unit.sp
 import com.yunx.app.data.announcement.AnnouncementApi
 import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.RemoteImage
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -82,7 +87,6 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 公告的共享元素 key：列表项（源）与详情页容器（目标）必须用同一个 key，形变才会发生 */
 internal fun announcementSharedKey(id: String): String = "announcement-item-$id"
@@ -450,6 +454,7 @@ internal fun AnnouncementUnreadBadge(count: Int, modifier: Modifier = Modifier) 
  */
 @Composable
 fun AnnouncementPopupDialog(
+    show: Boolean = true,
     announcement: AnnouncementApi.Announcement,
     onDetail: () -> Unit,
     onDismiss: () -> Unit
@@ -460,22 +465,15 @@ fun AnnouncementPopupDialog(
         relativeTime(announcement.effectiveMillis).takeIf { it.isNotBlank() }
     ).joinToString(" · ")
 
-    // WindowDialog 需要 Boolean 的 show 状态：本弹窗「被组合即在展示」（是否弹出由调用方
-    // 持有的 announcement 决定），这里用本地状态镜像它，收起时置 false 走组件自己的退场。
-    var show by remember { mutableStateOf(true) }
-
-    WindowDialog(
+    GlassOverlayDialog(
         show = show,
         title = announcement.title,
-        onDismissRequest = {
-            show = false
-            onDismiss()
-        }
+        onDismissRequest = onDismiss,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 4.dp, vertical = 4.dp)
         ) {
             AnnouncementChip(
                 text = if (announcement.isPinned) AppStrings.get(R.string.vm_announcement_pinned) else AppStrings.get(R.string.vm_announcement_latest),
@@ -485,10 +483,6 @@ fun AnnouncementPopupDialog(
             Spacer(modifier = Modifier.height(10.dp))
             val cover = announcement.coverImage
             if (!cover.isNullOrBlank()) {
-                // ★ 弹窗封面走**固定高度**，不用 autoHeight：弹窗高度必须可预期 ——
-                //   按图片原始比例的话，一张方图/长图就能把弹窗撑满、把标题和摘要挤成一团
-                //   （实测症状：图片占了大半个弹窗、标题看不见、摘要压在图上）。
-                //   写死 180dp + Crop 铺满，任何比例的图都只占 180dp。
                 RemoteImage(
                     url = cover,
                     contentDescription = null,
@@ -516,21 +510,26 @@ fun AnnouncementPopupDialog(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            TextButton(
-                text = AppStrings.get(R.string.vm_announcement_view_detail),
-                onClick = onDetail,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.lg_got_it),
-                onClick = {
-                    show = false
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = AppStrings.get(R.string.lg_got_it), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = onDetail,
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = AppStrings.get(R.string.vm_announcement_view_detail), style = MiuixTheme.textStyles.button)
+                }
+            }
         }
     }
 }

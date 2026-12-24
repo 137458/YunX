@@ -18,14 +18,15 @@
 
 package com.yunx.app.ui.drive
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -34,21 +35,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.itos.coui.chip.CouiChipDefaults
-import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunx.app.R
-import com.yunx.app.ui.components.CouiSettingsChip
-import com.yunx.app.ui.components.SyncedTextField
+import com.yunx.app.ui.components.SyncedGlassTextField
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -67,10 +72,12 @@ fun ShareFormSheet(
     onSubmit: (expiry: Any?, passcode: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptics = rememberHaptics()
     var passcode by remember { mutableStateOf("") }
     var withPasscode by remember { mutableStateOf(false) }
     val options = spec.expiryOptions
-    var expiry by remember { mutableStateOf(options.first().value) }
+    // 遵守 AGENTS §3.20：默认选中项取第一项，禁止写死 FOREVER
+    var expiry by remember(options) { mutableStateOf(options.firstOrNull()?.value) }
     val policy = spec.passcode
 
     Column(
@@ -92,7 +99,7 @@ fun ShareFormSheet(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                SyncedTextField(
+                SyncedGlassTextField(
                     value = passcode,
                     onValueChange = { passcode = it.normalizePasscode(policy.length, policy.filter) },
                     modifier = Modifier.fillMaxWidth(),
@@ -111,25 +118,32 @@ fun ShareFormSheet(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                SegmentedControl(
-                    labels = listOf(
+                TabRow(
+                    tabs = listOf(
                         AppStrings.get(R.string.csa_no_passcode),
                         AppStrings.get(R.string.csa_set_passcode)
                     ),
-                    selectedIndex = if (withPasscode) 1 else 0,
-                    onSelected = { index ->
+                    selectedTabIndex = if (withPasscode) 1 else 0,
+                    onTabSelected = { index ->
+                        haptics.tick()
                         val enable = index == 1
                         withPasscode = enable
                         if (enable && passcode.isBlank() && policy.autoGenerate) {
                             passcode = randomPasscode(policy.length)
                         }
                     },
-                    small = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 38.dp,
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MiuixTheme.colorScheme.onSurface,
+                        selectedBackgroundColor = MiuixTheme.colorScheme.primary,
+                        selectedContentColor = MiuixTheme.colorScheme.onPrimary
+                    )
                 )
                 if (withPasscode) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    SyncedTextField(
+                    SyncedGlassTextField(
                         value = passcode,
                         onValueChange = { passcode = it.normalizePasscode(policy.length) },
                         modifier = Modifier.fillMaxWidth(),
@@ -160,30 +174,50 @@ fun ShareFormSheet(
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.height(8.dp))
-        val defaultChipColors = CouiChipDefaults.colors()
+        // 遵守 AGENTS §3.20：档位行保持 FlowRow，纯 Miuix GPU SDF squircleSurface
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { option ->
                 val selected = expiry == option.value
-                CouiSettingsChip(
-                    text = option.label,
-                    onClick = { expiry = option.value },
-                    colors = if (selected) {
-                        defaultChipColors.copy(
-                            container = MiuixTheme.colorScheme.primary,
-                            content = MiuixTheme.colorScheme.onPrimary
+                Box(
+                    modifier = Modifier
+                        .squircleSurface(
+                            color = if (selected) {
+                                MiuixTheme.colorScheme.primary
+                            } else {
+                                MiuixTheme.colorScheme.surfaceContainerHigh
+                            },
+                            cornerRadius = 10.dp
                         )
-                    } else {
-                        defaultChipColors
-                    }
-                )
+                        .squircleClip(10.dp)
+                        .clickable {
+                            haptics.tick()
+                            expiry = option.value
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = option.label,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (selected) {
+                            MiuixTheme.colorScheme.onPrimary
+                        } else {
+                            MiuixTheme.colorScheme.onSurface
+                        },
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(20.dp))
         Button(
-            onClick = { onSubmit(expiry, if (withPasscode) passcode else "") },
+            onClick = {
+                haptics.confirm()
+                onSubmit(expiry, if (withPasscode) passcode else "")
+            },
             enabled = when (policy) {
                 is PasscodePolicy.Fixed -> passcode.length == policy.length
                 is PasscodePolicy.Optional -> !withPasscode || passcode.length == policy.length

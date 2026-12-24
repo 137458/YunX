@@ -8,6 +8,10 @@
 - 接入 COUI-Kit 17.0.2：初始化 `coui-material3` 宿主适配，COUI 设置分组、开关、跳转行和主题色桥接正式用于通用设置页。
 
 ### 优化
+- 二轮极致深化 Miuix `0.9.5-rc06`（显式声明 `miuix-material-android`）与 COUI-Kit `17.0.3-alpha2` 全仓接入：
+  - **COUI-Kit 设置域全原生脚手架与控件补齐**：新增 `CouiSettingsScaffold`（基于 COUI `Scaffold` + `LargeTopAppBar` 弧线折叠大标题 + API 34+ `TopAppBarButton` 返回按钮 + `couiVerticalScroll` 边缘阻尼回弹）、`CouiAdaptiveSingleChoiceDialog`、`CouiAdaptiveInputDialog`、`CouiUnderlinedPasswordField`、`CouiSettingsButton` 与 `CouiSettingsMenuRow`；`LanguageScreen`、`LinkOpenScreen`、`MultiAccountDownloadScreen`、`AboutScreen`、`ThemeScreen`、`SupportScreen` 全面切至 COUI 原生页架构与 `CouiTextKind` 语义排版；`SettingsScreen` 备份加密/解密弹窗改用 COUI `UnderlinedTextField` 与密码显隐开关；`ThemeScreen` 自定义取色弹窗升级为 COUI `CouiAdaptiveDialog` + `UnderlinedTextField` + Miuix `ColorPicker(OKHSV)` / `ColorPalette` 双模式切换；修复设置行禁用态双重降透并补齐单选/复选/跳转行触感反馈。
+  - **主框架与全站业务页 Miuix Glass 深度落地**：`MainScreen` 顶栏与宽屏侧边栏分别升级为原生 `GlassTopAppBar(progressiveBlur = true)` + `GlassIconButton` 与 `GlassNavigationRail`（支持实时玻璃折射、弹簧形变及标题渐隐联动）；`OperationSheet` 底层升级至 `GlassBottomSheet`（原生 `SheetMotion.Glass`）并新增统一常驻 `GlassOverlayDialog` + `SyncedGlassTextField` + `GlassDialogButton`；`BookmarkScreen` 分类筛选升级为 `GlassScrollableTabRow`，`BookmarkScreen` / `AnnouncementListScreen` / `AnnouncementDetailScreen` 顶栏升级为 `GlassTopAppBar`；全仓业务弹窗与 11 个网盘/视频账号抽屉全面常驻化（清零业务侧无玻璃 `WindowDialog` 与 `show = true` 条件挂载，完整恢复退场弹簧动画）；`MultiSelectBar` 与 `CustomFabMenu` 接入 `glassPress` 与原生触感反馈，全站列表补齐 `overScrollVertical()` 弹性阻尼与 `scrollEndHaptic()`；`ShareFormSheet` 与 `BookmarkScreen` 清除反向混入的 COUI 控件，回归纯净域边界；删除零引用死代码 `PreferenceWidgets.kt` 与 `CloudAccountSheet.kt`。
+  - **主题桥接与 GPU SDF 平滑圆角深化**：补全 `Theme.kt` `buildMd3ColorScheme` 中 `tertiary`、`surfaceDim`、`inverseSurface`、`inverseOnSurface`、`scrim` 角色映射（补全单测）并修复 AMOLED 模式 `remember` key 漏监听主色问题；将更新弹窗、解析详情、媒体预览、引导页、主题色块等手写圆角批量迁移至 `miuix-squircle` GPU SDF `squircleSurface` / `squircleBackground` / `squircleBorder` / `squircleClip`；`AppNavHost`、`MainScreen`、`ScrollToTopButton`、`CustomFabMenu` 动效统一收口到 `Motion.kt` 弹簧规格。
 - 全面深化 Miuix `0.9.5-rc06`（`miuix-glass` / `miuix-squircle` / `miuix-icons-symbol` / `miuix-blur`）与 COUI-Kit `17.0.3-alpha2` 全仓接入：
   - **主题色彩与动效桥接修复**：`Theme.kt` 抽出纯函数 `buildMd3ColorScheme` 并补齐 `CouiMaterial3Style` 依赖的 `inversePrimary`、`surfaceBright`、`outlineVariant`、`surfaceContainer*`、`secondaryContainer`、`tertiaryContainer`、`errorContainer` 角色映射（补全浅色/深色/AMOLED 单测），同时向 `MaterialTheme` 正式注入 `AppMotionScheme`，并清理死代码 `Color.kt`。
   - **`miuix-glass` 液态玻璃全站落地**：`BlurredBar.kt` 新增 `LocalBlurBackdrop` 并缓存 `BlurColors`；`OperationSheet`（支持常驻重载与完整退场动画）、全套网盘/视频账号抽屉、目录转存抽屉、登录页与下载引擎/收藏/主题/直链弹窗统一接入 `glassBottomSheetSurface` / `glassDialogSurface`；`ScrollToTopButton`、`CustomFabMenu`、`DownloadScreen` 新增任务按钮升级为 `GlassFloatingActionButton`；`MultiSelectBar` 与 `VideoResultSection` 批量下载底栏升级为 `GlassFloatingToolbar`（配合同级正文 `listBackdrop` 零自采样实时玻璃折射）。
@@ -26,6 +30,9 @@
 - COUI-Kit 官方要求 API 31，应用 minSdk 提升到 31；保留 Miuix 0.9.4 作为当前液态 blur 稳定基线，避免 beta/rc API 破坏现有底栏。
 
 ### 修复
+- 修复全部 9 个 WebView 登录页、`ShareDetailScreen`、`CloudDriveScaffold`、`DownloadScreen`、`AnnouncementList/DetailScreen`、`VideoResultSection`、`MediaPreviewScreen`、`OnboardingScreen` 与 `CrashActivity` 缺少 `LocalBlurBackdrop` 或 `BlurredBar` 导致玻璃弹窗/菜单/浮栏在 API 33+ 退化为纯色的问题。
+- 修复 `VideoResultSection` 非图集模式不可滚动且图集/非图集模式均未消费 `LocalScaffoldPadding` 导致顶栏与底栏遮挡的问题，以及 `DownloadDebugScreen` 未消费 `LocalScaffoldPadding` 导致日志底部被底栏遮挡的问题。
+- 修复 `OperationSheet` 兼容重载双重触发 `onDismiss` 竞态、`FloatingBottomBar` 组合阶段绑定 `directSelector` 副作用、`LocaleController.init` 每次重组重复读配置、`CloudDriveScaffold` 搜索过滤时意外跳滚、`AppNavHost` 5 处 `getBackStackEntry` 未绑定 `entry` key，以及 `SupportScreen`/`DownloadScreen`/`AppNavHost` 散落权限判断未收口至 `PermissionState` 的问题。
 - 修复 `LanguageScreen`、`LinkOpenScreen`、`MultiAccountDownloadScreen` 将 `padding(innerPadding)` 写在 `blurBackdropSource(backdrop)` 前且缺少底色/滚动联动导致顶栏模糊采样失效的问题。
 - 合并上游路径校验、日志认证凭证脱敏、B 站语言路径、抖音图集稳定、微博原图探测和下载通知 Intent 修复。
 

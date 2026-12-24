@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -54,13 +55,16 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.announcement.AnnouncementApi
 import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
-import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.MarkAllAsRead
@@ -69,7 +73,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.ListGroupGap
 import com.yunx.app.ui.theme.listGroupShape
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
@@ -78,7 +81,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
@@ -86,8 +88,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
@@ -118,35 +121,57 @@ fun AnnouncementListPage(
 
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    val haptics = rememberHaptics()
 
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            BlurredBar(
+            GlassTopAppBar(
+                title = AppStrings.get(R.string.vm_announcements_title),
+                progressiveBlur = backdrop != null,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-            ) {
-                TopAppBar(
-                    title = AppStrings.get(R.string.vm_announcements_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                navigationIcon = {
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            onBack()
                         }
-                    },
-                    actions = {
-                        if (state.items.isNotEmpty()) {
-                            IconButton(onClick = onMarkAllRead) {
-                                Icon(rememberSymbolVector(MiuixIcons.Symbol.MarkAllAsRead), contentDescription = AppStrings.get(R.string.vm_announcement_mark_all_read))
-                            }
-                        }
-                        IconButton(onClick = onRefresh) {
-                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_refresh))
-                        }
+                    ) {
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
                     }
-                )
-            }
+                },
+                actions = {
+                    if (state.items.isNotEmpty()) {
+                        GlassIconButton(
+                            onClick = {
+                                haptics.tick()
+                                onMarkAllRead()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.MarkAllAsRead),
+                                contentDescription = AppStrings.get(R.string.vm_announcement_mark_all_read),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    GlassIconButton(
+                        onClick = {
+                            haptics.tick()
+                            onRefresh()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
+                            contentDescription = AppStrings.get(R.string.vm_refresh),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -162,11 +187,13 @@ fun AnnouncementListPage(
                     isRefreshing = state.refreshing,
                     onRefresh = onRefresh,
                     contentPadding = innerPadding,
+                    topAppBarScrollBehavior = scrollBehavior,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
+                            .overScrollVertical()
                             .scrollEndHaptic()
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
                         contentPadding = PaddingValues(
@@ -219,6 +246,7 @@ fun AnnouncementListPage(
                 else -> AnnouncementEmptyState(modifier = Modifier.align(Alignment.Center))
             }
         }
+    }
     }
 }
 
@@ -339,7 +367,7 @@ private fun AnnouncementRow(
     }
 }
 
-/** 公告标签（置顶 / 最新）：与收藏页的平台标签同一套观感 */
+/** 公告标签（置顶 / 最新）：使用 GPU SDF squircleBackground，与收藏页平台标签同一套观感 */
 @Composable
 internal fun AnnouncementChip(
     text: String,
@@ -347,16 +375,16 @@ internal fun AnnouncementChip(
     contentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = rememberSquircleShape(6.dp),
-        color = containerColor,
-        contentColor = contentColor
+    Box(
+        modifier = modifier
+            .squircleBackground(color = containerColor, cornerRadius = 6.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             style = MiuixTheme.textStyles.footnote2,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            color = contentColor,
         )
     }
 }

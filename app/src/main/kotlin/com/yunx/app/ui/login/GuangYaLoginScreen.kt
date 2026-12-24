@@ -56,6 +56,7 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.SyncedPasswordField
@@ -75,15 +76,16 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Phone
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 /** 验证码重发倒计时（秒），与迅雷短信流程保持同一观感。 */
 private const val SMS_COUNTDOWN_SECONDS = 60
@@ -194,6 +196,7 @@ fun GuangYaLoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .overScrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = 24.dp,
@@ -399,10 +402,9 @@ fun GuangYaLoginScreen(
     }
 
     // 登录说明弹窗
-    OverlayDialog(
+    GlassOverlayDialog(
         show = showTutorial,
         title = AppStrings.get(R.string.lg_login_instructions),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { showTutorial = false }
     ) {
         Column(
@@ -430,12 +432,13 @@ fun GuangYaLoginScreen(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
-        TextButton(
-            text = AppStrings.get(R.string.lg_got_it),
+        GlassDialogButton(
             onClick = { showTutorial = false },
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
+            role = GlassDialogButtonRole.Primary
+        ) {
+            Text(AppStrings.get(R.string.lg_got_it), style = MiuixTheme.textStyles.button)
+        }
     }
     }
 }

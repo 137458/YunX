@@ -49,7 +49,6 @@ import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.CrumbBar
 import com.yunx.app.ui.resolve.ShareFileRow
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
@@ -58,12 +57,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Save
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 转存抽屉通用件：浏览目标网盘目录，确认后把解析出的分享内容转存到当前目录。
@@ -84,16 +84,19 @@ fun CloudPickerSheet(
     saving: Boolean,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    contentLabel: String = "saveState"
+    contentLabel: String = "saveState",
+    show: Boolean = true
 ) {
     val loaded = state as? CloudDriveUiState.Loaded
     val pathNames = loaded?.pathNames ?: emptyList()
 
-    OverlayBottomSheet(
-        show = true,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
-        onDismissRequest = onDismiss
-    ) {
+    GlassBottomSheet(
+        show = show,
+        backdrop = LocalBlurBackdrop.current,
+        // 转存进行中禁止下滑或点外部关闭（遵守 §3.13）
+        allowDismiss = !saving,
+        onDismissRequest = { if (!saving) onDismiss() }
+    ) { _ ->
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -167,7 +170,9 @@ fun CloudPickerSheet(
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 280.dp),
+                                    .heightIn(max = 280.dp)
+                                    .overScrollVertical()
+                                    .scrollEndHaptic(),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 items(dirs, key = { it.fid }) { dir ->

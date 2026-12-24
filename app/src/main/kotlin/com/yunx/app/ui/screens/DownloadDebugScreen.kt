@@ -25,6 +25,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +58,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.DownloadTaskEntity
@@ -65,6 +68,7 @@ import com.yunx.app.data.download.DownloadResourceDebug
 import com.yunx.app.data.download.DownloadStats
 import com.yunx.app.R
 import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.viewmodel.DownloadViewModel
 import com.yunx.app.util.AppStrings
@@ -84,6 +88,8 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /** 调试页刷新间隔（毫秒）：拉取式快照，页面关掉即停 */
 private const val DEBUG_REFRESH_MS = 1000L
@@ -111,6 +117,8 @@ internal fun DownloadDebugScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scaffoldPadding = LocalScaffoldPadding.current
+    val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
     var chunks by remember { mutableStateOf<List<ChunkDebug>>(emptyList()) }
     var resources by remember { mutableStateOf<DownloadResourceDebug?>(null) }
@@ -128,13 +136,18 @@ internal fun DownloadDebugScreen(
         }
     }
 
-    Surface(modifier = modifier.fillMaxSize(), color = MiuixTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = MiuixTheme.colorScheme.surface) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 顶部返回行（本页在 Tab 内容区内展开，用行内返回而不是第二个 TopAppBar）
+            // 顶部返回行（消费 LocalScaffoldPadding 顶部避让，消除与顶栏重叠）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .padding(
+                        start = 4.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
+                        top = 4.dp + scaffoldPadding.calculateTopPadding(),
+                        end = 4.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                        bottom = 4.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -156,7 +169,10 @@ internal fun DownloadDebugScreen(
                 stats = stats,
                 onPause = onPause,
                 onResume = onResume,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(
+                    start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
+                    end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection)
+                )
             )
 
             val listState = rememberLazyListState()
@@ -185,8 +201,15 @@ internal fun DownloadDebugScreen(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                    .fillMaxWidth()
+                    .overScrollVertical()
+                    .scrollEndHaptic(),
+                contentPadding = PaddingValues(
+                    start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
+                    end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                    top = 12.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + 24.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item { ResourcePanel(resources) }

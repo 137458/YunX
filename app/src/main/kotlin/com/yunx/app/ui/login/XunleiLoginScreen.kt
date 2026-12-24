@@ -80,6 +80,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Phone
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 /**
  * 迅雷网盘登录页：账号+密码登录，触发风控时切换短信验证码流程。
@@ -177,6 +178,7 @@ fun XunleiLoginScreen(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 // 键盘避让：输入框聚焦时把内容顶到键盘上方，密码/验证码输入框不被遮挡
                 .imePadding()
+                .overScrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = 24.dp,

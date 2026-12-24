@@ -22,8 +22,6 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Environment
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,10 +50,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -74,33 +72,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.db.DownloadTaskEntity
 import com.yunx.app.data.download.DownloadStats
 import com.yunx.app.data.download.MagnetLink
-import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.FileNameText
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.OperationSheet
+import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.util.installApk
 import com.yunx.app.ui.util.openSavedFile
 import com.yunx.app.ui.viewmodel.DownloadViewModel
 import com.yunx.app.util.ByteFormat
-import top.yukonga.miuix.kmp.basic.Button
+import com.yunx.app.util.PermissionState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
@@ -108,8 +106,9 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -127,11 +126,13 @@ import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.SystemUpdate
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
  * 下载页：任务列表（分片多线程下载 / 断点续传）、进度展示、暂停/继续/删除/打开。
@@ -149,6 +150,7 @@ fun DownloadScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptics = rememberHaptics()
     val scaffoldPadding = LocalScaffoldPadding.current
     val layoutDirection = LocalLayoutDirection.current
     val tasks by viewModel.tasks.collectAsState()
@@ -161,7 +163,15 @@ fun DownloadScreen(
     }
     var showAddDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<DownloadTaskEntity?>(null) }
+    var lastDeleteTask by remember { mutableStateOf<DownloadTaskEntity?>(null) }
+    LaunchedEffect(pendingDelete) {
+        if (pendingDelete != null) lastDeleteTask = pendingDelete
+    }
     var showDeleteAllConfirm by remember { mutableStateOf(false) }
+    var deleteAllLocal by remember { mutableStateOf(false) }
+    LaunchedEffect(showDeleteAllConfirm) {
+        if (showDeleteAllConfirm) deleteAllLocal = false
+    }
     // 「调试信息」页打开的任务 id（null = 不显示）。本页在「下载」Tab 内全屏展开，与 ResolveScreen 内嵌
     // ShareDetailScreen 同款（不是 MainScreen 的叠加页，可直接复用下载页的卡片与格式化口径）。
     var debugTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -180,19 +190,12 @@ fun DownloadScreen(
         return
     }
 
-    // Android 9- 写公共目录需要 WRITE_EXTERNAL_STORAGE
-    val needLegacyPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+    // 权限分支统一收口到 PermissionState（AGENTS §3.17）
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) showAddDialog = true
         else SnackbarController.show(AppStrings.get(R.string.dl_snack_need_storage_permission))
-    }
-    val hasPermission = remember {
-        if (needLegacyPermission) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED
-        } else true
     }
 
     // 深链接进来的直链 / 磁力：只是**预填**弹窗，不直接入队 —— 磁力只有 Gopeed 引擎能下、
@@ -202,7 +205,7 @@ fun DownloadScreen(
         val url = incomingAddUrl?.trim().orEmpty()
         if (url.isEmpty()) return@LaunchedEffect
         addDialogInitialUrl = url
-        if (needLegacyPermission && !hasPermission) {
+        if (!PermissionState.storageGranted(context)) {
             // 与右下角「+」同一条路：先申请存储权限，授权成功后弹窗会自动打开（见 permissionLauncher）
             permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         } else {
@@ -214,115 +217,118 @@ fun DownloadScreen(
     val listBackdrop = rememberBlurBackdrop()
     val fabGlassShape = remember { GlassShape(18.dp) }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .blurBackdropSource(listBackdrop)
-        ) {
-            if (tasks.isEmpty()) {
-                EmptyState(
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
-                    title = AppStrings.get(R.string.dl_empty_title),
-                    hint = AppStrings.get(R.string.dl_empty_hint),
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .scrollEndHaptic()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
-                        top = 8.dp + scaffoldPadding.calculateTopPadding(),
-                        end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
-                        bottom = 80.dp + scaffoldPadding.calculateBottomPadding()
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // 批量操作栏：全部暂停 / 全部开始 / 删除全部
-                    item(key = "download_batch_bar") {
-                        DownloadBatchBar(
-                            hasActive = tasks.any {
-                                it.status == DownloadTaskEntity.STATUS_DOWNLOADING ||
-                                    it.status == DownloadTaskEntity.STATUS_PENDING
-                            },
-                            hasResumable = tasks.any {
-                                it.status == DownloadTaskEntity.STATUS_PAUSED ||
-                                    it.status == DownloadTaskEntity.STATUS_FAILED
-                            },
-                            onPauseAll = { viewModel.pauseAll() },
-                            onResumeAll = { viewModel.resumeAll() },
-                            onDeleteAll = { showDeleteAllConfirm = true }
-                        )
-                    }
+    CompositionLocalProvider(LocalBlurBackdrop provides listBackdrop) {
+        Box(modifier = modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blurBackdropSource(listBackdrop)
+            ) {
+                if (tasks.isEmpty()) {
+                    EmptyState(
+                        symbol = MiuixIcons.Symbol.Download,
+                        title = AppStrings.get(R.string.dl_empty_title),
+                        hint = AppStrings.get(R.string.dl_empty_hint),
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .overScrollVertical()
+                            .scrollEndHaptic()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = PaddingValues(
+                            start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
+                            top = 8.dp + scaffoldPadding.calculateTopPadding(),
+                            end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                            bottom = 80.dp + scaffoldPadding.calculateBottomPadding()
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // 批量操作栏：全部暂停 / 全部开始 / 删除全部
+                        item(key = "download_batch_bar") {
+                            DownloadBatchBar(
+                                hasActive = tasks.any {
+                                    it.status == DownloadTaskEntity.STATUS_DOWNLOADING ||
+                                        it.status == DownloadTaskEntity.STATUS_PENDING
+                                },
+                                hasResumable = tasks.any {
+                                    it.status == DownloadTaskEntity.STATUS_PAUSED ||
+                                        it.status == DownloadTaskEntity.STATUS_FAILED
+                                },
+                                onPauseAll = { viewModel.pauseAll() },
+                                onResumeAll = { viewModel.resumeAll() },
+                                onDeleteAll = { showDeleteAllConfirm = true }
+                            )
+                        }
 
-                    // 根目录任务（无相对路径）单独显示；文件夹任务按「顶级目录」分组（整个文件夹归为一组）
-                    items(rootTasks, key = { it.id }, contentType = { "download_task" }) { task ->
-                        DownloadTaskRow(
-                            task = task,
-                            stats = stats[task.id],
-                            density = TaskRowDensity.Regular,
-                            onPause = { viewModel.pause(task.id) },
-                            onResume = { viewModel.resume(task.id) },
-                            onRemove = { pendingDelete = task },
-                            onRedownload = { viewModel.redownload(task) },
-                            downloadDebug = downloadDebug,
-                            onOpenDebug = { debugTaskId = it }
-                        )
-                    }
-
-                    folderGroups.forEach { (folder, groupTasks) ->
-                        item(key = "folder_$folder", contentType = "download_folder") {
-                            FolderDownloadGroup(
-                                folder = folder,
-                                tasks = groupTasks,
-                                stats = stats,
-                                onPause = { viewModel.pause(it) },
-                                onResume = { viewModel.resume(it) },
-                                onRemove = { pendingDelete = it },
-                                onRedownload = { viewModel.redownload(it) },
+                        // 根目录任务（无相对路径）单独显示；文件夹任务按「顶级目录」分组（整个文件夹归为一组）
+                        items(rootTasks, key = { it.id }, contentType = { "download_task" }) { task ->
+                            DownloadTaskRow(
+                                task = task,
+                                stats = stats[task.id],
+                                density = TaskRowDensity.Regular,
+                                onPause = { viewModel.pause(task.id) },
+                                onResume = { viewModel.resume(task.id) },
+                                onRemove = { pendingDelete = task },
+                                onRedownload = { viewModel.redownload(task) },
                                 downloadDebug = downloadDebug,
                                 onOpenDebug = { debugTaskId = it }
                             )
                         }
+
+                        folderGroups.forEach { (folder, groupTasks) ->
+                            item(key = "folder_$folder", contentType = "download_folder") {
+                                FolderDownloadGroup(
+                                    folder = folder,
+                                    tasks = groupTasks,
+                                    stats = stats,
+                                    onPause = { viewModel.pause(it) },
+                                    onResume = { viewModel.resume(it) },
+                                    onRemove = { pendingDelete = it },
+                                    onRedownload = { viewModel.redownload(it) },
+                                    downloadDebug = downloadDebug,
+                                    onOpenDebug = { debugTaskId = it }
+                                )
+                            }
+                        }
                     }
                 }
             }
+
+            // 悬浮添加下载任务按钮（Miuix Glass 体系：采样同级列表 backdrop）
+            GlassFloatingActionButton(
+                onClick = {
+                    if (!PermissionState.storageGranted(context)) {
+                        permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    } else {
+                        showAddDialog = true
+                    }
+                },
+                backdrop = listBackdrop,
+                size = 52.dp,
+                shape = fabGlassShape,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                        bottom = 16.dp + scaffoldPadding.calculateBottomPadding()
+                    ),
+            ) {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.Add,
+                    contentDescription = AppStrings.get(R.string.dl_add_task),
+                    weight = SymbolWeights.Medium,
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
 
-        // 悬浮添加下载任务按钮（Miuix Glass 体系：采样同级列表 backdrop）
-        GlassFloatingActionButton(
-            onClick = {
-                if (needLegacyPermission && !hasPermission) {
-                    permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                } else {
-                    showAddDialog = true
-                }
-            },
-            backdrop = listBackdrop,
-            size = 52.dp,
-            shape = fabGlassShape,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
-                    bottom = 16.dp + scaffoldPadding.calculateBottomPadding()
-                ),
-        ) {
-            Symbol(
-                symbol = MiuixIcons.Symbol.Add,
-                contentDescription = AppStrings.get(R.string.dl_add_task),
-                weight = SymbolWeights.Medium,
-                tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-    }
-
-    if (showAddDialog) {
+        // 常驻：添加下载任务弹窗（保留完整退场弹簧动画）
         AddDownloadDialog(
+            show = showAddDialog,
             initialUrl = addDialogInitialUrl,
             onDismiss = {
                 showAddDialog = false
@@ -334,27 +340,23 @@ fun DownloadScreen(
                 viewModel.enqueue(url, name)
             }
         )
-    }
 
-    // 删除二次确认（可选同时删除本地文件）
-    pendingDelete?.let { task ->
+        // 常驻：删除单任务二次确认（可选同时删除本地文件）
         DeleteConfirmDialog(
-            task = task,
+            show = pendingDelete != null,
+            task = lastDeleteTask,
             onDismiss = { pendingDelete = null },
-            onConfirm = { deleteLocal ->
+            onConfirm = { task, deleteLocal ->
                 pendingDelete = null
                 viewModel.remove(task.id, deleteLocal)
             }
         )
-    }
 
-    // 删除全部任务二次确认（可选同时删除本地文件）
-    if (showDeleteAllConfirm) {
-        var deleteAllLocal by remember { mutableStateOf(false) }
+        // 常驻：删除全部任务二次确认（可选同时删除本地文件）
         val hasCompletedFile = tasks.any {
             it.status == DownloadTaskEntity.STATUS_COMPLETED && it.savePath.isNotBlank()
         }
-        WindowDialog(
+        GlassOverlayDialog(
             show = showDeleteAllConfirm,
             onDismissRequest = { showDeleteAllConfirm = false },
             title = AppStrings.get(R.string.dl_delete_all_title)
@@ -374,12 +376,20 @@ fun DownloadScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { deleteAllLocal = !deleteAllLocal },
+                            .squircleClip(10.dp)
+                            .clickable {
+                                haptics.tick()
+                                deleteAllLocal = !deleteAllLocal
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             state = ToggleableState(deleteAllLocal),
-                            onClick = { deleteAllLocal = !deleteAllLocal }
+                            onClick = {
+                                haptics.tick()
+                                deleteAllLocal = !deleteAllLocal
+                            }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -398,27 +408,26 @@ fun DownloadScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TextButton(
-                        text = AppStrings.get(R.string.csa_cancel),
+                    GlassDialogButton(
                         onClick = { showDeleteAllConfirm = false },
+                        role = GlassDialogButtonRole.Normal,
                         modifier = Modifier.weight(1f)
-                    )
-                    Button(
+                    ) {
+                        Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                    }
+                    GlassDialogButton(
                         onClick = {
+                            haptics.confirm()
                             showDeleteAllConfirm = false
                             viewModel.removeAll(deleteAllLocal)
                         },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            color = MiuixTheme.colorScheme.error,
-                            contentColor = MiuixTheme.colorScheme.onError
-                        )
+                        role = GlassDialogButtonRole.Destructive,
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text(AppStrings.get(R.string.dl_delete_all_confirm), style = MiuixTheme.textStyles.button)
                     }
                 }
             }
-            AppSnackbarHost(rememberGlobalSnackbarHostState())
         }
     }
 }
@@ -462,15 +471,21 @@ private fun DownloadBatchBar(
 
 @Composable
 private fun DeleteConfirmDialog(
-    task: DownloadTaskEntity,
+    show: Boolean,
+    task: DownloadTaskEntity?,
     onDismiss: () -> Unit,
-    onConfirm: (deleteLocal: Boolean) -> Unit
+    onConfirm: (task: DownloadTaskEntity, deleteLocal: Boolean) -> Unit
 ) {
+    val haptics = rememberHaptics()
     var deleteLocal by remember { mutableStateOf(false) }
-    val hasLocalFile = task.status == DownloadTaskEntity.STATUS_COMPLETED && task.savePath.isNotBlank()
+    LaunchedEffect(show, task?.id) {
+        if (show) deleteLocal = false
+    }
+    val activeTask = task ?: return
+    val hasLocalFile = activeTask.status == DownloadTaskEntity.STATUS_COMPLETED && activeTask.savePath.isNotBlank()
 
-    WindowDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         onDismissRequest = onDismiss,
         title = AppStrings.get(R.string.dl_delete_task_title)
     ) {
@@ -482,19 +497,27 @@ private fun DeleteConfirmDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = AppStrings.get(R.string.dl_delete_task_message, task.fileName),
+                text = AppStrings.get(R.string.dl_delete_task_message, activeTask.fileName),
                 style = MiuixTheme.textStyles.body1
             )
             if (hasLocalFile) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { deleteLocal = !deleteLocal },
+                        .squircleClip(10.dp)
+                        .clickable {
+                            haptics.tick()
+                            deleteLocal = !deleteLocal
+                        }
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(
                         state = ToggleableState(deleteLocal),
-                        onClick = { deleteLocal = !deleteLocal }
+                        onClick = {
+                            haptics.tick()
+                            deleteLocal = !deleteLocal
+                        }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -506,7 +529,7 @@ private fun DeleteConfirmDialog(
             Text(
                 text = if (hasLocalFile) {
                     AppStrings.get(R.string.dl_delete_local_hint)
-                } else if (task.status == DownloadTaskEntity.STATUS_COMPLETED) {
+                } else if (activeTask.status == DownloadTaskEntity.STATUS_COMPLETED) {
                     AppStrings.get(R.string.dl_delete_no_local_file)
                 } else {
                     AppStrings.get(R.string.dl_delete_unfinished_hint)
@@ -519,24 +542,25 @@ private fun DeleteConfirmDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
+                GlassDialogButton(
                     onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = { onConfirm(deleteLocal) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        color = MiuixTheme.colorScheme.error,
-                        contentColor = MiuixTheme.colorScheme.onError
-                    )
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        onConfirm(activeTask, deleteLocal)
+                    },
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(AppStrings.get(R.string.dl_delete), style = MiuixTheme.textStyles.button)
                 }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 
@@ -599,12 +623,10 @@ private fun FolderDownloadGroup(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    FileNameText(
                         text = folder,
                         style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -619,14 +641,19 @@ private fun FolderDownloadGroup(
                         color = MiuixTheme.colorScheme.onSurfaceSecondary
                     )
                 }
-                // 总体进度徽标
-                Surface(
-                    shape = CircleShape,
-                    color = if (done) {
-                        MiuixTheme.colorScheme.secondaryContainer
-                    } else {
-                        MiuixTheme.colorScheme.surfaceContainerHighest
-                    }
+                // 总体进度徽标（Miuix GPU SDF squircleBackground）
+                Box(
+                    modifier = Modifier
+                        .squircleBackground(
+                            color = if (done) {
+                                MiuixTheme.colorScheme.secondaryContainer
+                            } else {
+                                MiuixTheme.colorScheme.surfaceContainerHighest
+                            },
+                            cornerRadius = 10.dp
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = when {
@@ -641,8 +668,7 @@ private fun FolderDownloadGroup(
                             MiuixTheme.colorScheme.onSecondaryContainer
                         } else {
                             MiuixTheme.colorScheme.onSurfaceSecondary
-                        },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.width(2.dp))
@@ -804,16 +830,14 @@ private fun DownloadTaskRow(
                 }
                 Spacer(modifier = Modifier.width(density.iconSpacing))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    FileNameText(
                         text = displayName,
                         style = if (density.compactText) {
                             MiuixTheme.textStyles.body2
                         } else {
                             MiuixTheme.textStyles.body1
                         },
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = taskRowSubtitle(task, stats),
@@ -1127,25 +1151,29 @@ internal fun formatRemain(millis: Long): String {
 
 @Composable
 private fun AddDownloadDialog(
+    show: Boolean,
     /** 深链接预填的直链 / 磁力（空 = 用户自己输入） */
     initialUrl: String = "",
     onDismiss: () -> Unit,
     onConfirm: (url: String, name: String) -> Unit
 ) {
+    val haptics = rememberHaptics()
     var url by remember { mutableStateOf(initialUrl) }
-    // 预填时把落盘名一起算好（磁力取 dn=，其余取路径末段）
-    var name by remember {
-        mutableStateOf(
-            when {
+    var name by remember { mutableStateOf("") }
+    // 每次打开弹窗时同步预填直链并计算默认落盘名（退场帧保持原值不突闪）
+    LaunchedEffect(show, initialUrl) {
+        if (show) {
+            url = initialUrl
+            name = when {
                 initialUrl.isBlank() -> ""
                 MagnetLink.isMagnet(initialUrl) -> MagnetLink.displayName(initialUrl)
                 else -> initialUrl.substringAfterLast('/').take(80)
             }
-        )
+        }
     }
 
-    WindowDialog(
-        show = true,
+    GlassOverlayDialog(
+        show = show,
         onDismissRequest = onDismiss,
         title = AppStrings.get(R.string.dl_add_task)
     ) {
@@ -1161,7 +1189,7 @@ private fun AddDownloadDialog(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary
             )
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = url,
                 onValueChange = {
                     url = it
@@ -1172,7 +1200,7 @@ private fun AddDownloadDialog(
                 useLabelAsPlaceholder = true,
                 singleLine = true
             )
-            SyncedTextField(
+            SyncedGlassTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -1185,20 +1213,25 @@ private fun AddDownloadDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
+                GlassDialogButton(
                     onClick = onDismiss,
+                    role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = { onConfirm(url.trim(), name.trim()) },
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.confirm()
+                        onConfirm(url.trim(), name.trim())
+                    },
                     enabled = url.isNotBlank() && name.isNotBlank(),
+                    role = GlassDialogButtonRole.Primary,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(AppStrings.get(R.string.dl_start_download), style = MiuixTheme.textStyles.button)
                 }
             }
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
