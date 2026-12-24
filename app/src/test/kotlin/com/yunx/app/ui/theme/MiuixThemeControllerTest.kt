@@ -180,6 +180,10 @@ class MiuixThemeControllerTest {
         assertEquals(lightBase.secondaryContainer, lightMd3.secondaryContainer)
         assertEquals(lightBase.errorContainer, lightMd3.errorContainer)
         assertEquals(lightBase.surfaceContainerHigh, lightMd3.surfaceContainerHigh)
+        assertEquals(lightBase.tertiaryContainerVariant, lightMd3.tertiary)
+        assertEquals(lightBase.surfaceVariant, lightMd3.surfaceDim)
+        assertEquals(lightBase.onSurface, lightMd3.inverseSurface)
+        assertEquals(lightBase.surface, lightMd3.inverseOnSurface)
 
         val darkBase = darkColorScheme()
         val darkMd3 = buildMd3ColorScheme(darkBase, isDark = true)
@@ -187,12 +191,17 @@ class MiuixThemeControllerTest {
         assertEquals(darkBase.surfaceContainerHigh, darkMd3.surfaceBright)
         assertEquals(darkBase.dividerLine, darkMd3.outlineVariant)
         assertEquals(darkBase.surfaceContainerHighest, darkMd3.surfaceContainerHighest)
+        assertEquals(darkBase.tertiaryContainerVariant, darkMd3.tertiary)
+        assertEquals(darkBase.background, darkMd3.surfaceDim)
+        assertEquals(darkBase.onSurface, darkMd3.inverseSurface)
+        assertEquals(darkBase.surface, darkMd3.inverseOnSurface)
 
         val amoledBase = amoledColors(darkBase)
         val amoledMd3 = buildMd3ColorScheme(amoledBase, isDark = true)
         assertEquals(Color.Black, amoledMd3.background)
         assertEquals(Color.Black, amoledMd3.surface)
         assertEquals(Color.Black, amoledMd3.surfaceContainer)
+        assertEquals(Color.Black, amoledMd3.surfaceDim)
         assertEquals(Color(0xFF1E1E1E), amoledMd3.surfaceBright)
         assertEquals(Color(0xFF2C2C2C), amoledMd3.surfaceContainerHighest)
     }

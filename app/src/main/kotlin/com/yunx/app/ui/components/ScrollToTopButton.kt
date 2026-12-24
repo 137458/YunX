@@ -19,7 +19,6 @@
 package com.yunx.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -34,6 +33,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
+import com.yunx.app.ui.theme.effectsDefault
+import com.yunx.app.ui.theme.effectsFast
+import com.yunx.app.ui.theme.spatialDefault
+import com.yunx.app.ui.theme.spatialFast
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -47,18 +50,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 返回顶部按钮（Miuix Glass 规范）：
  * - 列表上滑离开顶部后，右下角淡入+缩放出现；
- * - 使用 `GlassFloatingActionButton`：支持同级列表 [backdrop] 实时玻璃折射、原生按压缩放回弹与内置投影，
+ * - 使用 `GlassFloatingActionButton`：默认自动读取 [LocalBlurBackdrop] 实时玻璃折射、原生按压缩放回弹与内置投影，
  *   无 [backdrop] 时自动回退主题主色填充；
- * - 回到顶部（第一个可见项为 0 且无偏移）后自动淡出。
- * 放置位置由调用方通过 modifier 指定（如 Box.align(BottomEnd)）。
+ * - 点击触发轻触感反馈并平滑滚回顶部。
  */
 @Composable
 internal fun ScrollToTopButton(
     listState: LazyListState,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
     // 上滑离开顶部（首项不是 0，或首项有偏移）即显示
     val showButton by remember {
         derivedStateOf {
@@ -69,12 +72,15 @@ internal fun ScrollToTopButton(
     val isScrolling by rememberScrollActivityState(listState)
     AnimatedVisibility(
         visible = showButton && !isScrolling,
-        enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.8f),
-        exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.8f),
+        enter = fadeIn(effectsDefault()) + scaleIn(spatialDefault(), initialScale = 0.8f),
+        exit = fadeOut(effectsFast()) + scaleOut(spatialFast(), targetScale = 0.8f),
         modifier = modifier
     ) {
         GlassFloatingActionButton(
-            onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
+            onClick = {
+                haptics.tick()
+                coroutineScope.launch { listState.animateScrollToItem(0) }
+            },
             backdrop = backdrop,
             size = 52.dp,
         ) {

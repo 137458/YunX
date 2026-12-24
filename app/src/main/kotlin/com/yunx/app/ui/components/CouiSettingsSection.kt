@@ -18,36 +18,63 @@
 
 package com.yunx.app.ui.components
 
+import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonColors
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.checkbox.Checkbox
 import com.itos.coui.chip.Chip
 import com.itos.coui.chip.CouiChipColors
@@ -55,8 +82,11 @@ import com.itos.coui.chip.CouiChipDefaults
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogPlacement
+import com.itos.coui.dialog.CouiSingleChoiceItem
 import com.itos.coui.dialog.Dialog
+import com.itos.coui.dialog.InputDialog
 import com.itos.coui.dialog.LoadingDialog
+import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
@@ -67,19 +97,46 @@ import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Footer
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
+import com.itos.coui.layout.Scaffold
+import com.itos.coui.layout.rememberCouiImeInsets
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.Menu
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
 import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.radiobutton.RadioButton
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.sheet.BottomSheet
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.slider.Slider
 import com.itos.coui.switch.Switch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
+import com.itos.coui.textfield.CouiTextFieldDefaults
+import com.itos.coui.textfield.UnderlinedTextField
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiTextStyle
+import com.itos.coui.topappbar.CouiTopAppBarDefaults
+import com.itos.coui.topappbar.LargeTopAppBar
+import com.itos.coui.topappbar.TopAppBar
+import com.itos.coui.topappbar.TopAppBarButton
+import com.yunx.app.R
 import com.yunx.app.ui.theme.isWideWindow
+import com.yunx.app.util.AppStrings
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 
-private const val DisabledAlpha = 0.38f
 private val GroupEdgeExtraPadding = 2.dp
+
+/** 密码掩码 OutputTransformation（零弃用 API，替代已弃用的 `PasswordVisualTransformation`）。 */
+private val BulletPasswordOutputTransformation = OutputTransformation {
+    for (i in 0 until length) {
+        replace(i, i + 1, "\u2022")
+    }
+}
 
 /**
  * COUI 多项分组内条目的位置：
@@ -126,6 +183,147 @@ private fun couiRowMinHeight(position: CouiRowPosition): Dp = when (position) {
 fun rememberCouiDialogPlacement(): CouiDialogPlacement {
     val widthDp = LocalWindowInfo.current.containerDpSize.width.value.toInt()
     return if (isWideWindow(widthDp)) CouiDialogPlacement.Center else CouiDialogPlacement.Bottom
+}
+
+/**
+ * COUI-Kit 设置域统一返回按钮：
+ * - Android 14 (API 34+) 使用原生 `TopAppBarButton`（浮动模糊材质、跟手光与轮廓光）；
+ * - Android 12–13 (API 31–33) 降级为等尺寸圆形热区 + `couiButtonFeedback`，零崩溃。
+ */
+@Composable
+fun CouiTopBarBackButton(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = AppStrings.get(R.string.csa_back),
+) {
+    val haptics = rememberHaptics()
+    val handleClick = {
+        haptics.tick()
+        onBack()
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        TopAppBarButton(
+            modifier = modifier,
+            onClick = handleClick,
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                imageVector = CouiIcons.Filled.Back,
+                contentDescription = contentDescription,
+            )
+        }
+    } else {
+        val source = remember { MutableInteractionSource() }
+        Box(
+            modifier = modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .couiButtonFeedback(CouiTheme.isDark, source, enabled = true)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = handleClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                imageVector = CouiIcons.Filled.Back,
+                contentDescription = contentDescription,
+                tint = CouiTheme.contentColor,
+            )
+        }
+    }
+}
+
+/**
+ * COUI-Kit 原生设置二级页脚手架：
+ * - 基于 `com.itos.coui.layout.Scaffold`，自动录制正文作为顶栏渐进模糊源；
+ * - [largeTitle] 为 true 时采用 `LargeTopAppBar` + `exitUntilCollapsedScrollBehavior`（ColorOS 17 弧线折叠大标题），
+ *   为 false 时采用紧凑 `TopAppBar`；
+ * - 正文自动接入 `couiVerticalScroll` 边缘阻尼回弹，并严格遵循 COUI Skill 顺序：
+ *   `.padding(contentPadding)` 放在滚动之后，确保内容可滑入顶栏模糊带下方；
+ * - 含输入框的页面可开启 [imeAware]，外层自动应用 `rememberCouiImeInsets()` 防止键盘空白带。
+ */
+@Composable
+fun CouiSettingsScaffold(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    largeTitle: Boolean = true,
+    imeAware: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomContentSpacing: Dp = 24.dp,
+    overlays: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    val scrollState = rememberScrollState()
+    val colors = CouiPageDefaults.themeColors()
+    val scrollBehavior = if (largeTitle) {
+        CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState)
+    } else {
+        null
+    }
+    val rootModifier = modifier
+        .fillMaxSize()
+        .then(
+            if (imeAware) {
+                Modifier
+                    .background(colors.background)
+                    .windowInsetsPadding(rememberCouiImeInsets())
+            } else {
+                Modifier
+            }
+        )
+        .then(
+            if (scrollBehavior != null) {
+                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+            } else {
+                Modifier
+            }
+        )
+
+    Scaffold(
+        modifier = rootModifier,
+        containerColor = colors.background,
+        topBar = {
+            if (largeTitle) {
+                LargeTopAppBar(
+                    title = { BasicText(text = title, style = LocalCouiTextStyle.current) },
+                    navigationIcon = { CouiTopBarBackButton(onBack = onBack) },
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                )
+            } else {
+                TopAppBar(
+                    title = { BasicText(text = title, style = LocalCouiTextStyle.current) },
+                    navigationIcon = { CouiTopBarBackButton(onBack = onBack) },
+                    actions = actions,
+                )
+            }
+        },
+    ) { padding ->
+        val contentPadding = if (scrollBehavior != null) {
+            remember(scrollBehavior.state, padding, density) {
+                scrollBehavior.state.contentPadding(padding, density)
+            }
+        } else {
+            padding
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .couiVerticalScroll(scrollState)
+                .padding(contentPadding)
+                .consumeWindowInsets(padding),
+        ) {
+            content()
+            Spacer(modifier = Modifier.height(bottomContentSpacing))
+        }
+    }
+    overlays()
 }
 
 /**
@@ -217,6 +415,88 @@ fun CouiAdaptiveDialog(
     }
 }
 
+/**
+ * COUI-Kit 自适应单选弹窗封装（统一大屏居中 + API 33+ 窗口模糊材质 + 常驻退场动画）。
+ */
+@Composable
+fun <T : Any> CouiAdaptiveSingleChoiceDialog(
+    visible: Boolean,
+    title: String,
+    items: List<CouiSingleChoiceItem<T>>,
+    selectedValue: T?,
+    onItemSelected: (T) -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    actionRows: List<List<CouiDialogAction>> = emptyList(),
+) {
+    val backdrop = rememberCouiWindowBackdrop()
+    val dark = CouiTheme.isDark
+    val material = if (CouiDialogDefaults.isMaterialSupported() && backdrop != null) {
+        CouiDialogDefaults.material(dark)
+    } else {
+        null
+    }
+    SingleChoiceDialog(
+        visible = visible,
+        title = title,
+        items = items,
+        selectedValue = selectedValue,
+        onItemSelected = onItemSelected,
+        onDismissRequest = onDismissRequest,
+        actionRows = actionRows,
+        placement = rememberCouiDialogPlacement(),
+        backdrop = backdrop,
+        dark = dark,
+        material = material,
+        message = message,
+        modifier = modifier,
+    )
+}
+
+/**
+ * COUI-Kit 自适应单行输入弹窗封装（基于 `InputDialog`，统一大屏居中与 API 33+ 模糊材质）。
+ */
+@Composable
+fun CouiAdaptiveInputDialog(
+    state: TextFieldState,
+    visible: Boolean,
+    title: String,
+    confirmAction: CouiDialogAction,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    placeholder: String? = null,
+    dismissAction: CouiDialogAction? = null,
+    inputTransformation: InputTransformation? = null,
+    autoFocus: Boolean = true,
+) {
+    val backdrop = rememberCouiWindowBackdrop()
+    val dark = CouiTheme.isDark
+    val material = if (CouiDialogDefaults.isMaterialSupported() && backdrop != null) {
+        CouiDialogDefaults.material(dark)
+    } else {
+        null
+    }
+    InputDialog(
+        modifier = modifier,
+        state = state,
+        visible = visible,
+        title = title,
+        message = message,
+        placeholder = placeholder,
+        confirmAction = confirmAction,
+        dismissAction = dismissAction,
+        onDismissRequest = onDismissRequest,
+        placement = rememberCouiDialogPlacement(),
+        dark = dark,
+        material = material,
+        backdrop = backdrop,
+        autoFocus = autoFocus,
+        inputTransformation = inputTransformation,
+    )
+}
+
 /** COUI-Kit 自适应加载弹窗（固定居中，API 33+ 自动启用窗口模糊材质，调用处保持常驻组合）。 */
 @Composable
 fun CouiAdaptiveLoadingDialog(
@@ -239,6 +519,110 @@ fun CouiAdaptiveLoadingDialog(
         backdrop = backdrop,
         modifier = modifier,
     )
+}
+
+/**
+ * COUI-Kit 弹窗/表单专用焦点下划线密码输入框：
+ * 基于 `UnderlinedTextField(state)` + `OutputTransformation` 掩码，零弃用 API，
+ * 支持可选清除按钮与尾部密码显隐开关，水平 padding 默认 0.dp 适配 `Dialog.content`（24.dp 外边距）。
+ */
+@Composable
+fun CouiUnderlinedPasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    visible: Boolean,
+    onToggleVisible: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    placeholder: String? = null,
+    enabled: Boolean = true,
+    autoFocus: Boolean = false,
+    contentPadding: PaddingValues = if (title != null) {
+        PaddingValues(top = 10.dp, bottom = 11.dp)
+    } else {
+        PaddingValues(vertical = 15.dp)
+    },
+    onKeyboardAction: KeyboardActionHandler? = null,
+) {
+    val state = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
+    val dark = CouiTheme.isDark
+    val haptics = rememberHaptics()
+    UnderlinedTextField(
+        modifier = modifier.fillMaxWidth(),
+        state = state,
+        enabled = enabled,
+        autoFocus = autoFocus,
+        clearable = true,
+        minLines = 1,
+        maxLines = 1,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        onKeyboardAction = onKeyboardAction,
+        outputTransformation = if (visible) null else BulletPasswordOutputTransformation,
+        dark = dark,
+        colors = CouiTextFieldDefaults.underlinedColors(dark),
+        contentPadding = contentPadding,
+        title = title,
+        placeholder = placeholder,
+        trailing = {
+            val toggleDesc = AppStrings.get(
+                if (visible) R.string.lg_hide_password else R.string.lg_show_password
+            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = enabled, role = Role.Button) {
+                        haptics.tick()
+                        onToggleVisible()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Symbol(
+                    symbol = if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
+                    contentDescription = toggleDesc,
+                    weight = SymbolWeights.Regular,
+                    tint = CouiTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+    )
+}
+
+/**
+ * COUI-Kit 原生胶囊按钮封装（基于 `com.itos.coui.button.Button` + `CouiTextKind.Button` + 轻触感）。
+ */
+@Composable
+fun CouiSettingsButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: CouiButtonStyle = CouiButtonStyle.Primary,
+    colors: CouiButtonColors? = null,
+    leadingIcon: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val haptics = rememberHaptics()
+    val resolvedColors = colors ?: when (style) {
+        CouiButtonStyle.Primary -> CouiButtonDefaults.primaryColors()
+        CouiButtonStyle.Secondary -> CouiButtonDefaults.secondaryColors()
+        CouiButtonStyle.Transparent -> CouiButtonDefaults.transparentColors()
+    }
+    Button(
+        modifier = modifier,
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
+        enabled = enabled,
+        style = style,
+        colors = resolvedColors,
+    ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+        }
+        Text(text = text, kind = CouiTextKind.Button)
+    }
 }
 
 /** COUI-Kit 的设置分组，统一标题、可选底部说明、卡片圆角和页边距。 */
@@ -280,8 +664,12 @@ fun CouiSettingsChip(
     colors: CouiChipColors = CouiChipDefaults.colors(),
     icon: (@Composable () -> Unit)? = null,
 ) {
+    val haptics = rememberHaptics()
     Chip(
-        onClick = onClick,
+        onClick = {
+            haptics.tick()
+            onClick()
+        },
         modifier = modifier,
         enabled = enabled,
         colors = colors,
@@ -298,6 +686,91 @@ fun CouiSettingsChip(
 @Composable
 fun CouiSettingsDivider(modifier: Modifier = Modifier) {
     Divider(modifier = modifier)
+}
+
+/**
+ * COUI-Kit 原生设置下拉菜单行：
+ * - 使用 `rememberCouiMenuAnchor()` + `Modifier.couiMenuAnchor(anchor)` 按触点就近弹出模糊菜单；
+ * - 展开期间经 `couiButtonFeedback(..., hoverLocked = expanded)` 持续高亮触发行；
+ * - 行尾显示当前值与官方 `CouiIcons.Filled.Popup` 上下双箭头（不旋转、不单绑点击）。
+ */
+@Composable
+fun <T : Any> CouiSettingsMenuRow(
+    title: String,
+    items: List<CouiMenuItem<T>>,
+    onItemClick: (CouiMenuItem<T>) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    valueText: String? = null,
+    enabled: Boolean = true,
+    showSelectionCheckmark: Boolean = true,
+    position: CouiRowPosition = CouiRowPosition.Middle,
+    contentPadding: PaddingValues = couiRowContentPadding(position),
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberCouiMenuAnchor()
+    val source = remember { MutableInteractionSource() }
+    val haptics = rememberHaptics()
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        CouiSettingsRow(
+            title = title,
+            summary = summary,
+            modifier = Modifier
+                .defaultMinSize(minHeight = couiRowMinHeight(position))
+                .couiMenuAnchor(anchor)
+                .couiButtonFeedback(CouiTheme.isDark, source, enabled, list = true, hoverLocked = expanded)
+                .clickable(
+                    interactionSource = source,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = {
+                        haptics.tick()
+                        anchor.open { expanded = true }
+                    },
+                ),
+            enabled = enabled,
+            contentPadding = contentPadding,
+            onClick = null,
+            trailing = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (!valueText.isNullOrBlank()) {
+                        Text(
+                            text = valueText,
+                            kind = CouiTextKind.ItemValue,
+                            color = if (enabled) {
+                                CouiTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                CouiPageDefaults.themeColors().disabled
+                            },
+                        )
+                    }
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        imageVector = CouiIcons.Filled.Popup,
+                        contentDescription = null,
+                        tint = CouiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+        Menu(
+            anchor = anchor,
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = items,
+            showSelectionCheckmark = showSelectionCheckmark,
+            onItemClick = { item ->
+                expanded = false
+                haptics.tick()
+                onItemClick(item)
+            },
+        )
+    }
 }
 
 /**
@@ -359,7 +832,7 @@ fun CouiSettingsSwitchRow(
 }
 
 /**
- * COUI-Kit 官方规范设置单选行（整行 `selectable` + `couiButtonFeedback` + `RadioButton`）。
+ * COUI-Kit 官方规范设置单选行（整行 `selectable` + `couiButtonFeedback` + `RadioButton` + 轻触感）。
  */
 @Composable
 fun CouiSettingsRadioRow(
@@ -373,6 +846,7 @@ fun CouiSettingsRadioRow(
     contentPadding: PaddingValues = couiRowContentPadding(position),
 ) {
     val source = remember { MutableInteractionSource() }
+    val haptics = rememberHaptics()
     CouiSettingsRow(
         title = title,
         summary = summary,
@@ -385,7 +859,10 @@ fun CouiSettingsRadioRow(
                 indication = null,
                 enabled = enabled,
                 role = Role.RadioButton,
-                onClick = onClick,
+                onClick = {
+                    haptics.tick()
+                    onClick()
+                },
             ),
         enabled = enabled,
         contentPadding = contentPadding,
@@ -400,7 +877,7 @@ fun CouiSettingsRadioRow(
 }
 
 /**
- * COUI-Kit 官方规范设置复选行（整行 `toggleable` + `couiButtonFeedback` + `Checkbox`）。
+ * COUI-Kit 官方规范设置复选行（整行 `toggleable` + `couiButtonFeedback` + `Checkbox` + COUI 开关触感）。
  */
 @Composable
 fun CouiSettingsCheckboxRow(
@@ -413,6 +890,7 @@ fun CouiSettingsCheckboxRow(
     position: CouiRowPosition = CouiRowPosition.Middle,
     contentPadding: PaddingValues = couiRowContentPadding(position),
 ) {
+    val view = LocalView.current
     val source = remember { MutableInteractionSource() }
     CouiSettingsRow(
         title = title,
@@ -426,7 +904,10 @@ fun CouiSettingsCheckboxRow(
                 indication = null,
                 enabled = enabled,
                 role = Role.Checkbox,
-                onValueChange = onCheckedChange,
+                onValueChange = { target ->
+                    view.performCouiHapticFeedback(CouiHapticFeedback.Switch)
+                    onCheckedChange(target)
+                },
             ),
         enabled = enabled,
         contentPadding = contentPadding,
@@ -532,12 +1013,18 @@ fun CouiSettingsNavigationRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    valueText: String? = null,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     contentDescription: String? = null,
     position: CouiRowPosition = CouiRowPosition.Middle,
     contentPadding: PaddingValues = couiRowContentPadding(position),
 ) {
+    val haptics = rememberHaptics()
+    val handleClick = {
+        haptics.tick()
+        onClick()
+    }
     val rowModifier = if (onLongClick != null) {
         val source = remember { MutableInteractionSource() }
         modifier
@@ -548,8 +1035,11 @@ fun CouiSettingsNavigationRow(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
-                onLongClick = onLongClick,
+                onClick = handleClick,
+                onLongClick = {
+                    haptics.gestureStart()
+                    onLongClick()
+                },
             )
     } else {
         modifier.defaultMinSize(minHeight = couiRowMinHeight(position))
@@ -561,14 +1051,30 @@ fun CouiSettingsNavigationRow(
         modifier = rowModifier,
         enabled = enabled,
         contentPadding = contentPadding,
-        onClick = if (onLongClick == null) onClick else null,
+        onClick = if (onLongClick == null) handleClick else null,
         trailing = {
-            Icon(
-                modifier = Modifier.size(24.dp),
-                imageVector = CouiIcons.Filled.Next,
-                contentDescription = contentDescription,
-                tint = CouiTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (!valueText.isNullOrBlank()) {
+                    Text(
+                        text = valueText,
+                        kind = CouiTextKind.ItemValue,
+                        color = if (enabled) {
+                            CouiTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            CouiPageDefaults.themeColors().disabled
+                        },
+                    )
+                }
+                Icon(
+                    modifier = Modifier.size(24.dp),
+                    imageVector = CouiIcons.Filled.Next,
+                    contentDescription = contentDescription,
+                    tint = CouiTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
     )
 }
@@ -584,14 +1090,13 @@ private fun CouiSettingsRow(
     trailing: @Composable () -> Unit,
 ) {
     val colors = CouiPageDefaults.themeColors()
-    val textAlpha = if (enabled) 1f else DisabledAlpha
+    // 禁用态直接切至官方 colors.disabled，不再叠加 Modifier.alpha(0.38f) 导致双重降透难以辨认
     val summaryContent: (@Composable () -> Unit)? = summary?.let { value ->
         {
             Text(
                 text = value,
                 kind = CouiTextKind.ItemSummary,
                 color = if (enabled) colors.summary else colors.disabled,
-                modifier = Modifier.alpha(textAlpha),
                 textAlign = TextAlign.Start,
             )
         }
@@ -601,7 +1106,6 @@ private fun CouiSettingsRow(
             text = title,
             kind = CouiTextKind.ItemTitle,
             color = if (enabled) colors.title else colors.disabled,
-            modifier = Modifier.alpha(textAlpha),
             textAlign = TextAlign.Start,
         )
     }

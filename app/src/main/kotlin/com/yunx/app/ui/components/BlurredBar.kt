@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.itos.coui.theme.LocalCouiDarkTheme
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -95,8 +96,11 @@ fun BlurredBar(
     Box(modifier = modifier) {
         if (backdrop != null && blurEnabled) {
             val surfaceColor = MiuixTheme.colorScheme.surface
-            val blendEntries = remember(surfaceColor) {
-                listOf(BlendColorEntry(color = surfaceColor.copy(alpha = 0.45f)))
+            val isDark = LocalCouiDarkTheme.current == true
+            // 深色模式降低叠色透明度避免顶栏发灰，浅色模式保持较高遮罩以保证标题对比度
+            val blendAlpha = if (isDark) 0.34f else 0.52f
+            val blendEntries = remember(surfaceColor, blendAlpha) {
+                listOf(BlendColorEntry(color = surfaceColor.copy(alpha = blendAlpha)))
             }
             val blurColors = BlurDefaults.blurColors(blendColors = blendEntries)
             Box(

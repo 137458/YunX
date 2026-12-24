@@ -44,7 +44,7 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
     French("fr", R.string.language_fr);
 
     companion object {
-        fun fromTag(tag: String): AppLanguage = values().firstOrNull { it.tag == tag } ?: System
+        fun fromTag(tag: String): AppLanguage = entries.firstOrNull { it.tag == tag } ?: System
     }
 }
 
@@ -63,9 +63,13 @@ object LocaleController {
     var language by mutableStateOf(AppLanguage.System)
         private set
 
-    /** 从持久化存储加载（幂等；由 ComposeEmptyActivityTheme 调用） */
+    private var initialized = false
+
+    /** 从持久化存储加载（幂等；由 ComposeEmptyActivityTheme 调用，避免每次重组重复读 SP） */
     fun init(context: Context) {
+        if (initialized) return
         language = AppLanguage.fromTag(SettingsRepository(context).appLanguage)
+        initialized = true
     }
 
     /**
@@ -75,6 +79,7 @@ object LocaleController {
      */
     fun setLanguage(context: Context, value: AppLanguage) {
         language = value
+        initialized = true
         SettingsRepository(context).appLanguage = value.tag
     }
 

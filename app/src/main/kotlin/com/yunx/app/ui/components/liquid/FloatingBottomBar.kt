@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -74,6 +75,7 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import com.itos.coui.theme.LocalCouiDarkTheme
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -223,7 +225,7 @@ fun FloatingBottomBar(
     onBarHeightChanged: ((Dp) -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
+    val isDark = LocalCouiDarkTheme.current ?: (MiuixTheme.colorScheme.surface.luminance() < 0.5f)
     val pillShape = remember { CircleShape }
     val actualMode = resolveFloatingBottomBarMode(
         requested = mode,
@@ -333,10 +335,13 @@ fun FloatingBottomBar(
         }
     }
 
-    // 注册点击直驱：组合期把内部弹簧动画器交给外部 holder，点击处同步调用
-    if (directSelector != null) {
-        directSelector.select = { index ->
+    // 注册点击直驱：通过 DisposableEffect 绑定并在退出组合时解绑，避免组合阶段副作用与引用残留
+    DisposableEffect(directSelector, dampedDragAnimation) {
+        directSelector?.select = { index ->
             dampedDragAnimation.animateToValue(index.toFloat())
+        }
+        onDispose {
+            directSelector?.select = null
         }
     }
 

@@ -122,6 +122,7 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
     val outline = colors.outline
     val outlineVariant = colors.dividerLine
     val surfaceBright = if (isDark) colors.surfaceContainerHigh else colors.surfaceContainer
+    val surfaceDim = if (isDark) colors.background else colors.surfaceVariant
     val inversePrimary = if (isDark) colors.primaryVariant else colors.primaryContainer
 
     return if (isDark) {
@@ -135,7 +136,7 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
             onSecondary = colors.onSecondary,
             secondaryContainer = colors.secondaryContainer,
             onSecondaryContainer = colors.onSecondaryContainer,
-            tertiary = colors.tertiaryContainer,
+            tertiary = colors.tertiaryContainerVariant,
             onTertiary = colors.onTertiaryContainer,
             tertiaryContainer = colors.tertiaryContainer,
             onTertiaryContainer = colors.onTertiaryContainer,
@@ -146,6 +147,10 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
             surfaceVariant = surfaceVariant,
             onSurfaceVariant = onSurfaceVariant,
             surfaceBright = surfaceBright,
+            surfaceDim = surfaceDim,
+            inverseSurface = colors.onSurface,
+            inverseOnSurface = colors.surface,
+            scrim = colors.windowDimming,
             surfaceContainerLowest = background,
             surfaceContainerLow = surface,
             surfaceContainer = colors.surfaceContainer,
@@ -169,7 +174,7 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
             onSecondary = colors.onSecondary,
             secondaryContainer = colors.secondaryContainer,
             onSecondaryContainer = colors.onSecondaryContainer,
-            tertiary = colors.tertiaryContainer,
+            tertiary = colors.tertiaryContainerVariant,
             onTertiary = colors.onTertiaryContainer,
             tertiaryContainer = colors.tertiaryContainer,
             onTertiaryContainer = colors.onTertiaryContainer,
@@ -180,6 +185,10 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
             surfaceVariant = surfaceVariant,
             onSurfaceVariant = onSurfaceVariant,
             surfaceBright = surfaceBright,
+            surfaceDim = surfaceDim,
+            inverseSurface = colors.onSurface,
+            inverseOnSurface = colors.surface,
+            scrim = colors.windowDimming,
             surfaceContainerLowest = surface,
             surfaceContainerLow = colors.surfaceVariant,
             surfaceContainer = colors.surfaceContainer,
@@ -205,7 +214,6 @@ fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
 @Composable
 fun ComposeEmptyActivityTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -243,17 +251,8 @@ fun ComposeEmptyActivityTheme(
 
     // 2. 在根层解析 Miuix 实际色彩方案（Monet 动态取色、种子色在此阶段求值）
     val baseColors = miuixController.currentColors()
-    // AMOLED：在 AMOLED 且深色模式下，将背景与主要表面压到纯黑
-    val colors = remember(
-        baseColors.background,
-        baseColors.surface,
-        baseColors.surfaceVariant,
-        baseColors.surfaceContainer,
-        baseColors.surfaceContainerHigh,
-        baseColors.surfaceContainerHighest,
-        isAmoled,
-        isDark
-    ) {
+    // AMOLED：直接以完整 baseColors 为 key，避免仅监听 surface 字段时切换种子色漏刷 primary 等强调色
+    val colors = remember(baseColors, isAmoled, isDark) {
         if (isAmoled && isDark) amoledColors(baseColors) else baseColors
     }
 

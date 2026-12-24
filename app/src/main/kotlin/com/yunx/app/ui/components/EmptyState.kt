@@ -33,6 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 图标槽固定尺寸：各页面空态不再按 28 / 40 / 48 自由取值 */
@@ -52,22 +55,69 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
+    EmptyStateLayout(
+        iconContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(EmptyStateIconSize),
+                tint = MiuixTheme.colorScheme.onSurfaceSecondary
+            )
+        },
+        title = title,
+        hint = hint,
+        modifier = modifier,
+        action = action,
+    )
+}
+
+/** 支持直接传入 Miuix `VariableSymbol` 的空状态重载，避免调用方先转静态 `ImageVector`。 */
+@Composable
+fun EmptyState(
+    symbol: VariableSymbol,
+    title: String,
+    hint: String? = null,
+    modifier: Modifier = Modifier,
+    weight: Float = SymbolWeights.Regular,
+    action: (@Composable () -> Unit)? = null,
+) {
+    EmptyStateLayout(
+        iconContent = {
+            Symbol(
+                symbol = symbol,
+                contentDescription = null,
+                weight = weight,
+                modifier = Modifier.size(EmptyStateIconSize),
+                tint = MiuixTheme.colorScheme.onSurfaceSecondary
+            )
+        },
+        title = title,
+        hint = hint,
+        modifier = modifier,
+        action = action,
+    )
+}
+
+@Composable
+private fun EmptyStateLayout(
+    iconContent: @Composable () -> Unit,
+    title: String,
+    hint: String?,
+    modifier: Modifier,
+    action: (@Composable () -> Unit)?,
+) {
     Column(
         modifier = modifier.padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(EmptyStateIconSize),
-            tint = MiuixTheme.colorScheme.onSurfaceSecondary
-        )
+        iconContent()
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
             style = MiuixTheme.textStyles.body1,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface
         )
         if (hint != null) {
             Spacer(modifier = Modifier.height(4.dp))

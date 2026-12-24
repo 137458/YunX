@@ -53,6 +53,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldColors
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -153,8 +155,68 @@ fun SyncedTextField(
 }
 
 /**
+ * 专为 `GlassDialog` / `GlassBottomSheet` 等玻璃浮层设计的 State-based 输入框：
+ * 基于 Miuix 0.9.5-rc06 原生 `GlassTextField`，自带高对比度半透明色彩与平滑焦点边框。
+ */
+@Composable
+fun SyncedGlassTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    insideMargin: DpSize = GlassTextFieldDefaults.InsideMargin,
+    colors: TextFieldColors = GlassTextFieldDefaults.textFieldColors(),
+    cornerRadius: Dp = GlassTextFieldDefaults.CornerRadius,
+    label: String = "",
+    useLabelAsPlaceholder: Boolean = false,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
+    textStyle: TextStyle = MiuixTheme.textStyles.main,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    singleLine: Boolean = false,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    minLines: Int = 1,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val state = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
+    val lineLimits = if (singleLine || maxLines == 1) {
+        TextFieldLineLimits.SingleLine
+    } else {
+        TextFieldLineLimits.MultiLine(
+            minHeightInLines = minLines.coerceAtLeast(1),
+            maxHeightInLines = maxLines.coerceAtLeast(minLines.coerceAtLeast(1)),
+        )
+    }
+    GlassTextField(
+        state = state,
+        modifier = modifier,
+        insideMargin = insideMargin,
+        colors = colors,
+        cornerRadius = cornerRadius,
+        label = label,
+        useLabelAsPlaceholder = useLabelAsPlaceholder,
+        enabled = enabled,
+        readOnly = readOnly,
+        inputTransformation = inputTransformation,
+        outputTransformation = outputTransformation,
+        textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        interactionSource = interactionSource,
+    )
+}
+
+/**
  * 密码输入框：基于 Compose Foundation 官方 `BasicSecureTextField`（取代已弃用的
- * `PasswordVisualTransformation`），保留 Miuix 圆角底框、焦点描边与尾随图标槽。
+ * `PasswordVisualTransformation`），复用 [rememberSyncedTextFieldState] 消除重复同步样板，
+ * 并通过 [colors] 支持常规表面或玻璃浮层（传入 `GlassTextFieldDefaults.textFieldColors()`）。
  */
 @Composable
 fun SyncedPasswordField(
@@ -169,29 +231,11 @@ fun SyncedPasswordField(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     cornerRadius: Dp = TextFieldDefaults.CornerRadius,
+    colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
 ) {
-    val state = remember { TextFieldState(initialText = value) }
-    val latestValue by rememberUpdatedState(value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value) {
-        if (state.text.toString() != value) {
-            state.setTextAndPlaceCursorAtEnd(value)
-        }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }
-            .drop(1)
-            .distinctUntilChanged()
-            .collect { current ->
-                if (current != latestValue) {
-                    latestOnValueChange(current)
-                }
-            }
-    }
-
+    val state = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
-    val colors = TextFieldDefaults.textFieldColors()
 
     // 使用 miuix-squircle 原生 GPU SDF 修饰符（API 33+ 着色器平滑抗锯齿，低版本与关闭时自动回退）
     Row(

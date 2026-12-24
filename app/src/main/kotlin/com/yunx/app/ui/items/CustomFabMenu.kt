@@ -22,9 +22,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -42,35 +43,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.itos.coui.theme.LocalCouiDarkTheme
 import com.yunx.app.R
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.theme.spatialDefault
 import com.yunx.app.ui.theme.spatialFast
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -87,9 +89,10 @@ data class FabMenuItem(
 
 /**
  * 浮动操作菜单（Miuix Glass 体系）：
- * - 右下角主按钮升级为 `GlassFloatingActionButton`（支持同级列表 [backdrop] 实时玻璃折射与原生按压缩放回弹）；
- * - 展开菜单项采用 `glassPanel`（选中态主题主色高亮，未选态透出玻璃模糊与辉光描边）；
- * - 全量使用 `miuix-icons-symbol` 可变字重符号图标。
+ * - 右下角主按钮为 `GlassFloatingActionButton`，默认自动读取 [LocalBlurBackdrop]；
+ * - 展开时 `Add` 图标顺滑旋转 45° 变为 `×`（消除切换图标叠加旋转导致的跳帧）；
+ * - 展开菜单项全部使用 `glassPanel`（选中态叠加主色玻璃层，未选态透出薄玻璃材质）+ `glassPress` 按压缩放 + 触感反馈；
+ * - 降级表面采用 `miuix-squircle` 原生 GPU SDF `squircleSurface`。
  */
 @Composable
 fun BoxScope.CustomFabMenu(
@@ -98,18 +101,19 @@ fun BoxScope.CustomFabMenu(
     items: List<FabMenuItem>,
     modifier: Modifier = Modifier,
     visible: Boolean = true,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
-    // FAB 图标旋转：展开时 ＋ 旋转 90° 变为 ✕
+    // FAB 图标旋转：展开时 ＋ 平滑旋转 45° 变为 ✕，不中途切换图标避免跳帧
     val fabRotation by animateFloatAsState(
-        targetValue = if (expanded) 90f else 0f,
+        targetValue = if (expanded) 45f else 0f,
         animationSpec = spatialDefault(),
         label = "fabRotation"
     )
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val haptics = rememberHaptics()
+    val isDark = LocalCouiDarkTheme.current == true
     val itemGlassShape = remember { GlassShape(16.dp) }
-    val itemFallbackShape = rememberSquircleShape(16.dp)
     val fabGlassShape = remember { GlassShape(18.dp) }
+    val primaryGlassMaterial = GlassFloatingActionButtonDefaults.material()
 
     // 展开时覆盖全屏的透明点击层：点击菜单外区域收起
     if (expanded) {
@@ -144,60 +148,71 @@ fun BoxScope.CustomFabMenu(
                 modifier = Modifier.padding(bottom = 10.dp)
             ) {
                 items.forEach { item ->
-                    if (item.isSelected) {
-                        FloatingActionButton(
-                            onClick = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val fallbackColor = if (item.isSelected) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.surfaceContainer
+                    }
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .glassPress(interactionSource)
+                            .glassPanel(
+                                backdrop = backdrop,
+                                shape = itemGlassShape,
+                                style = GlassDefaults.style(isDark),
+                                material = if (item.isSelected) {
+                                    primaryGlassMaterial
+                                } else {
+                                    GlassMaterials.puredThinGlass(isDark)
+                                },
+                                stroke = GlassEdgeStrokes.forTheme(isDark),
+                                shadow = GlassShadows.Regular,
+                                shading = false,
+                                fallback = Modifier.squircleSurface(
+                                    color = fallbackColor,
+                                    cornerRadius = 16.dp,
+                                ),
+                            )
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                            ) {
+                                haptics.tick()
                                 item.onClick()
                                 onCheckedChange(false)
                             },
-                            shape = itemFallbackShape,
-                            containerColor = MiuixTheme.colorScheme.primary,
-                            shadowElevation = 4.dp,
-                            minWidth = 48.dp,
-                            minHeight = 48.dp
-                        ) {
-                            FabMenuItemContent(item = item)
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .glassPanel(
-                                    backdrop = backdrop,
-                                    shape = itemGlassShape,
-                                    style = GlassDefaults.style(isDark),
-                                    material = GlassMaterials.puredThinGlass(isDark),
-                                    stroke = GlassEdgeStrokes.forTheme(isDark),
-                                    shadow = GlassShadows.Regular,
-                                    shading = false,
-                                    fallback = Modifier
-                                        .clip(itemFallbackShape)
-                                        .background(MiuixTheme.colorScheme.surfaceContainer),
-                                )
-                                .clickable {
-                                    item.onClick()
-                                    onCheckedChange(false)
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            FabMenuItemContent(item = item)
-                        }
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FabMenuItemContent(item = item)
                     }
                 }
             }
         }
 
         // ---------- 主 FAB ----------
-        AnimatedVisibility(visible = visible) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(effectsDefault()) + scaleIn(spatialDefault(), initialScale = 0.8f),
+            exit = fadeOut(effectsFast()) + scaleOut(spatialFast(), targetScale = 0.8f),
+        ) {
             GlassFloatingActionButton(
-                onClick = { onCheckedChange(!expanded) },
+                onClick = {
+                    haptics.tick()
+                    onCheckedChange(!expanded)
+                },
                 backdrop = backdrop,
                 size = 52.dp,
                 shape = fabGlassShape,
             ) {
                 Symbol(
-                    symbol = if (expanded) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Add,
-                    contentDescription = if (expanded) AppStrings.get(R.string.content_desc_close_menu) else AppStrings.get(R.string.content_desc_open_menu),
+                    symbol = MiuixIcons.Symbol.Add,
+                    contentDescription = if (expanded) {
+                        AppStrings.get(R.string.content_desc_close_menu)
+                    } else {
+                        AppStrings.get(R.string.content_desc_open_menu)
+                    },
                     weight = SymbolWeights.Medium,
                     tint = MiuixTheme.colorScheme.onPrimary,
                     modifier = Modifier

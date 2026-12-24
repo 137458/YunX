@@ -19,6 +19,7 @@
 package com.yunx.app.ui.items
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -40,13 +42,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
-import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
+import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
@@ -54,6 +58,9 @@ import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -61,19 +68,23 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * @param destructive 危险操作（删除等）用 error 角色色呈现；
  *   不能用 label 字符串判断——改文案或做多语言时会立刻失效。
+ * @param symbol 优先使用可变字重符号直出渲染，避免退化为静态 `ImageVector`。
  */
 internal data class MultiSelectAction(
     val label: String,
-    val icon: ImageVector,
+    val icon: ImageVector? = null,
     val tint: Color = Color.Unspecified,
     val destructive: Boolean = false,
-    val onClick: () -> Unit
+    val symbol: VariableSymbol? = null,
+    val symbolWeight: Float = SymbolWeights.Regular,
+    val onClick: () -> Unit,
 )
 
 /**
  * 多选模式悬浮玻璃胶囊工具栏（Miuix `GlassFloatingToolbar`）：
- * 传入同级列表 [backdrop] 时在 API 33+ 上实时呈现玻璃模糊、边缘描边与悬浮阴影，
- * 无 [backdrop] 或低版本时自动回退主题 `surfaceContainer` 填充。
+ * - 默认自动读取 [LocalBlurBackdrop]，API 33+ 上实时呈现玻璃模糊、边缘描边与悬浮阴影；
+ * - 每个操作项接入 `Modifier.glassPress` 按压缩放与 `rememberHaptics()` 触感反馈；
+ * - 支持直接渲染 `VariableSymbol` 可变字重符号。
  *
  * @param busy 批量操作执行中：禁用全部按钮，防止连点重复入队
  */
@@ -82,8 +93,9 @@ internal fun MultiSelectBar(
     actions: List<MultiSelectAction>,
     busy: Boolean = false,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
+    val haptics = rememberHaptics()
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -102,29 +114,53 @@ internal fun MultiSelectBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 actions.forEach { action ->
+                    val interactionSource = remember { MutableInteractionSource() }
                     val itemTint = when {
                         action.destructive -> MiuixTheme.colorScheme.error
                         action.tint != Color.Unspecified -> action.tint
                         else -> MiuixTheme.colorScheme.primary
                     }
-                    val textTint = if (action.destructive) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantActions
+                    val textTint = if (action.destructive) {
+                        MiuixTheme.colorScheme.error
+                    } else {
+                        MiuixTheme.colorScheme.onSurfaceVariantActions
+                    }
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             // 保证 48dp 命中区：2 字标签时实际宽度约 44dp，低于无障碍下限
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .glassPress(interactionSource, enabled = !busy)
                             .clip(CircleShape)
-                            .clickable(enabled = !busy, onClick = action.onClick)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                enabled = !busy,
+                                onClick = {
+                                    if (action.destructive) haptics.confirm() else haptics.tick()
+                                    action.onClick()
+                                }
+                            )
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                             .alpha(if (busy) 0.38f else 1f)
                     ) {
-                        Icon(
-                            imageVector = action.icon,
-                            contentDescription = action.label,
-                            tint = itemTint,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        if (action.symbol != null) {
+                            Symbol(
+                                symbol = action.symbol,
+                                contentDescription = action.label,
+                                weight = action.symbolWeight,
+                                tint = itemTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else if (action.icon != null) {
+                            Icon(
+                                imageVector = action.icon,
+                                contentDescription = action.label,
+                                tint = itemTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = action.label,
@@ -140,7 +176,7 @@ internal fun MultiSelectBar(
 
 /**
  * 多选模式标准悬浮胶囊工具栏快捷重载：
- * 预置全选、下载、移动、转存、删除（错误色），全量接入 `miuix-icons-symbol`。
+ * 预置全选、下载、移动、转存、删除（错误色），全量直出 `miuix-icons-symbol` 可变字重符号。
  */
 @Composable
 internal fun MultiSelectBar(
@@ -152,20 +188,15 @@ internal fun MultiSelectBar(
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
-    val okIcon = rememberSymbolVector(MiuixIcons.Symbol.Ok)
-    val selectAllIcon = rememberSymbolVector(MiuixIcons.Symbol.SelectAll)
-    val downloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
-    val moveIcon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile)
-    val saveIcon = rememberSymbolVector(MiuixIcons.Symbol.Save)
-    val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
     val actions = buildList {
         if (onSelectAll != null) {
             add(
                 MultiSelectAction(
                     label = if (isAllSelected) AppStrings.get(R.string.csa_deselect_all) else AppStrings.get(R.string.csa_select_all),
-                    icon = if (isAllSelected) okIcon else selectAllIcon,
+                    symbol = if (isAllSelected) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.SelectAll,
+                    symbolWeight = if (isAllSelected) SymbolWeights.Demibold else SymbolWeights.Regular,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onSelectAll
                 )
@@ -175,7 +206,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_download),
-                    icon = downloadIcon,
+                    symbol = MiuixIcons.Symbol.Download,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onDownload
                 )
@@ -185,7 +216,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_move),
-                    icon = moveIcon,
+                    symbol = MiuixIcons.Symbol.MoveFile,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onMove
                 )
@@ -195,7 +226,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.rs_transfer),
-                    icon = saveIcon,
+                    symbol = MiuixIcons.Symbol.Save,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onSave
                 )
@@ -205,7 +236,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_delete),
-                    icon = deleteIcon,
+                    symbol = MiuixIcons.Symbol.Delete,
                     tint = MiuixTheme.colorScheme.error,
                     destructive = true,
                     onClick = onDelete
