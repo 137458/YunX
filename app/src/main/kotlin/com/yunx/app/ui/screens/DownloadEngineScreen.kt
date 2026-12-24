@@ -45,14 +45,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,8 +72,14 @@ import com.yunx.app.util.AppStrings
 import com.yunx.app.data.gopeed.GopeedEngine
 import com.yunx.app.data.gopeed.KernelProvisioner
 import com.yunx.app.data.prefs.SettingsRepository
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.YunXWavyLoading
 import com.yunx.app.ui.components.YunXWavyProgress
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.ByteFormat
@@ -94,14 +95,25 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.FolderFill
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 下载引擎页（设置 → 下载引擎）：一张卡片里上下两段，对应两套下载器（圆角图标块 + 标题 + 小标签 +
@@ -311,26 +323,48 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         failure = GopeedEngine.lastError
     }
 
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.dl_engine_title),
-                color = MiuixTheme.colorScheme.surface,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            ) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.dl_engine_title),
+                    scrollBehavior = scrollBehavior,
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .scrollEndHaptic()
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = innerPadding.calculateTopPadding() + 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 16.dp
+                )
         ) {
             // 本页不做自己的入场动画：它是由设置页那一行「长」出来的（容器变换，见 MainScreen 的
             // sharedBounds / OverlayPage），再叠一层淡入上移只会和形变打架。
@@ -350,7 +384,7 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         EngineSectionHeader(
-                            icon = Icons.Outlined.Download,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             title = AppStrings.get(R.string.dl_engine_builtin),
                             badge = null,
                             highlighted = !engineOn
@@ -362,7 +396,7 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         )
                         EngineActionButton(
                             selected = !engineOn,
-                            icon = Icons.Outlined.SwapHoriz,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.SwapSmallWindows),
                             label = if (engineOn) AppStrings.get(R.string.dl_engine_switch_here) else AppStrings.get(R.string.dl_engine_in_use),
                             enabled = engineOn,
                             onClick = { chooseEngine(SettingsRepository.ENGINE_BUILTIN) }
@@ -380,7 +414,7 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                             EngineSectionHeader(
-                                icon = Icons.Outlined.SwapHoriz,
+                                icon = rememberSymbolVector(MiuixIcons.Symbol.SwapSmallWindows),
                                 title = AppStrings.get(R.string.dl_engine_gopeed),
                                 badge = AppStrings.get(R.string.dl_badge_experimental),
                                 highlighted = engineOn
@@ -489,11 +523,13 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             // 见页面底部的 KernelSourceMenu）
                             EngineActionButton(
                                 selected = engineOn,
-                                icon = when {
-                                    !installed -> Icons.Outlined.Add
-                                    storageBlocked -> Icons.Outlined.FolderOpen
-                                    else -> Icons.Outlined.SwapHoriz
-                                },
+                                icon = rememberSymbolVector(
+                                    when {
+                                        !installed -> MiuixIcons.Symbol.Add
+                                        storageBlocked -> MiuixIcons.Symbol.FolderFill
+                                        else -> MiuixIcons.Symbol.SwapSmallWindows
+                                    }
+                                ),
                                 label = when {
                                     !installed -> AppStrings.get(R.string.dl_engine_import_kernel)
                                     engineOn -> AppStrings.get(R.string.dl_engine_in_use)
@@ -592,6 +628,7 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
         }
+        }
     }
 
     // ---------- 云端内核：来源弹窗 + 底部弹窗（选通道）+ GitHub 二级弹窗 + 不可关闭的进度弹窗 ----------
@@ -637,6 +674,7 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         onCancel = { KernelProvisioner.cancel() },
         onDismiss = { KernelProvisioner.reset() }
     )
+    }
 }
 
 /**
@@ -651,32 +689,31 @@ private fun KernelSourceMenu(
     onCloud: () -> Unit,
     onLocal: () -> Unit
 ) {
-    OverlayDialog(
+    val cloudIcon = rememberSymbolVector(MiuixIcons.Symbol.CloudFill)
+    val folderIcon = rememberSymbolVector(MiuixIcons.Symbol.FolderFill)
+    OperationSheet(
         show = expanded,
         title = AppStrings.get(R.string.dl_kernel_source_dialog),
-        onDismissRequest = onDismiss
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 28.dp)
         ) {
-            TextButton(
-                text = AppStrings.get(R.string.dl_kernel_from_cloud),
+            CloudActionItem(
+                icon = cloudIcon,
+                title = AppStrings.get(R.string.dl_kernel_from_cloud),
+                desc = AppStrings.get(R.string.dl_engine_page_hint),
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = onCloud,
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.dl_kernel_import_local_aar),
+            CloudActionItem(
+                icon = folderIcon,
+                title = AppStrings.get(R.string.dl_kernel_import_local_aar),
+                desc = ".aar",
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = onLocal,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_cancel),
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -696,7 +733,8 @@ private fun KernelCloudSheet(
 ) {
     OverlayBottomSheet(
         show = true,
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
     ) {
         Column(
             modifier = Modifier
@@ -711,7 +749,7 @@ private fun KernelCloudSheet(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.Cloud,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.CloudFill),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MiuixTheme.colorScheme.onPrimaryContainer
@@ -821,6 +859,7 @@ private fun KernelGithubDialog(
     OverlayDialog(
         show = show,
         title = AppStrings.get(R.string.dl_kernel_github_download),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -873,6 +912,7 @@ private fun KernelProgressDialog(
             failed != null -> AppStrings.get(R.string.dl_kernel_failed_title)
             else -> AppStrings.get(R.string.dl_kernel_fetching_title)
         },
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { /* 故意空着：点空白/返回键都不关，见上面的说明 */ }
     ) {
         Column(
@@ -1064,7 +1104,7 @@ private fun EngineActionButton(
             modifier = Modifier.fillMaxWidth().height(44.dp),
             cornerRadius = 14.dp
         ) {
-            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(rememberSymbolVector(MiuixIcons.Symbol.Ok), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(label, style = MiuixTheme.textStyles.button)
         }

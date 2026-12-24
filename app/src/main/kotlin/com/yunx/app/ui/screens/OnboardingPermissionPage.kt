@@ -29,11 +29,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Storage
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AllSdCardData
+import top.yukonga.miuix.kmp.icon.symbol.BatteryNew100Charging
+import top.yukonga.miuix.kmp.icon.symbol.Notifications
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -123,7 +124,7 @@ internal fun PermissionSection(
         Spacer(modifier = Modifier.height(16.dp))
 
         PermissionCard(
-            icon = Icons.Outlined.Notifications,
+            icon = rememberSymbolVector(MiuixIcons.Symbol.Notifications),
             title = AppStrings.get(R.string.rs_perm_notification_title),
             desc = AppStrings.get(R.string.rs_perm_notification_desc),
             granted = notificationsEnabled,
@@ -141,7 +142,7 @@ internal fun PermissionSection(
         Spacer(modifier = Modifier.height(12.dp))
 
         PermissionCard(
-            icon = Icons.Outlined.BatteryChargingFull,
+            icon = rememberSymbolVector(MiuixIcons.Symbol.BatteryNew100Charging),
             title = AppStrings.get(R.string.rs_perm_background_title),
             desc = AppStrings.get(R.string.rs_perm_background_desc),
             granted = batteryIgnored,
@@ -152,7 +153,7 @@ internal fun PermissionSection(
         Spacer(modifier = Modifier.height(12.dp))
 
         PermissionCard(
-            icon = Icons.Outlined.Storage,
+            icon = rememberSymbolVector(MiuixIcons.Symbol.AllSdCardData),
             title = AppStrings.get(R.string.rs_perm_storage_title),
             desc = if (storageRequired) {
                 AppStrings.get(R.string.rs_perm_storage_desc_required)
@@ -220,7 +221,7 @@ private fun PermissionCard(
                 if (granted) {
                     Spacer(modifier = Modifier.weight(1f))
                     Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Ok),
                         contentDescription = null,
                         modifier = Modifier.size(15.dp),
                         tint = MiuixTheme.colorScheme.primary

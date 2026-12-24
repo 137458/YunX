@@ -42,12 +42,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Music1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -88,7 +88,12 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -286,85 +291,99 @@ private fun VideoMediaGridLayout(
         Spacer(modifier = Modifier.height(8.dp))
         VideoMetaBlock(result = result)
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+        val gridBackdrop = rememberBlurBackdrop()
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f, fill = false),
-            contentPadding = PaddingValues(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .weight(1f, fill = false)
         ) {
-            items(result.medias, key = { it.url.ifBlank { it.hashCode().toString() } }) { media ->
-                val isSelected = selectedMedias.any { it === media }
-                MediaGridCell(
-                    media = media,
-                    multiSelectMode = multiSelectMode,
-                    selected = isSelected,
-                    onClick = {
-                        if (multiSelectMode) {
-                            toggleSelect(media)
-                        } else {
-                            openMediaPreview(
-                                result = result,
-                                group = result.medias,
-                                clicked = media,
-                                onDownloadMedia = onDownloadMedia
-                            )
-                        }
-                    },
-                    onLongClick = {
-                        if (!multiSelectMode) {
-                            multiSelectMode = true
-                            toggleSelect(media)
-                        }
-                    },
-                    onToggleSelect = { toggleSelect(media) }
-                )
-            }
-            if (!multiSelectMode) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    DownloadAllBar(
-                        result = result,
-                        onDownloadAll = { result.medias.forEach(onDownloadMedia) }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .blurBackdropSource(gridBackdrop),
+                contentPadding = PaddingValues(bottom = if (multiSelectMode) 80.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(result.medias, key = { it.url.ifBlank { it.hashCode().toString() } }) { media ->
+                    val isSelected = selectedMedias.any { it === media }
+                    MediaGridCell(
+                        media = media,
+                        multiSelectMode = multiSelectMode,
+                        selected = isSelected,
+                        onClick = {
+                            if (multiSelectMode) {
+                                toggleSelect(media)
+                            } else {
+                                openMediaPreview(
+                                    result = result,
+                                    group = result.medias,
+                                    clicked = media,
+                                    onDownloadMedia = onDownloadMedia
+                                )
+                            }
+                        },
+                        onLongClick = {
+                            if (!multiSelectMode) {
+                                multiSelectMode = true
+                                toggleSelect(media)
+                            }
+                        },
+                        onToggleSelect = { toggleSelect(media) }
                     )
                 }
-            }
-        }
-
-        if (multiSelectMode) {
-            BatchDownloadBar(
-                totalCount = result.medias.size,
-                selectedCount = selectedMedias.size,
-                onToggleSelectAll = { toggleSelectAll() },
-                onDownloadSelected = {
-                    val batch = selectedMedias.toList()
-                    selectedMedias.clear()
-                    multiSelectMode = false
-                    onDownloadSelected(batch)
+                if (!multiSelectMode) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        DownloadAllBar(
+                            result = result,
+                            onDownloadAll = { result.medias.forEach(onDownloadMedia) }
+                        )
+                    }
                 }
-            )
+            }
+
+            if (multiSelectMode) {
+                BatchDownloadBar(
+                    totalCount = result.medias.size,
+                    selectedCount = selectedMedias.size,
+                    onToggleSelectAll = { toggleSelectAll() },
+                    onDownloadSelected = {
+                        val batch = selectedMedias.toList()
+                        selectedMedias.clear()
+                        multiSelectMode = false
+                        onDownloadSelected(batch)
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    backdrop = gridBackdrop,
+                )
+            }
         }
     }
 }
 
-/** 批量下载底栏 */
+/** 批量下载底栏（Miuix GlassFloatingToolbar：提供同级列表 backdrop 时自动呈现实时玻璃模糊材质） */
 @Composable
 private fun BatchDownloadBar(
     totalCount: Int,
     selectedCount: Int,
     onToggleSelectAll: () -> Unit,
     onDownloadSelected: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MiuixTheme.colorScheme.surfaceContainer
+    GlassFloatingToolbar(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        backdrop = backdrop,
+        cornerRadius = GlassFloatingToolbarDefaults.CornerRadius,
+        outSidePadding = PaddingValues(0.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(
@@ -457,7 +476,7 @@ private fun MediaGridCell(
                     color = MiuixTheme.colorScheme.primaryContainer
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Check,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Ok),
                         contentDescription = AppStrings.get(R.string.content_desc_selected),
                         modifier = Modifier.size(16.dp),
                         tint = MiuixTheme.colorScheme.primary
@@ -555,7 +574,7 @@ private fun VideoMetaBlock(result: VideoParseResult, modifier: Modifier = Modifi
                     modifier = Modifier.clickable { copyVideoCaption(context, caption) }
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ContentCopy,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
                         tint = MiuixTheme.colorScheme.primary
@@ -637,7 +656,7 @@ private fun VideoMediaRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPreview, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    imageVector = Icons.Outlined.Visibility,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Show),
                     contentDescription = AppStrings.get(R.string.rs_preview),
                     modifier = Modifier.size(20.dp),
                     tint = MiuixTheme.colorScheme.primary
@@ -647,7 +666,7 @@ private fun VideoMediaRow(
             if (media.kind == VideoMediaKind.VIDEO) {
                 IconButton(onClick = onDownloadAudio, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        imageVector = Icons.Outlined.MusicNote,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Music1),
                         contentDescription = AppStrings.get(R.string.sh_download_audio_only),
                         modifier = Modifier.size(20.dp),
                         tint = MiuixTheme.colorScheme.primary

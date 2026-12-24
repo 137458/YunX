@@ -55,20 +55,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -99,6 +85,10 @@ import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.OperationSheet
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.util.installApk
@@ -120,7 +110,27 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Document
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.SystemUpdate
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
@@ -201,46 +211,55 @@ fun DownloadScreen(
         onIncomingAddUrlConsumed()
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (tasks.isEmpty()) {
-            EmptyState(
-                icon = Icons.Outlined.Download,
-                title = AppStrings.get(R.string.dl_empty_title),
-                hint = AppStrings.get(R.string.dl_empty_hint),
-                modifier = Modifier.align(Alignment.Center)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
-                    top = 8.dp + scaffoldPadding.calculateTopPadding(),
-                    end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
-                    bottom = 80.dp + scaffoldPadding.calculateBottomPadding()
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // 批量操作栏：全部暂停 / 全部开始 / 删除全部
-                item(key = "download_batch_bar") {
-                    DownloadBatchBar(
-                        hasActive = tasks.any {
-                            it.status == DownloadTaskEntity.STATUS_DOWNLOADING ||
-                                it.status == DownloadTaskEntity.STATUS_PENDING
-                        },
-                        hasResumable = tasks.any {
-                            it.status == DownloadTaskEntity.STATUS_PAUSED ||
-                                it.status == DownloadTaskEntity.STATUS_FAILED
-                        },
-                        onPauseAll = { viewModel.pauseAll() },
-                        onResumeAll = { viewModel.resumeAll() },
-                        onDeleteAll = { showDeleteAllConfirm = true }
-                    )
-                }
+    val listBackdrop = rememberBlurBackdrop()
+    val fabGlassShape = remember { GlassShape(18.dp) }
 
-                // 根目录任务（无相对路径）单独显示；文件夹任务按「顶级目录」分组（整个文件夹归为一组）
-                items(rootTasks, key = { it.id }, contentType = { "download_task" }) { task ->
+    Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .blurBackdropSource(listBackdrop)
+        ) {
+            if (tasks.isEmpty()) {
+                EmptyState(
+                    icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
+                    title = AppStrings.get(R.string.dl_empty_title),
+                    hint = AppStrings.get(R.string.dl_empty_hint),
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .scrollEndHaptic()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
+                        top = 8.dp + scaffoldPadding.calculateTopPadding(),
+                        end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                        bottom = 80.dp + scaffoldPadding.calculateBottomPadding()
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // 批量操作栏：全部暂停 / 全部开始 / 删除全部
+                    item(key = "download_batch_bar") {
+                        DownloadBatchBar(
+                            hasActive = tasks.any {
+                                it.status == DownloadTaskEntity.STATUS_DOWNLOADING ||
+                                    it.status == DownloadTaskEntity.STATUS_PENDING
+                            },
+                            hasResumable = tasks.any {
+                                it.status == DownloadTaskEntity.STATUS_PAUSED ||
+                                    it.status == DownloadTaskEntity.STATUS_FAILED
+                            },
+                            onPauseAll = { viewModel.pauseAll() },
+                            onResumeAll = { viewModel.resumeAll() },
+                            onDeleteAll = { showDeleteAllConfirm = true }
+                        )
+                    }
+
+                    // 根目录任务（无相对路径）单独显示；文件夹任务按「顶级目录」分组（整个文件夹归为一组）
+                    items(rootTasks, key = { it.id }, contentType = { "download_task" }) { task ->
                         DownloadTaskRow(
                             task = task,
                             stats = stats[task.id],
@@ -271,9 +290,10 @@ fun DownloadScreen(
                     }
                 }
             }
+        }
 
-        // 悬浮添加下载任务按钮（Miuix 风格）
-        FloatingActionButton(
+        // 悬浮添加下载任务按钮（Miuix Glass 体系：采样同级列表 backdrop）
+        GlassFloatingActionButton(
             onClick = {
                 if (needLegacyPermission && !hasPermission) {
                     permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -281,20 +301,20 @@ fun DownloadScreen(
                     showAddDialog = true
                 }
             },
+            backdrop = listBackdrop,
+            size = 52.dp,
+            shape = fabGlassShape,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
                     end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
                     bottom = 16.dp + scaffoldPadding.calculateBottomPadding()
                 ),
-            shape = rememberSquircleShape(18.dp),
-            containerColor = MiuixTheme.colorScheme.primary,
-            minWidth = 52.dp,
-            minHeight = 52.dp
         ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
+            Symbol(
+                symbol = MiuixIcons.Symbol.Add,
                 contentDescription = AppStrings.get(R.string.dl_add_task),
+                weight = SymbolWeights.Medium,
                 tint = MiuixTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(24.dp)
             )
@@ -570,7 +590,7 @@ private fun FolderDownloadGroup(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.Folder,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Folder),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MiuixTheme.colorScheme.onPrimaryContainer
@@ -627,7 +647,7 @@ private fun FolderDownloadGroup(
                 }
                 Spacer(modifier = Modifier.width(2.dp))
                 Icon(
-                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    imageVector = rememberSymbolVector(if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1),
                     contentDescription = if (expanded) AppStrings.get(R.string.dl_collapse) else AppStrings.get(R.string.dl_expand),
                     tint = MiuixTheme.colorScheme.onSurfaceSecondary
                 )
@@ -775,7 +795,7 @@ private fun DownloadTaskRow(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
                             contentDescription = null,
                             modifier = Modifier.size(density.glyphSize),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary
@@ -819,7 +839,7 @@ private fun DownloadTaskRow(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            Icons.Outlined.Pause, contentDescription = AppStrings.get(R.string.dl_pause),
+                            rememberSymbolVector(MiuixIcons.Symbol.Pause), contentDescription = AppStrings.get(R.string.dl_pause),
                             tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.size(density.actionGlyphSize)
                         )
@@ -829,7 +849,7 @@ private fun DownloadTaskRow(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            Icons.Outlined.PlayArrow, contentDescription = AppStrings.get(R.string.dl_resume),
+                            rememberSymbolVector(MiuixIcons.Symbol.Play), contentDescription = AppStrings.get(R.string.dl_resume),
                             tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.size(density.actionGlyphSize)
                         )
@@ -839,7 +859,7 @@ private fun DownloadTaskRow(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            Icons.Outlined.Refresh, contentDescription = AppStrings.get(R.string.dl_retry),
+                            rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.dl_retry),
                             tint = MiuixTheme.colorScheme.error,
                             modifier = Modifier.size(density.actionGlyphSize)
                         )
@@ -852,7 +872,7 @@ private fun DownloadTaskRow(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.SystemUpdate,
+                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.SystemUpdate),
                                     contentDescription = AppStrings.get(R.string.dl_install),
                                     tint = MiuixTheme.colorScheme.primary,
                                     modifier = Modifier.size(density.actionGlyphSize)
@@ -864,7 +884,7 @@ private fun DownloadTaskRow(
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = AppStrings.get(R.string.dl_open),
+                                rememberSymbolVector(MiuixIcons.Symbol.OpenWithOtherApp), contentDescription = AppStrings.get(R.string.dl_open),
                                 tint = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.size(density.actionGlyphSize)
                             )
@@ -955,7 +975,7 @@ private fun DownloadTaskRow(
     }
 }
 
-/** 任务行长按菜单：两种密度共用，菜单项与文案只此一份 */
+/** 任务行长按菜单：常驻 OperationSheet（统一操作抽屉体验 + miuix-glass 玻璃表面 + 完整退场动画） */
 @Composable
 private fun TaskRowActionMenu(
     task: DownloadTaskEntity,
@@ -967,63 +987,65 @@ private fun TaskRowActionMenu(
     downloadDebug: Boolean,
     onOpenDebug: (Long) -> Unit,
 ) {
-    if (!show) return
     val context = LocalContext.current
-    WindowDialog(
-        show = true,
-        onDismissRequest = onDismiss,
-        title = title
+    val copyIcon = rememberSymbolVector(MiuixIcons.Symbol.Copy)
+    val refreshIcon = rememberSymbolVector(MiuixIcons.Symbol.Refresh)
+    val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
+    val infoIcon = rememberSymbolVector(MiuixIcons.Symbol.Info)
+    OperationSheet(
+        show = show,
+        title = title,
+        onDismiss = onDismiss,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 28.dp),
         ) {
-            TextButton(
-                text = AppStrings.get(R.string.dl_copy_url),
+            CloudActionItem(
+                icon = copyIcon,
+                title = AppStrings.get(R.string.dl_copy_url),
+                desc = task.url,
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = {
                     onDismiss()
                     copyToClipboard(context, task.url)
                     SnackbarController.show(AppStrings.get(R.string.dl_url_copied))
                 },
-                modifier = Modifier.fillMaxWidth()
             )
-            TextButton(
-                text = AppStrings.get(R.string.dl_redownload),
+            CloudActionItem(
+                icon = refreshIcon,
+                title = AppStrings.get(R.string.dl_redownload),
+                desc = taskStatusLine(task),
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = {
                     onDismiss()
                     onRedownload()
                 },
-                modifier = Modifier.fillMaxWidth()
-            )
-            TextButton(
-                text = AppStrings.get(R.string.dl_delete_task),
-                onClick = {
-                    onDismiss()
-                    onRemove()
-                },
-                colors = ButtonDefaults.textButtonColors(
-                    textColor = MiuixTheme.colorScheme.error
-                ),
-                modifier = Modifier.fillMaxWidth()
             )
             if (downloadDebug) {
-                TextButton(
-                    text = AppStrings.get(R.string.dl_debug_info),
+                CloudActionItem(
+                    icon = infoIcon,
+                    title = AppStrings.get(R.string.dl_debug_info),
+                    desc = "#${task.id}",
+                    tint = MiuixTheme.colorScheme.primary,
                     onClick = {
                         onDismiss()
                         onOpenDebug(task.id)
                     },
-                    modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_cancel),
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
+            CloudActionItem(
+                icon = deleteIcon,
+                title = AppStrings.get(R.string.dl_delete_task),
+                desc = AppStrings.get(R.string.csa_delete_desc_recycle),
+                tint = MiuixTheme.colorScheme.error,
+                onClick = {
+                    onDismiss()
+                    onRemove()
+                },
             )
         }
-        AppSnackbarHost(rememberGlobalSnackbarHostState())
     }
 }
 

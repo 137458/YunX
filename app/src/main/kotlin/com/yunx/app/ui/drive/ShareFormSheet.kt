@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +41,14 @@ import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunx.app.R
 import com.yunx.app.ui.components.CouiSettingsChip
 import com.yunx.app.ui.components.SyncedTextField
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -194,7 +195,7 @@ fun ShareFormSheet(
             colors = ButtonDefaults.buttonColorsPrimary()
         ) {
             Icon(
-                imageVector = Icons.Outlined.Share,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Share),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(18.dp)

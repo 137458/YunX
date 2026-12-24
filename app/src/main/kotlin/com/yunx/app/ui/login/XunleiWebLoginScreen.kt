@@ -31,9 +31,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.outlined.ContentPaste
+import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +66,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -185,7 +188,7 @@ fun XunleiWebLoginScreen(
                         enabled = !isSaving && !isSavingManual
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentPaste,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
                             contentDescription = AppStrings.get(R.string.lg_manual_paste_credential),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                         )
@@ -249,6 +252,7 @@ fun XunleiWebLoginScreen(
     OverlayDialog(
         show = showTutorial,
         title = AppStrings.get(R.string.lg_web_login_instructions),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { showTutorial = false }
     ) {
         Column(
@@ -293,6 +297,7 @@ fun XunleiWebLoginScreen(
     OverlayDialog(
         show = showPasteDialog,
         title = AppStrings.get(R.string.lg_manual_paste_credential),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { if (!isSavingManual) showPasteDialog = false }
     ) {
         Column {

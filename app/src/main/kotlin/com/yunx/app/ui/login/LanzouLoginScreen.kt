@@ -19,7 +19,9 @@
 package com.yunx.app.ui.login
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,12 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -53,18 +53,30 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.SyncedPasswordField
+import com.yunx.app.ui.components.SyncedTextField
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.viewmodel.LanzouAccountViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import com.yunx.app.ui.components.SyncedPasswordField
-import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -90,34 +102,55 @@ fun LanzouLoginScreen(
     // 保存期间禁止返回：只在此时注册回调，平时返回交由 NavHost 处理（保留预测性返回动画）
     BackHandler(enabled = isSaving) { /* 保存中忽略返回 */ }
 
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.lg_lanzou_title),
-                navigationIcon = {
-                    IconButton(onClick = { if (!isSaving) onBack() }) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            ) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.lg_lanzou_title),
+                    scrollBehavior = scrollBehavior,
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = { if (!isSaving) onBack() }) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showTutorial = true }, enabled = !isSaving) {
+                            Icon(
+                                rememberSymbolVector(MiuixIcons.Symbol.Info),
+                                contentDescription = AppStrings.get(R.string.lg_login_instructions),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+                            )
+                        }
                     }
-                },
-                actions = {
-                    IconButton(onClick = { showTutorial = true }, enabled = !isSaving) {
-                        Icon(
-                            Icons.Outlined.Info,
-                            contentDescription = AppStrings.get(R.string.lg_login_instructions),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    }
-                },
-                color = MiuixTheme.colorScheme.surface
-            )
+                )
+            }
         }
     ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(
+                    start = 24.dp,
+                    top = innerPadding.calculateTopPadding() + 24.dp,
+                    end = 24.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
@@ -153,7 +186,7 @@ fun LanzouLoginScreen(
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            rememberSymbolVector(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
                             contentDescription = if (passwordVisible) AppStrings.get(R.string.lg_hide_password) else AppStrings.get(R.string.lg_show_password)
                         )
                     }
@@ -195,11 +228,13 @@ fun LanzouLoginScreen(
                 }
             }
         }
+        }
     }
 
     OverlayDialog(
         show = showTutorial,
         title = AppStrings.get(R.string.lg_login_instructions),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { showTutorial = false }
     ) {
         Column(
@@ -225,5 +260,6 @@ fun LanzouLoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
     }
 }

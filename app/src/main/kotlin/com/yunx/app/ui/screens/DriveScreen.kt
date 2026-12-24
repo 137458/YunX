@@ -52,10 +52,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.More
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,6 +92,7 @@ import com.yunx.app.data.network.video.VideoParsers
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.items.drivePlatformLogoRes
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
@@ -122,8 +124,11 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -875,12 +880,12 @@ fun DriveScreen(
         )
     }
 
-    // GitHub 卡片「更多」菜单：浏览我的主页 / 配置 Token / 清除 Token（清除由上层做二次确认）
-    if (showGitHubSheet) {
-        OverlayBottomSheet(
-            show = true,
-            onDismissRequest = { showGitHubSheet = false }
-        ) {
+    // GitHub 卡片「更多」菜单：常驻 OverlayBottomSheet + miuix-glass 玻璃抽屉（保留退场动画）
+    OverlayBottomSheet(
+        show = showGitHubSheet,
+        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+        onDismissRequest = { showGitHubSheet = false }
+    ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -921,36 +926,33 @@ fun DriveScreen(
                     textStyle = MiuixTheme.textStyles.button.copy(color = MiuixTheme.colorScheme.error)
                 )
             }
-        }
     }
 
-    // 顶栏「排序」入口打开的弹窗：调整顺序 + 隐藏未登录。
-    // ★ 传给弹窗的是 orderedDriveItems（含被隐藏的项）：隐藏开关不会把已排序项从弹窗里弄丢，
-    //   否则一旦隐藏就再也点不到「恢复」。
-    if (showSortDialog) {
-        DriveSortDialog(
-            accounts = orderedDriveItems.map { it.account },
-            hideUnlogged = hideUnloggedDrives,
-            onMove = { from, to ->
-                val ids = orderedDriveItems.map { it.account.id }
-                val moved = DriveOrder.move(ids, from, to)
-                // 越界或原地不动时 move 原样返回：不写设置，免得白白推进 changeVersion
-                if (moved != ids) {
-                    driveOrder = moved
-                    settings.driveAccountOrder = moved
-                }
-            },
-            onToggleHide = { enabled ->
-                hideUnloggedDrives = enabled
-                settings.hideUnloggedDrives = enabled
-            },
-            onReset = {
-                driveOrder = emptyList()
-                settings.driveAccountOrder = emptyList()
-            },
-            onDismiss = onDismissSortDialog
-        )
-    }
+    // 顶栏「排序」入口打开的弹窗：常驻 OverlayDialog + miuix-glass 玻璃表面（保留完整退场动画）。
+    // ★ 传给弹窗的是 orderedDriveItems（含被隐藏的项）：隐藏开关不会把已排序项从弹窗里弄丢。
+    DriveSortDialog(
+        show = showSortDialog,
+        accounts = orderedDriveItems.map { it.account },
+        hideUnlogged = hideUnloggedDrives,
+        onMove = { from, to ->
+            val ids = orderedDriveItems.map { it.account.id }
+            val moved = DriveOrder.move(ids, from, to)
+            // 越界或原地不动时 move 原样返回：不写设置，免得白白推进 changeVersion
+            if (moved != ids) {
+                driveOrder = moved
+                settings.driveAccountOrder = moved
+            }
+        },
+        onToggleHide = { enabled ->
+            hideUnloggedDrives = enabled
+            settings.hideUnloggedDrives = enabled
+        },
+        onReset = {
+            driveOrder = emptyList()
+            settings.driveAccountOrder = emptyList()
+        },
+        onDismiss = onDismissSortDialog
+    )
 }
 
 @Composable
@@ -1069,7 +1071,7 @@ private fun DriveAccountCardContent(
         when {
             account.isLoggedIn && onMoreClick != null -> IconButton(onClick = onMoreClick) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreVert,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.More),
                     contentDescription = AppStrings.get(R.string.csb_drive_more),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                 )
@@ -1152,6 +1154,7 @@ private fun LoginBadge(isLoggedIn: Boolean) {
  */
 @Composable
 private fun DriveSortDialog(
+    show: Boolean,
     accounts: List<DriveAccount>,
     hideUnlogged: Boolean,
     onMove: (from: Int, to: Int) -> Unit,
@@ -1160,8 +1163,9 @@ private fun DriveSortDialog(
     onDismiss: () -> Unit
 ) {
     OverlayDialog(
-        show = true,
+        show = show,
         title = AppStrings.get(R.string.csb_drive_sort_title),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -1169,25 +1173,12 @@ private fun DriveSortDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // 整行可点：Switch 本身触摸区不大，整行点能少一脚踩空
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleHide(!hideUnlogged) }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = AppStrings.get(R.string.csb_drive_hide_unlogged), style = MiuixTheme.textStyles.body2)
-                    Text(
-                        text = AppStrings.get(R.string.csb_drive_hide_unlogged_desc),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Switch(checked = hideUnlogged, onCheckedChange = onToggleHide)
-            }
+            SwitchPreference(
+                title = AppStrings.get(R.string.csb_drive_hide_unlogged),
+                summary = AppStrings.get(R.string.csb_drive_hide_unlogged_desc),
+                checked = hideUnlogged,
+                onCheckedChange = onToggleHide,
+            )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1241,7 +1232,7 @@ private fun DriveSortDialog(
                         }
                         IconButton(onClick = { if (canUp) onMove(index, index - 1) }) {
                             Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.ExpandLess),
                                 contentDescription = AppStrings.get(R.string.csa_move_up, account.name),
                                 tint = if (canUp) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -1252,7 +1243,7 @@ private fun DriveSortDialog(
                         }
                         IconButton(onClick = { if (canDown) onMove(index, index + 1) }) {
                             Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.ExpandMore1),
                                 contentDescription = AppStrings.get(R.string.csa_move_down, account.name),
                                 tint = if (canDown) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions

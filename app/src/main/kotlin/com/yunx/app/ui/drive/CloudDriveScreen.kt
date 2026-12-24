@@ -25,6 +25,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,15 +39,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +57,8 @@ import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.data.network.model.ShareInfo
 import com.yunx.app.data.upload.UploadProgress
 import com.yunx.app.R
+import com.yunx.app.ui.components.OperationSheet
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.MultiSelectAction
 import com.yunx.app.ui.preview.CloudPreview
 import com.yunx.app.ui.resolve.DownloadLinkDialog
@@ -76,13 +73,23 @@ import com.yunx.app.ui.screens.ShareResultDialog
 import com.yunx.app.ui.screens.UploadProgressDialog
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.effectsDefault
+import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 文件操作抽屉的步骤 */
@@ -220,22 +227,22 @@ fun CloudDriveBrowser(
                     val multiSelectActions = listOf(
                         MultiSelectAction(
                             label = AppStrings.get(R.string.csa_download),
-                            icon = Icons.Outlined.Download,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             onClick = { requestDownload(selected) { actions.downloadSelected() } }
                         ),
                         MultiSelectAction(
                             label = AppStrings.get(R.string.csa_share),
-                            icon = Icons.Outlined.Share,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Share),
                             onClick = { step = DriveStep.SHARE }
                         ),
                         MultiSelectAction(
                             label = AppStrings.get(R.string.csa_move),
-                            icon = Icons.AutoMirrored.Outlined.DriveFileMove,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile),
                             onClick = { actions.openMoveRoot(); step = DriveStep.MOVE }
                         ),
                         MultiSelectAction(
                             label = AppStrings.get(R.string.csa_delete),
-                            icon = Icons.Outlined.Delete,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Delete),
                             onClick = { showDeleteConfirm = true }
                         )
                     )
@@ -277,86 +284,111 @@ fun CloudDriveBrowser(
         }
     }
 
-    val file = actionFile
-    if (file != null && step == DriveStep.MENU) {
-        OverlayBottomSheet(show = true, onDismissRequest = closeActions) {
-            Column(modifier = sheetColumnModifier()) {
-                DriveActionHeader(file = file, folderIcon = spec.folderIcon)
-                Spacer(modifier = Modifier.height(12.dp))
-                if (!file.isdir) {
+    val downloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
+    val previewIcon = rememberSymbolVector(MiuixIcons.Symbol.Show)
+    val shareIcon = rememberSymbolVector(MiuixIcons.Symbol.Share)
+    val moveIcon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile)
+    val editIcon = rememberSymbolVector(MiuixIcons.Symbol.Edit)
+    val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
+    val newFolderIcon = rememberSymbolVector(MiuixIcons.Symbol.AddFolder)
+    val uploadIcon = rememberSymbolVector(MiuixIcons.Symbol.UploadCloud)
+
+    // 保留最后一次打开的文件供抽屉退场帧渲染，防止关闭瞬间内容突然消失
+    var lastSheetFile by remember { mutableStateOf<ShareFile?>(null) }
+    if (actionFile != null) {
+        lastSheetFile = actionFile
+    }
+    val sheetFile = actionFile ?: lastSheetFile
+    val sheetStepActive = actionFile != null &&
+        (step == DriveStep.MENU || step == DriveStep.MOVE || step == DriveStep.SHARE)
+
+    // 统一文件操作抽屉（常驻 OperationSheet + miuix-glass 玻璃表面 + AnimatedContent 弹窗内步骤切换，符合 §3.13）
+    OperationSheet(
+        show = sheetStepActive && sheetFile != null,
+        busy = operating,
+        onDismiss = {
+            if (step == DriveStep.MENU) closeActions() else step = DriveStep.MENU
+        },
+    ) {
+        val file = sheetFile ?: return@OperationSheet
+        AnimatedContent(
+            targetState = if (step == DriveStep.MOVE || step == DriveStep.SHARE) step else DriveStep.MENU,
+            transitionSpec = { fadeIn(effectsDefault()) togetherWith fadeOut(effectsFast()) },
+            label = "cloudDriveActionStep"
+        ) { currentStep ->
+            when (currentStep) {
+                DriveStep.MENU -> Column(modifier = sheetColumnModifier()) {
+                    DriveActionHeader(file = file, folderIcon = spec.folderIcon)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    if (!file.isdir) {
+                        CloudActionItem(
+                            icon = downloadIcon,
+                            title = AppStrings.get(R.string.csa_download),
+                            desc = AppStrings.get(R.string.csa_action_download_desc),
+                            tint = MiuixTheme.colorScheme.primary,
+                            onClick = {
+                                val target = file
+                                hideSheet()
+                                requestDownload(listOf(target)) { actions.downloadFile() }
+                            }
+                        )
+                    } else {
+                        CloudActionItem(
+                            icon = downloadIcon,
+                            title = AppStrings.get(R.string.csa_download_folder),
+                            desc = AppStrings.get(R.string.csa_action_download_folder_desc),
+                            tint = MiuixTheme.colorScheme.primary,
+                            onClick = {
+                                val target = file
+                                hideSheet()
+                                requestDownload(listOf(target)) { actions.downloadFolder() }
+                            }
+                        )
+                    }
+                    val preview = onPreview
+                    if (!file.isdir && preview != null && CloudPreview.canPreview(file)) {
+                        CloudActionItem(
+                            icon = previewIcon,
+                            title = AppStrings.get(R.string.csa_online_preview),
+                            desc = AppStrings.get(R.string.csa_action_preview_desc),
+                            tint = MiuixTheme.colorScheme.primary,
+                            onClick = {
+                                hideSheet()
+                                preview()
+                            }
+                        )
+                    }
                     CloudActionItem(
-                        icon = Icons.Outlined.Download,
-                        title = AppStrings.get(R.string.csa_download),
-                        desc = AppStrings.get(R.string.csa_action_download_desc),
+                        icon = shareIcon,
+                        title = AppStrings.get(R.string.csa_share),
+                        desc = spec.shareDesc,
                         tint = MiuixTheme.colorScheme.primary,
-                        onClick = {
-                            val target = file
-                            hideSheet()
-                            requestDownload(listOf(target)) { actions.downloadFile() }
-                        }
+                        onClick = { step = DriveStep.SHARE }
                     )
-                } else {
                     CloudActionItem(
-                        icon = Icons.Outlined.Download,
-                        title = AppStrings.get(R.string.csa_download_folder),
-                        desc = AppStrings.get(R.string.csa_action_download_folder_desc),
+                        icon = moveIcon,
+                        title = AppStrings.get(R.string.csa_move_to),
+                        desc = AppStrings.get(R.string.csa_action_move_desc),
                         tint = MiuixTheme.colorScheme.primary,
-                        onClick = {
-                            val target = file
-                            hideSheet()
-                            requestDownload(listOf(target)) { actions.downloadFolder() }
-                        }
+                        onClick = { actions.openMoveRoot(); step = DriveStep.MOVE }
+                    )
+                    CloudActionItem(
+                        icon = editIcon,
+                        title = AppStrings.get(R.string.csa_rename),
+                        desc = AppStrings.get(R.string.csa_action_rename_desc),
+                        tint = MiuixTheme.colorScheme.primary,
+                        onClick = { step = DriveStep.RENAME }
+                    )
+                    CloudActionItem(
+                        icon = deleteIcon,
+                        title = AppStrings.get(R.string.csa_delete),
+                        desc = AppStrings.get(R.string.csa_delete_desc_recycle),
+                        tint = MiuixTheme.colorScheme.error,
+                        onClick = { step = DriveStep.DELETE }
                     )
                 }
-                // 在线预览：仅当调用方提供了回调且该文件类型可预览时才出现
-                // （hideSheet 只收起弹窗、不清 VM 的 actionFile，openPreview 正是读它）
-                val preview = onPreview
-                if (!file.isdir && preview != null && CloudPreview.canPreview(file)) {
-                    CloudActionItem(
-                        icon = Icons.Outlined.Visibility,
-                        title = AppStrings.get(R.string.csa_online_preview),
-                        desc = AppStrings.get(R.string.csa_action_preview_desc),
-                        tint = MiuixTheme.colorScheme.primary,
-                        onClick = {
-                            hideSheet()
-                            preview()
-                        }
-                    )
-                }
-                CloudActionItem(
-                    icon = Icons.Outlined.Share,
-                    title = AppStrings.get(R.string.csa_share),
-                    desc = spec.shareDesc,
-                    tint = MiuixTheme.colorScheme.primary,
-                    onClick = { step = DriveStep.SHARE }
-                )
-                CloudActionItem(
-                    icon = Icons.AutoMirrored.Outlined.DriveFileMove,
-                    title = AppStrings.get(R.string.csa_move_to),
-                    desc = AppStrings.get(R.string.csa_action_move_desc),
-                    tint = MiuixTheme.colorScheme.primary,
-                    onClick = { actions.openMoveRoot(); step = DriveStep.MOVE }
-                )
-                CloudActionItem(
-                    icon = Icons.Outlined.Edit,
-                    title = AppStrings.get(R.string.csa_rename),
-                    desc = AppStrings.get(R.string.csa_action_rename_desc),
-                    tint = MiuixTheme.colorScheme.primary,
-                    onClick = { step = DriveStep.RENAME }
-                )
-                CloudActionItem(
-                    icon = Icons.Outlined.Delete,
-                    title = AppStrings.get(R.string.csa_delete),
-                    desc = AppStrings.get(R.string.csa_delete_desc_recycle),
-                    tint = MiuixTheme.colorScheme.error,
-                    onClick = { step = DriveStep.DELETE }
-                )
-            }
-        }
-    } else if (file != null) {
-        when (step) {
-            DriveStep.MOVE -> OverlayBottomSheet(show = true, onDismissRequest = { step = DriveStep.MENU }) {
-                Column(modifier = sheetColumnModifier()) {
+
+                DriveStep.MOVE -> Column(modifier = sheetColumnModifier()) {
                     DriveDirPicker(
                         title = AppStrings.get(R.string.csa_move_to),
                         subtitle = if (multiSelectMode) AppStrings.get(R.string.csa_selected_count, selected.size) else file.fname,
@@ -376,10 +408,8 @@ fun CloudDriveBrowser(
                         contentLabel = "driveMoveState"
                     )
                 }
-            }
 
-            DriveStep.SHARE -> OverlayBottomSheet(show = true, onDismissRequest = { step = DriveStep.MENU }) {
-                ShareFormSheet(
+                DriveStep.SHARE -> ShareFormSheet(
                     subtitle = if (multiSelectMode) AppStrings.get(R.string.csa_selected_count, selected.size) else file.fname,
                     spec = spec,
                     onBack = { step = DriveStep.MENU },
@@ -392,32 +422,35 @@ fun CloudDriveBrowser(
                         step = DriveStep.MENU
                     }
                 )
+
+                else -> Unit
             }
-
-            DriveStep.RENAME -> CloudDriveRenameDialog(
-                show = true,
-                initialName = file.fname,
-                onConfirm = {
-                    actions.rename(it)
-                    closeActions()
-                },
-                onDismiss = { step = DriveStep.MENU }
-            )
-
-            DriveStep.DELETE -> CloudDriveDeleteDialog(
-                show = true,
-                onDismissRequest = { step = DriveStep.MENU },
-                title = AppStrings.get(R.string.csa_delete_file_title),
-                message = AppStrings.get(R.string.csa_delete_file_message, file.fname),
-                onConfirm = {
-                    actions.deleteFile()
-                    closeActions()
-                }
-            )
-
-            DriveStep.MENU -> Unit
         }
     }
+
+    val dialogFile = actionFile
+    if (dialogFile != null && step == DriveStep.RENAME) {
+        CloudDriveRenameDialog(
+            show = true,
+            initialName = dialogFile.fname,
+            onConfirm = {
+                actions.rename(it)
+                closeActions()
+            },
+            onDismiss = { step = DriveStep.MENU }
+        )
+    }
+
+    CloudDriveDeleteDialog(
+        show = dialogFile != null && step == DriveStep.DELETE,
+        onDismissRequest = { step = DriveStep.MENU },
+        title = AppStrings.get(R.string.csa_delete_file_title),
+        message = AppStrings.get(R.string.csa_delete_file_message, (dialogFile ?: sheetFile)?.fname.orEmpty()),
+        onConfirm = {
+            actions.deleteFile()
+            closeActions()
+        }
+    )
 
     // 批量删除二次确认（多选模式）
     CloudDriveDeleteDialog(
@@ -432,34 +465,35 @@ fun CloudDriveBrowser(
         ShareResultDialog(info = info, onDismiss = onDismissShareResult)
     }
 
-    // 「+」菜单：新建文件夹 / 上传文件（与文件操作抽屉同一套视觉，独立于 actionFile）
-    if (showAddSheet) {
-        OverlayBottomSheet(show = true, onDismissRequest = { showAddSheet = false }) {
-            Column(modifier = sheetColumnModifier()) {
-                if (onCreateFolder != null) {
-                    CloudActionItem(
-                        icon = Icons.Outlined.CreateNewFolder,
-                        title = AppStrings.get(R.string.csa_new_folder),
-                        desc = AppStrings.get(R.string.csa_new_folder_desc),
-                        tint = MiuixTheme.colorScheme.primary,
-                        onClick = {
-                            showAddSheet = false
-                            showCreateFolder = true
-                        }
-                    )
-                }
-                if (onUploadFiles != null) {
-                    CloudActionItem(
-                        icon = Icons.Outlined.Upload,
-                        title = AppStrings.get(R.string.csa_upload_file),
-                        desc = AppStrings.get(R.string.csa_upload_desc),
-                        tint = MiuixTheme.colorScheme.primary,
-                        onClick = {
-                            showAddSheet = false
-                            launchUploadPicker()
-                        }
-                    )
-                }
+    // 「+」菜单：常驻 OperationSheet（保留退场动画 + miuix-glass 玻璃表面）
+    OperationSheet(
+        show = showAddSheet,
+        onDismiss = { showAddSheet = false },
+    ) {
+        Column(modifier = sheetColumnModifier()) {
+            if (onCreateFolder != null) {
+                CloudActionItem(
+                    icon = newFolderIcon,
+                    title = AppStrings.get(R.string.csa_new_folder),
+                    desc = AppStrings.get(R.string.csa_new_folder_desc),
+                    tint = MiuixTheme.colorScheme.primary,
+                    onClick = {
+                        showAddSheet = false
+                        showCreateFolder = true
+                    }
+                )
+            }
+            if (onUploadFiles != null) {
+                CloudActionItem(
+                    icon = uploadIcon,
+                    title = AppStrings.get(R.string.csa_upload_file),
+                    desc = AppStrings.get(R.string.csa_upload_desc),
+                    tint = MiuixTheme.colorScheme.primary,
+                    onClick = {
+                        showAddSheet = false
+                        launchUploadPicker()
+                    }
+                )
             }
         }
     }
@@ -491,8 +525,9 @@ private fun DriveActionHeader(file: ShareFile, folderIcon: ImageVector) {
             color = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
+                val fileDownloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
                 Icon(
-                    imageVector = if (file.isdir) folderIcon else Icons.Outlined.Download,
+                    imageVector = if (file.isdir) folderIcon else fileDownloadIcon,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)

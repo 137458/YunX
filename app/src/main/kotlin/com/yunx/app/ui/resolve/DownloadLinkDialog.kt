@@ -34,9 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +46,8 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -56,6 +55,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -76,6 +79,7 @@ fun DownloadLinkDialog(
         show = true,
         onDismissRequest = onDismiss,
         title = link.filename,
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         modifier = modifier
     ) {
         Column(
@@ -126,7 +130,7 @@ fun DownloadLinkDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
                             contentDescription = AppStrings.get(R.string.sh_copy_download_link),
                             tint = MiuixTheme.colorScheme.primary
                         )
@@ -155,7 +159,7 @@ fun DownloadLinkDialog(
                     colors = ButtonDefaults.buttonColorsPrimary()
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Download,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MiuixTheme.colorScheme.onPrimary

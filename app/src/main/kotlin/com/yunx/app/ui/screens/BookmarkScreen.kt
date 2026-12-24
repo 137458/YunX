@@ -49,13 +49,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,9 +73,17 @@ import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.CouiSettingsChip
 import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Bookmark
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
@@ -140,9 +141,16 @@ fun BookmarkScreen(
 
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
+    var lastEditingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
+    if (editingBookmark != null) lastEditingBookmark = editingBookmark
+    var lastMenuBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
+    if (menuBookmark != null) lastMenuBookmark = menuBookmark
+    var lastPendingDelete by remember { mutableStateOf<BookmarkEntity?>(null) }
+    if (pendingDelete != null) lastPendingDelete = pendingDelete
 
     // 返回由 NavHost 处理（本页已是 destination），系统预测性返回动画得以保留
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -235,10 +243,10 @@ fun BookmarkScreen(
             onDismiss = { showAddDialog = false }
         )
 
-        // 修改分类弹窗（Miuix OverlayDialog）
-        editingBookmark?.let { bookmark ->
+        // 修改分类弹窗（常驻 Miuix OverlayDialog + miuix-glass 玻璃表面，保留退场动画）
+        lastEditingBookmark?.let { bookmark ->
             EditCategoryDialog(
-                show = true,
+                show = editingBookmark != null,
                 currentCategory = bookmark.category,
                 categories = categories,
                 onConfirm = { category ->
@@ -249,10 +257,10 @@ fun BookmarkScreen(
             )
         }
 
-        // 长按操作菜单（Miuix OverlayDialog）
-        menuBookmark?.let { bookmark ->
+        // 长按操作菜单（常驻 OperationSheet + miuix-glass 玻璃抽屉，保留退场动画）
+        lastMenuBookmark?.let { bookmark ->
             BookmarkMenuDialog(
-                show = true,
+                show = menuBookmark != null,
                 bookmark = bookmark,
                 onResolve = {
                     menuBookmark = null
@@ -268,7 +276,7 @@ fun BookmarkScreen(
                     editingBookmark = bookmark
                 },
                 onDelete = {
-                    // 先关菜单再弹确认框，避免两个 OverlayDialog 同时挂载
+                    // 先关菜单再弹确认框，避免两个浮层同时挂载
                     menuBookmark = null
                     pendingDelete = bookmark
                 },
@@ -276,10 +284,10 @@ fun BookmarkScreen(
             )
         }
 
-        // 删除确认：收藏删除不可逆，先二次确认再落库
-        pendingDelete?.let { target ->
+        // 删除确认：常驻 Miuix OverlayDialog + miuix-glass 玻璃表面
+        lastPendingDelete?.let { target ->
             DeleteBookmarkDialog(
-                show = true,
+                show = pendingDelete != null,
                 title = target.title.ifBlank { target.link },
                 onConfirm = {
                     viewModel.delete(target.id)
@@ -289,6 +297,7 @@ fun BookmarkScreen(
                 onDismiss = { pendingDelete = null }
             )
         }
+    }
     }
 }
 
@@ -427,7 +436,7 @@ private fun EmptyBookmark(
     onClearFilter: () -> Unit
 ) {
     EmptyState(
-        icon = Icons.Outlined.BookmarkBorder,
+        icon = rememberSymbolVector(MiuixIcons.Symbol.Bookmark),
         title = if (filtered) AppStrings.get(R.string.vm_bookmark_empty_filtered) else AppStrings.get(R.string.rs_no_bookmarks),
         hint = if (filtered) {
             AppStrings.get(R.string.vm_bookmark_empty_filtered_hint)
@@ -471,6 +480,7 @@ private fun AddBookmarkDialog(
     OverlayDialog(
         show = show,
         title = AppStrings.get(R.string.rs_add_bookmark),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -580,6 +590,7 @@ internal fun AddToBookmarkDialog(
     OverlayDialog(
         show = true,
         title = AppStrings.get(R.string.rs_add_to_bookmark),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -680,6 +691,7 @@ private fun EditCategoryDialog(
     OverlayDialog(
         show = show,
         title = AppStrings.get(R.string.rs_edit_category),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -740,7 +752,7 @@ private fun EditCategoryDialog(
     }
 }
 
-/** 长按操作菜单（Miuix OverlayDialog） */
+    /** 长按操作菜单（常驻 OperationSheet + miuix-glass 玻璃抽屉 + miuix-icons-symbol） */
 @Composable
 private fun BookmarkMenuDialog(
     show: Boolean,
@@ -751,47 +763,48 @@ private fun BookmarkMenuDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    OverlayDialog(
+    val linkIcon = rememberSymbolVector(MiuixIcons.Symbol.Link)
+    val copyIcon = rememberSymbolVector(MiuixIcons.Symbol.Copy)
+    val editIcon = rememberSymbolVector(MiuixIcons.Symbol.Edit)
+    val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
+    OperationSheet(
         show = show,
         title = bookmark.title.ifBlank { bookmark.link },
-        onDismissRequest = onDismiss
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 28.dp)
         ) {
-            TextButton(
-                text = AppStrings.get(R.string.em_what_parse),
+            CloudActionItem(
+                icon = linkIcon,
+                title = AppStrings.get(R.string.em_what_parse),
+                desc = bookmark.link,
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = onResolve,
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.rs_copy_link),
+            CloudActionItem(
+                icon = copyIcon,
+                title = AppStrings.get(R.string.rs_copy_link),
+                desc = bookmark.link,
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = onCopy,
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.rs_edit_category),
+            CloudActionItem(
+                icon = editIcon,
+                title = AppStrings.get(R.string.rs_edit_category),
+                desc = categoryLabel(bookmark.category),
+                tint = MiuixTheme.colorScheme.primary,
                 onClick = onEditCategory,
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_delete),
+            CloudActionItem(
+                icon = deleteIcon,
+                title = AppStrings.get(R.string.csa_delete),
+                desc = AppStrings.get(R.string.csa_delete_desc_recycle),
+                tint = MiuixTheme.colorScheme.error,
                 onClick = onDelete,
-                textStyle = MiuixTheme.textStyles.button.copy(color = MiuixTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onDismiss)
-            }
         }
     }
 }
@@ -807,6 +820,7 @@ private fun DeleteBookmarkDialog(
     OverlayDialog(
         show = show,
         title = AppStrings.get(R.string.vm_bookmark_delete_title),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(

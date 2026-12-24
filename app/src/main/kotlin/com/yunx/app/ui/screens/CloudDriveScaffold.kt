@@ -51,14 +51,10 @@ import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Upload
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -81,7 +77,10 @@ import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.ScrollToTopButton
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.drive.CloudStepHeader as CloudStepHeader
 import com.yunx.app.ui.drive.DrivePickerErrorPane as DrivePickerErrorPane
 import com.yunx.app.ui.items.MultiSelectAction
@@ -111,6 +110,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.window.WindowDialog
 // CloudStepHeader / DrivePickerErrorPane 已下沉为 ui/drive 通用件；
 // 此处别名引入，保持同包调用点（CloudDriveScreen.kt）不变
@@ -185,6 +185,8 @@ internal fun CloudDriveScaffold(
         scrollPositions[currentDirKey] = listState.firstVisibleItemIndex
     }
 
+    val listBackdrop = rememberBlurBackdrop()
+
     Box(modifier = modifier.fillMaxSize()) {
         PullToRefresh(
             pullToRefreshState = rememberPullToRefreshState(),
@@ -192,12 +194,15 @@ internal fun CloudDriveScaffold(
             onRefresh = onRefresh,
             contentPadding = scaffoldPadding,
             topAppBarScrollBehavior = scrollBehavior,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .blurBackdropSource(listBackdrop)
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .scrollEndHaptic(),
                 contentPadding = PaddingValues(
                     start = 16.dp + scaffoldPadding.calculateStartPadding(layoutDirection),
                     top = 16.dp + scaffoldPadding.calculateTopPadding(),
@@ -372,6 +377,7 @@ internal fun CloudDriveScaffold(
 
         ScrollToTopButton(
             listState = listState,
+            backdrop = listBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
@@ -388,41 +394,42 @@ internal fun CloudDriveScaffold(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = scaffoldPadding.calculateBottomPadding())
         ) {
-            MultiSelectBar(actions = multiSelectActions, busy = multiSelectBusy)
+            MultiSelectBar(actions = multiSelectActions, busy = multiSelectBusy, backdrop = listBackdrop)
         }
 
-        // 「+」菜单：新建文件夹 / 上传文件（底部抽屉，与文件操作抽屉同一套视觉）
-        if (showAddMenu) {
-            OverlayBottomSheet(show = true, onDismissRequest = { showAddMenu = false }) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 32.dp)
-                ) {
-                    if (onCreateFolder != null) {
-                        CloudActionItem(
-                            icon = Icons.Outlined.CreateNewFolder,
-                            title = AppStrings.get(R.string.csa_new_folder),
-                            desc = AppStrings.get(R.string.csa_new_folder_desc),
-                            tint = MiuixTheme.colorScheme.primary,
-                            onClick = {
-                                showAddMenu = false
-                                showCreateFolder = true
-                            }
-                        )
-                    }
-                    if (onUploadFile != null) {
-                        CloudActionItem(
-                            icon = Icons.Outlined.Upload,
-                            title = AppStrings.get(R.string.csa_upload_file),
-                            desc = AppStrings.get(R.string.csa_upload_desc),
-                            tint = MiuixTheme.colorScheme.primary,
-                            onClick = {
-                                showAddMenu = false
-                                onUploadFile()
-                            }
-                        )
-                    }
+        // 「+」菜单：常驻 OperationSheet（保留退场动画 + miuix-glass 玻璃抽屉材质）
+        OperationSheet(
+            show = showAddMenu,
+            onDismiss = { showAddMenu = false },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 32.dp)
+            ) {
+                if (onCreateFolder != null) {
+                    CloudActionItem(
+                        icon = rememberSymbolVector(MiuixIcons.Symbol.AddFolder),
+                        title = AppStrings.get(R.string.csa_new_folder),
+                        desc = AppStrings.get(R.string.csa_new_folder_desc),
+                        tint = MiuixTheme.colorScheme.primary,
+                        onClick = {
+                            showAddMenu = false
+                            showCreateFolder = true
+                        }
+                    )
+                }
+                if (onUploadFile != null) {
+                    CloudActionItem(
+                        icon = rememberSymbolVector(MiuixIcons.Symbol.UploadCloud),
+                        title = AppStrings.get(R.string.csa_upload_file),
+                        desc = AppStrings.get(R.string.csa_upload_desc),
+                        tint = MiuixTheme.colorScheme.primary,
+                        onClick = {
+                            showAddMenu = false
+                            onUploadFile()
+                        }
+                    )
                 }
             }
         }
@@ -530,7 +537,6 @@ fun CloudDriveDeleteDialog(
     message: String,
     onConfirm: () -> Unit
 ) {
-    if (!show) return
     WindowDialog(
         show = show,
         onDismissRequest = onDismissRequest,

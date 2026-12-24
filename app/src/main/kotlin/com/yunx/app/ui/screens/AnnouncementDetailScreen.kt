@@ -25,6 +25,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,15 +43,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -63,13 +62,18 @@ import com.yunx.app.data.announcement.formatLocalDateTime
 import com.yunx.app.data.announcement.parseIsoMillis
 import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
+import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.compactMarkdownTypography
 import com.yunx.app.ui.components.GitHubMarkdownImageTransformer
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -79,10 +83,12 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 公告详情页（共享元素的**目标**侧：从列表里被点的那一行"长"成整页，key 见 [announcementSharedKey]）。
@@ -115,44 +121,63 @@ fun AnnouncementDetailPage(
     modifier: Modifier = Modifier
 ) {
 
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.vm_announcement_detail_title),
-                color = MiuixTheme.colorScheme.surface,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
-                    }
-                },
-                actions = {
-                    // 只有真的拿到内容才给刷新：加载中/失败态下重试按钮已经在页面中间了
-                    if (state is AnnouncementViewModel.DetailUiState.Loaded) {
-                        IconButton(onClick = onRefresh) {
-                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_announcement_refresh))
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            ) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.vm_announcement_detail_title),
+                    scrollBehavior = scrollBehavior,
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                        }
+                    },
+                    actions = {
+                        // 只有真的拿到内容才给刷新：加载中/失败态下重试按钮已经在页面中间了
+                        if (state is AnnouncementViewModel.DetailUiState.Loaded) {
+                            IconButton(onClick = onRefresh) {
+                                Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_announcement_refresh))
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
         ) {
             when (state) {
                 is AnnouncementViewModel.DetailUiState.Loaded -> AnnouncementDetailContent(
                     item = state.item,
                     sharedScope = sharedScope,
                     openImageIndex = openImageIndex,
-                    onImageClick = onImageClick
+                    onImageClick = onImageClick,
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        top = innerPadding.calculateTopPadding() + 16.dp,
+                        end = 16.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                    ),
+                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 )
                 is AnnouncementViewModel.DetailUiState.Failed -> AnnouncementDetailError(
                     message = state.message,
                     onRetry = onRetry,
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(innerPadding)
                 )
                 // Idle / Loading：都按加载中处理（宿主一进来就发起请求，Idle 只是一瞬间）
                 else -> YunXLoading(modifier = Modifier.align(Alignment.Center))
@@ -168,6 +193,7 @@ private fun AnnouncementDetailContent(
     sharedScope: SharedTransitionScope,
     openImageIndex: Int,
     onImageClick: (Int) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     modifier: Modifier = Modifier
 ) {
     // 正文排版与 README 预览共用同一份紧凑字号（见 ui/components/MarkdownTypography.kt）
@@ -186,8 +212,10 @@ private fun AnnouncementDetailContent(
 
     LazyColumn(
         state = detailListState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp)
+        modifier = modifier
+            .fillMaxSize()
+            .scrollEndHaptic(),
+        contentPadding = contentPadding
     ) {
         item(key = "header") {
             Column {
@@ -242,7 +270,7 @@ private fun AnnouncementDetailContent(
                             if (item.viewCount > 0) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
-                                    imageVector = Icons.Outlined.Visibility,
+                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Show),
                                     contentDescription = null,
                                     modifier = Modifier.size(12.dp),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -504,7 +532,7 @@ private fun AnnouncementDetailError(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
+            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
             contentDescription = null,
             modifier = Modifier.size(40.dp),
             tint = MiuixTheme.colorScheme.onSurfaceSecondary

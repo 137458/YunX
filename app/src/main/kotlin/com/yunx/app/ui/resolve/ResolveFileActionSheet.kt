@@ -34,11 +34,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.SaveAlt
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +49,7 @@ import com.yunx.app.R
 import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.rememberOperationSheetState
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.SquircleShape
@@ -64,6 +60,11 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 解析页文件操作弹窗内的步骤：主菜单 / 转存目录选择 */
@@ -146,7 +147,7 @@ internal fun ResolveFileActionSheet(
                     // 操作项：文件夹是「下载文件夹」，文件是「下载」（取链 → 下载链接弹窗 → 开始下载）
                     if (file.isdir) {
                         ActionItem(
-                            icon = Icons.Outlined.Download,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             title = AppStrings.get(R.string.csa_download_folder),
                             desc = AppStrings.get(R.string.csa_action_download_folder_desc),
                             tint = MiuixTheme.colorScheme.primary,
@@ -154,7 +155,7 @@ internal fun ResolveFileActionSheet(
                         )
                     } else {
                         ActionItem(
-                            icon = Icons.Outlined.Download,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             title = AppStrings.get(R.string.csa_download),
                             desc = AppStrings.get(R.string.sh_download_desc),
                             tint = MiuixTheme.colorScheme.primary,
@@ -165,7 +166,7 @@ internal fun ResolveFileActionSheet(
                     // 在线预览：仅文件、且调用方判定为可预览类型时显示（放在「下载」之后、「转存」之前）
                     if (!file.isdir && onPreview != null) {
                         ActionItem(
-                            icon = Icons.Outlined.Visibility,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Show),
                             title = AppStrings.get(R.string.csa_online_preview),
                             desc = AppStrings.get(R.string.csa_action_preview_desc),
                             tint = MiuixTheme.colorScheme.primary,
@@ -175,7 +176,7 @@ internal fun ResolveFileActionSheet(
 
                     if (canSave) {
                         ActionItem(
-                            icon = Icons.Outlined.SaveAlt,
+                            icon = rememberSymbolVector(MiuixIcons.Symbol.Save),
                             title = AppStrings.get(R.string.rs_transfer),
                             desc = if (file.isdir) AppStrings.get(R.string.sh_save_folder_desc) else AppStrings.get(R.string.sh_save_file_desc),
                             tint = MiuixTheme.colorScheme.primary,
@@ -244,7 +245,9 @@ internal fun FileSheetHeader(file: ShareFile) {
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (file.isdir) Icons.Outlined.Folder else Icons.Outlined.Download,
+                    imageVector = rememberSymbolVector(
+                        if (file.isdir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Download
+                    ),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onPrimaryContainer
                 )

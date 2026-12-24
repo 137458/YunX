@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.VideoAccountEntity
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.R
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
@@ -59,6 +59,9 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -89,6 +92,7 @@ internal fun VideoAccountSheet(
 
     OverlayBottomSheet(
         show = true,
+        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -156,7 +160,7 @@ internal fun VideoAccountSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Add,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Add),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)

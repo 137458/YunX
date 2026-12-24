@@ -49,24 +49,18 @@ import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AddBookmark
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.PageUp
+import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.SaveAlt
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Visibility
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +92,8 @@ import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.ScrollToTopButton
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.items.MultiSelectAction
 import com.yunx.app.ui.items.MultiSelectBar
 import com.yunx.app.ui.preview.PreviewKind
@@ -128,6 +124,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import top.yukonga.miuix.kmp.basic.BreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -142,6 +140,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 /** 百度非会员限速阈值：>300MB 提示 */
@@ -222,11 +221,15 @@ fun ShareDetailScreen(
     }
     // 多选模式：底部批量操作栏 + 处理中弹窗
     val scaffoldPadding = LocalScaffoldPadding.current
+    val listBackdrop = rememberBlurBackdrop()
+
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .blurBackdropSource(listBackdrop)
+                .scrollEndHaptic()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -287,7 +290,7 @@ fun ShareDetailScreen(
                             }
                             IconButton(onClick = { showAddBookmark = true }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.BookmarkAdd,
+                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.AddBookmark),
                                     contentDescription = AppStrings.get(R.string.rs_add_to_bookmark),
                                     tint = MiuixTheme.colorScheme.primary
                                 )
@@ -431,6 +434,7 @@ fun ShareDetailScreen(
         // 返回顶部按钮（上滑离开顶部后显示；多选模式下上移避开底部批量栏）
         ScrollToTopButton(
             listState = listState,
+            backdrop = listBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(
@@ -443,11 +447,12 @@ fun ShareDetailScreen(
         if (viewModel.multiSelectMode) {
             MultiSelectBar(
                 busy = viewModel.isSaving || viewModel.batchProgress != null,
+                backdrop = listBackdrop,
                 actions = buildList {
                     // 转存仅夸克分享支持
                     if (viewModel.canSave) {
                         add(
-                            MultiSelectAction(AppStrings.get(R.string.rs_transfer), Icons.Outlined.SaveAlt, MiuixTheme.colorScheme.primary) {
+                            MultiSelectAction(AppStrings.get(R.string.rs_transfer), rememberSymbolVector(MiuixIcons.Symbol.Save), MiuixTheme.colorScheme.primary) {
                                 viewModel.batchSaveToCloud()
                             }
                         )
@@ -640,7 +645,7 @@ private fun GuestBrowseNotice(platform: SharePlatform) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Outlined.Info,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp)
@@ -675,7 +680,7 @@ internal fun BackToParentItem(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Outlined.ArrowUpward,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.PageUp),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MiuixTheme.colorScheme.primary
@@ -692,9 +697,8 @@ internal fun BackToParentItem(onClick: () -> Unit) {
 }
 
 /**
- * 可点击面包屑：根标题 > 目录1 > 目录2。
- * 非当前层可点击回退到对应目录；当前层高亮（文件夹图标 + 主题色）。
- * 横向滚动并自动定位到当前层。
+ * 可点击面包屑：使用 Miuix 原生 `BreadcrumbBar`（与网盘页 / 目录选择器统一），
+ * 胶囊分段、箭头分隔、水平滚动与高亮自动滚动全由组件原生托管。
  */
 @Composable
 internal fun CrumbBar(
@@ -703,60 +707,22 @@ internal fun CrumbBar(
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val crumbs = buildList {
-        add(rootTitle.ifBlank { AppStrings.get(R.string.csa_root_dir) })
-        pathNames.forEach { add(it) }
-    }
-    val scroll = rememberScrollState()
-    LaunchedEffect(crumbs.size, crumbs.lastOrNull()) {
-        scroll.scrollTo(scroll.maxValue)
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(scroll)
-            .padding(start = 8.dp, top = 4.dp)
-    ) {
-        crumbs.forEachIndexed { i, name ->
-            val isLast = i == crumbs.size - 1
-            if (!isLast) {
-                // 可点击层级：点击回退到该目录
-                Text(
-                    text = name,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clickable { onNavigate(i) }
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MiuixTheme.colorScheme.outline
-                )
-            } else {
-                // 当前层：高亮 + 文件夹图标（不可点）
-                Icon(
-                    imageVector = Icons.Outlined.FolderOpen,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MiuixTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = name,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier.padding(end = 4.dp)
-                )
+    val root = rootTitle.ifBlank { AppStrings.get(R.string.csa_root_dir) }
+    val items = remember(root, pathNames) {
+        buildList {
+            add(BreadcrumbItem(path = "root", text = root))
+            pathNames.forEachIndexed { index, name ->
+                add(BreadcrumbItem(path = (index + 1).toString(), text = name))
             }
         }
     }
+    BreadcrumbBar(
+        items = items,
+        onItemClick = { index ->
+            if (index < items.lastIndex) onNavigate(index)
+        },
+        modifier = modifier.fillMaxWidth()
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -838,7 +804,7 @@ internal fun ShareFileRow(
             if (onPreview != null) {
                 IconButton(onClick = onPreview, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        imageVector = Icons.Outlined.Visibility,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Show),
                         contentDescription = AppStrings.get(R.string.rs_preview),
                         modifier = Modifier.size(18.dp),
                         tint = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -850,7 +816,7 @@ internal fun ShareFileRow(
                 // 36dp 会低于 48dp 无障碍下限，这里显式给足
                 IconButton(onClick = onSave, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        imageVector = Icons.Outlined.SaveAlt,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Save),
                         contentDescription = AppStrings.get(R.string.rs_transfer),
                         modifier = Modifier.size(18.dp),
                         tint = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary
@@ -868,7 +834,7 @@ internal fun ShareFileRow(
                 }
             }
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.ChevronForward),
                 contentDescription = null,
                 tint = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.outline
             )
@@ -912,7 +878,7 @@ private fun FileLeadingIcon(file: ShareFile) {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f)
@@ -940,7 +906,9 @@ private fun FileIconBadge(file: ShareFile) {
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (file.isdir) Icons.Outlined.Folder else Icons.AutoMirrored.Outlined.InsertDriveFile,
+                imageVector = rememberSymbolVector(
+                    if (file.isdir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Document
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = if (file.isdir) {

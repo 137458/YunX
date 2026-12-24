@@ -39,11 +39,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Refresh
+import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +85,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -303,7 +306,7 @@ fun VideoLoginScreen(
                             !(rendererGone && !restartBudget.canRetry)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Refresh,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
                             contentDescription = AppStrings.get(R.string.lg_refresh_page),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                         )
@@ -314,7 +317,7 @@ fun VideoLoginScreen(
                         enabled = !isSaving && !isSavingManual
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentPaste,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
                             contentDescription = AppStrings.get(R.string.lg_manual_cookie),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                         )
@@ -426,6 +429,7 @@ fun VideoLoginScreen(
         OverlayDialog(
             show = showTutorial,
             title = AppStrings.get(R.string.lg_login_tutorial),
+            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { showTutorial = false }
         ) {
             Column(
@@ -466,6 +470,7 @@ fun VideoLoginScreen(
         OverlayDialog(
             show = showCookieDialog,
             title = AppStrings.get(R.string.lg_manual_cookie),
+            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { if (!isSavingManual) showCookieDialog = false }
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -599,7 +604,7 @@ private fun ManualCookieLoginScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)

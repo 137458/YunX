@@ -54,10 +54,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.VolunteerActivism
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Gift
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -114,6 +115,7 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 支持开发页：展示赞助码（作者 / 协作者各一张，堆叠卡片左右滑动切换，可保存到相册）。
@@ -168,6 +170,7 @@ fun SupportScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .scrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .verticalScroll(rememberScrollState())
                     .padding(
@@ -202,7 +205,7 @@ fun SupportScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Outlined.VolunteerActivism,
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Gift),
                                 contentDescription = null,
                                 tint = MiuixTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(26.dp)
@@ -248,7 +251,7 @@ fun SupportScreen(
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.VolunteerActivism,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Gift),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -306,7 +309,7 @@ fun SupportScreen(
                     .height(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Download,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -695,7 +698,7 @@ private fun SponsorCodeCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Outlined.Favorite,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Favorites),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)

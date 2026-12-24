@@ -45,15 +45,16 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Storage
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AllSdCardData
+import top.yukonga.miuix.kmp.icon.symbol.ConnectionSpeed
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.HtmlViewer
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.OpenWithOtherApp
+import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -138,13 +139,16 @@ fun OnboardingScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
-            // 边到边：顶部状态栏高度由系统 inset 提供，不再用固定 56dp 硬撑
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MiuixTheme.colorScheme.background,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // 边到边：顶部状态栏高度由系统 inset 提供，不再用固定 56dp 硬撑
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -195,27 +199,27 @@ fun OnboardingScreen(
 
             // ---------- 功能特性 ----------
             OnboardingFeature(
-                icon = Icons.Outlined.Link,
+                icon = rememberSymbolVector(MiuixIcons.Symbol.Link),
                 title = AppStrings.get(R.string.rs_onboarding_feature_link_title),
                 description = AppStrings.get(R.string.rs_onboarding_feature_link_desc)
             )
             OnboardingFeature(
-                icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                icon = rememberSymbolVector(MiuixIcons.Symbol.OpenWithOtherApp),
                 title = AppStrings.get(R.string.vm_about_feature_video_title),
                 description = AppStrings.get(R.string.rs_onboarding_feature_video_desc)
             )
             OnboardingFeature(
-                icon = Icons.Outlined.Speed,
+                icon = rememberSymbolVector(MiuixIcons.Symbol.ConnectionSpeed),
                 title = AppStrings.get(R.string.vm_about_feature_download_title),
                 description = AppStrings.get(R.string.vm_about_feature_download_desc)
             )
             OnboardingFeature(
-                icon = Icons.Outlined.Storage,
+                icon = rememberSymbolVector(MiuixIcons.Symbol.AllSdCardData),
                 title = AppStrings.get(R.string.rs_onboarding_feature_multi_title),
                 description = AppStrings.get(R.string.rs_onboarding_feature_multi_desc)
             )
             OnboardingFeature(
-                icon = Icons.Outlined.Lock,
+                icon = rememberSymbolVector(MiuixIcons.Symbol.Lock),
                 title = AppStrings.get(R.string.rs_onboarding_feature_privacy_title),
                 description = AppStrings.get(R.string.rs_onboarding_feature_privacy_desc)
             )
@@ -240,7 +244,7 @@ fun OnboardingScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Outlined.Favorite,
+                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Favorites),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = MiuixTheme.colorScheme.onTertiaryContainer
@@ -277,7 +281,7 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.Top
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Shield,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.PrivacySecurity),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceSecondary
@@ -332,6 +336,7 @@ fun OnboardingScreen(
                     style = MiuixTheme.textStyles.title3
                 )
             }
+        }
         }
     }
 }
@@ -406,7 +411,7 @@ private fun GitHubCard(context: android.content.Context) {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.Code,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.HtmlViewer),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MiuixTheme.colorScheme.onPrimaryContainer
@@ -428,7 +433,7 @@ private fun GitHubCard(context: android.content.Context) {
                 )
             }
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.OpenWithOtherApp),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = MiuixTheme.colorScheme.outline

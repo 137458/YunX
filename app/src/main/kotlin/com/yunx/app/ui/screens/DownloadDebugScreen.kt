@@ -39,11 +39,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Document
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -292,7 +293,7 @@ private fun DebugTaskCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceSecondary
@@ -316,13 +317,13 @@ private fun DebugTaskCard(
                 when (task.status) {
                     DownloadTaskEntity.STATUS_DOWNLOADING,
                     DownloadTaskEntity.STATUS_PENDING -> IconButton(onClick = onPause) {
-                        Icon(Icons.Outlined.Pause, contentDescription = AppStrings.get(R.string.dl_pause), tint = MiuixTheme.colorScheme.primary)
+                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Pause), contentDescription = AppStrings.get(R.string.dl_pause), tint = MiuixTheme.colorScheme.primary)
                     }
                     DownloadTaskEntity.STATUS_PAUSED -> IconButton(onClick = onResume) {
-                        Icon(Icons.Outlined.PlayArrow, contentDescription = AppStrings.get(R.string.dl_resume), tint = MiuixTheme.colorScheme.primary)
+                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Play), contentDescription = AppStrings.get(R.string.dl_resume), tint = MiuixTheme.colorScheme.primary)
                     }
                     DownloadTaskEntity.STATUS_FAILED -> IconButton(onClick = onResume) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = AppStrings.get(R.string.dl_retry), tint = MiuixTheme.colorScheme.error)
+                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.dl_retry), tint = MiuixTheme.colorScheme.error)
                     }
                     else -> Unit // 已完成：调试页不提供「打开/删除」，回下载页操作
                 }

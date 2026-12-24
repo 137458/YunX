@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +43,7 @@ import com.yunx.app.ui.drive.CloudDriveBrowser
 import com.yunx.app.ui.drive.CloudDriveUiState
 import com.yunx.app.ui.drive.DriveActions
 import com.yunx.app.ui.drive.DriveExpiryOption
+import com.yunx.app.ui.drive.DriveIcons
 import com.yunx.app.ui.drive.DriveSpec
 import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
@@ -75,7 +74,7 @@ private fun baiduDriveSpec() = DriveSpec(
         DriveExpiryOption(AppStrings.get(R.string.csa_expire_30days), 30)
     ),
     passcode = PasscodePolicy.Fixed(label = AppStrings.get(R.string.csa_passcode_label_required)),
-    folderIcon = Icons.AutoMirrored.Outlined.DriveFileMove
+    folderIcon = DriveIcons.move
 )
 
 /**

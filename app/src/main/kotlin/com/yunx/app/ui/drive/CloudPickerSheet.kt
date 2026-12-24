@@ -36,9 +36,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.R
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.CrumbBar
 import com.yunx.app.ui.resolve.ShareFileRow
@@ -59,6 +58,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -88,6 +91,7 @@ fun CloudPickerSheet(
 
     OverlayBottomSheet(
         show = true,
+        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -103,7 +107,7 @@ fun CloudPickerSheet(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Outlined.SaveAlt,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Save),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onPrimaryVariant,
                             modifier = Modifier.size(22.dp)
@@ -193,7 +197,7 @@ fun CloudPickerSheet(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Outlined.Folder,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Folder),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = MiuixTheme.colorScheme.onPrimary

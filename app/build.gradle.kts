@@ -44,14 +44,14 @@ val releaseSigningReady: Boolean = releaseKeystorePath != null &&
 
 android {
     namespace = "com.yunx.app"
-    // COUI-Kit 17.0.2 的 AAR metadata 要求 compileSdk 37.1（AGP 9.1 支持 minor API level）。
+    // COUI-Kit 17.0.3-alpha2 的 AAR metadata 要求 compileSdk 37.1（AGP 9.1 支持 minor API level）。
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
         applicationId = "com.yunx.app.preview"
-        // COUI-Kit 17.0.2 官方硬要求 API 31，不能用 overrideLibrary 绕过；因此本版本正式提升最低系统版本。
+        // COUI-Kit 17.0.x 官方硬要求 API 31，不能用 overrideLibrary 绕过；因此本版本正式提升最低系统版本。
         minSdk = 31
         targetSdk = 34
         versionCode = 15
@@ -128,7 +128,6 @@ android {
 }
 
 dependencies {
-    implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.okhttp)

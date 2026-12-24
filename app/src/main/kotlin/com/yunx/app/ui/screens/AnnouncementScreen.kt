@@ -40,8 +40,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -379,7 +380,7 @@ private fun AnnouncementImageViewerPage(
                 .padding(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Close,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                 contentDescription = AppStrings.get(R.string.em_log_disabled),
                 tint = Color.White
             )

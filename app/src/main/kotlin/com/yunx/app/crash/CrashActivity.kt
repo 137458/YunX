@@ -43,11 +43,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ExitToApp
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +58,7 @@ import com.yunx.app.MainActivity
 import com.yunx.app.R
 import com.yunx.app.ui.GlobalSnackbarHost
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.CustomFabMenu
 import com.yunx.app.ui.items.FabMenuItem
 import com.yunx.app.ui.theme.ComposeEmptyActivityTheme
@@ -72,6 +68,11 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -105,11 +106,15 @@ private fun CrashScreen(crashLog: String) {
     val context = LocalContext.current
     var fabExpanded by remember { mutableStateOf(false) }
 
-    val menuItems = remember(crashLog) {
+    val copyIcon = rememberSymbolVector(MiuixIcons.Symbol.Copy)
+    val refreshIcon = rememberSymbolVector(MiuixIcons.Symbol.Refresh)
+    val exitIcon = rememberSymbolVector(MiuixIcons.Symbol.Close1)
+
+    val menuItems = remember(crashLog, copyIcon, refreshIcon, exitIcon) {
         listOf(
             FabMenuItem(
                 label = AppStrings.get(R.string.vm_crash_copy_info),
-                icon = Icons.Outlined.ContentCopy,
+                icon = copyIcon,
                 onClick = {
                     copyToClipboard(context, crashLog)
                     SnackbarController.show(AppStrings.get(R.string.vm_crash_info_copied))
@@ -117,12 +122,12 @@ private fun CrashScreen(crashLog: String) {
             ),
             FabMenuItem(
                 label = AppStrings.get(R.string.vm_crash_restart_app),
-                icon = Icons.Outlined.Refresh,
+                icon = refreshIcon,
                 onClick = { restartApp(context) }
             ),
             FabMenuItem(
                 label = AppStrings.get(R.string.vm_crash_exit_app),
-                icon = Icons.AutoMirrored.Outlined.ExitToApp,
+                icon = exitIcon,
                 onClick = { exitApp(context) }
             )
         )
@@ -148,7 +153,7 @@ private fun CrashScreen(crashLog: String) {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.BugReport,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MiuixTheme.colorScheme.onErrorContainer

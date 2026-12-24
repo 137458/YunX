@@ -18,8 +18,6 @@
 
 package com.yunx.app.ui.screens
 
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import com.yunx.app.R
 import com.yunx.app.ui.drive.CloudDriveBrowser
 import com.yunx.app.ui.drive.CloudDriveUiState
 import com.yunx.app.ui.drive.DriveActions
+import com.yunx.app.ui.drive.DriveIcons
 import com.yunx.app.ui.drive.DriveSpec
 import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.LanzouCloudUiState
@@ -42,7 +41,7 @@ private fun lanzouDriveSpec() = DriveSpec(
     shareHint = null,
     expiryOptions = emptyList(),
     passcode = PasscodePolicy.Auto,
-    folderIcon = Icons.AutoMirrored.Outlined.DriveFileMove
+    folderIcon = DriveIcons.move
 )
 
 @Composable

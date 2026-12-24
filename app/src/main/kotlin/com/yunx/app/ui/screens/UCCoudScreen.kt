@@ -18,8 +18,6 @@
 
 package com.yunx.app.ui.screens
 
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +28,7 @@ import com.yunx.app.ui.drive.CloudDriveBrowser
 import com.yunx.app.ui.drive.CloudDriveUiState
 import com.yunx.app.ui.drive.DriveActions
 import com.yunx.app.ui.drive.DriveExpiryOption
+import com.yunx.app.ui.drive.DriveIcons
 import com.yunx.app.ui.drive.DriveSpec
 import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.UCCloudUiState
@@ -49,7 +48,7 @@ private fun ucDriveSpec() = DriveSpec(
         DriveExpiryOption(AppStrings.get(R.string.csa_expire_30days), 4)
     ),
     passcode = PasscodePolicy.Optional(label = AppStrings.get(R.string.csa_passcode_4digit)),
-    folderIcon = Icons.AutoMirrored.Outlined.DriveFileMove
+    folderIcon = DriveIcons.move
 )
 
 @Composable

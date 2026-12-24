@@ -39,18 +39,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,12 +54,19 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.announcement.AnnouncementApi
 import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
+import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.MarkAllAsRead
+import top.yukonga.miuix.kmp.icon.symbol.NotificationReminders
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.ListGroupGap
 import com.yunx.app.ui.theme.listGroupShape
 import com.yunx.app.ui.theme.SquircleShape
@@ -77,6 +79,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -85,6 +88,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 公告列表页（全屏叠加页，从顶栏公告图标做容器变换进来）。
@@ -112,34 +116,44 @@ fun AnnouncementListPage(
     modifier: Modifier = Modifier
 ) {
 
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = AppStrings.get(R.string.vm_announcements_title),
-                color = MiuixTheme.colorScheme.surface,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
-                    }
-                },
-                actions = {
-                    if (state.items.isNotEmpty()) {
-                        IconButton(onClick = onMarkAllRead) {
-                            Icon(Icons.Outlined.DoneAll, contentDescription = AppStrings.get(R.string.vm_announcement_mark_all_read))
+            BlurredBar(
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            ) {
+                TopAppBar(
+                    title = AppStrings.get(R.string.vm_announcements_title),
+                    scrollBehavior = scrollBehavior,
+                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
+                        }
+                    },
+                    actions = {
+                        if (state.items.isNotEmpty()) {
+                            IconButton(onClick = onMarkAllRead) {
+                                Icon(rememberSymbolVector(MiuixIcons.Symbol.MarkAllAsRead), contentDescription = AppStrings.get(R.string.vm_announcement_mark_all_read))
+                            }
+                        }
+                        IconButton(onClick = onRefresh) {
+                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_refresh))
                         }
                     }
-                    IconButton(onClick = onRefresh) {
-                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_refresh))
-                    }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .background(MiuixTheme.colorScheme.surface)
+                .blurBackdropSource(backdrop)
         ) {
             when {
                 // 有数据：正常列表（刷新 / 翻页失败只用 Snackbar 提示，不把已有内容换成错误页）
@@ -147,11 +161,20 @@ fun AnnouncementListPage(
                     pullToRefreshState = rememberPullToRefreshState(),
                     isRefreshing = state.refreshing,
                     onRefresh = onRefresh,
+                    contentPadding = innerPadding,
                     modifier = Modifier.fillMaxSize()
                 ) {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .scrollEndHaptic()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            top = innerPadding.calculateTopPadding() + 12.dp,
+                            end = 16.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 12.dp
+                        ),
                         // 列表组：各项首尾相接（只留发丝缝），行圆角按首/中/末分段给
                         verticalArrangement = Arrangement.spacedBy(ListGroupGap)
                     ) {
@@ -287,7 +310,7 @@ private fun AnnouncementRow(
                     if (item.viewCount > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
-                            imageVector = Icons.Outlined.Visibility,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Show),
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -397,7 +420,7 @@ private fun LoadMoreFooter(loading: Boolean, onClick: () -> Unit) {
 @Composable
 private fun AnnouncementEmptyState(modifier: Modifier = Modifier) {
     EmptyState(
-        icon = Icons.Outlined.Campaign,
+        icon = rememberSymbolVector(MiuixIcons.Symbol.NotificationReminders),
         title = AppStrings.get(R.string.vm_announcement_empty_title),
         hint = AppStrings.get(R.string.vm_announcement_empty_desc),
         modifier = modifier
@@ -415,7 +438,7 @@ private fun AnnouncementErrorState(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
+            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
             contentDescription = null,
             modifier = Modifier.size(40.dp),
             tint = MiuixTheme.colorScheme.onSurfaceSecondary

@@ -40,9 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.VisibilityOff
+import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -99,6 +97,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -147,7 +148,7 @@ fun MediaPreviewScreen(
                     actions = {
                         if (downloadCurrent != null) {
                             IconButton(onClick = { downloadCurrent(currentPage) }) {
-                                Icon(Icons.Outlined.Download, contentDescription = AppStrings.get(R.string.csa_download))
+                                Icon(rememberSymbolVector(MiuixIcons.Symbol.Download), contentDescription = AppStrings.get(R.string.csa_download))
                             }
                         }
                     }
@@ -682,7 +683,7 @@ private fun EmptyPreview(
     message: String = AppStrings.get(R.string.rs_no_preview_content)
 ) {
     EmptyState(
-        icon = Icons.Outlined.VisibilityOff,
+        icon = rememberSymbolVector(MiuixIcons.Symbol.Hide),
         title = message,
         modifier = modifier
     )

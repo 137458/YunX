@@ -18,12 +18,14 @@
 
 package com.yunx.app.ui.drive
 
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /**
  * 网盘平台差异的数据载体。
@@ -44,7 +46,7 @@ data class DriveSpec(
     /** 提取码策略 */
     val passcode: PasscodePolicy,
     /** 文件夹图标（操作抽屉头部的文件夹图标；移动按钮统一使用 [DriveIcons.move]） */
-    val folderIcon: ImageVector = Icons.AutoMirrored.Outlined.DriveFileMove,
+    val folderIcon: ImageVector = DriveIcons.move,
     /** 浏览页空目录提示 */
     val emptyText: String = AppStrings.get(R.string.csa_dir_empty)
 )
@@ -54,7 +56,9 @@ data class DriveExpiryOption<T>(val label: String, val value: T)
 
 /** 各平台共用图标：与 CloudDriveScaffold / 文件操作抽屉保持一致 */
 object DriveIcons {
-    val move: ImageVector = Icons.AutoMirrored.Outlined.DriveFileMove
+    val move: ImageVector by lazy {
+        MiuixIcons.Symbol.MoveFile.toImageVector(weight = SymbolWeights.Regular)
+    }
 }
 
 /**

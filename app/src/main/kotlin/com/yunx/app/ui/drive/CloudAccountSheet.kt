@@ -52,11 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunx.app.R
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -94,6 +96,7 @@ fun CloudAccountSheet(
 
     OverlayBottomSheet(
         show = true,
+        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = {
             showFullSecret = false
             onDismiss()

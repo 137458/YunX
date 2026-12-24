@@ -29,9 +29,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.outlined.ContentPaste
+import com.yunx.app.ui.components.rememberSymbolVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +63,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -134,7 +137,7 @@ fun Pan123LoginScreen(
                         enabled = !isSaving && !isSavingManual
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.ContentPaste,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Paste),
                             contentDescription = AppStrings.get(R.string.lg_manual_credential),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                         )
@@ -204,6 +207,7 @@ fun Pan123LoginScreen(
         OverlayDialog(
             show = showTutorial,
             title = AppStrings.get(R.string.lg_login_tutorial),
+            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { showTutorial = false }
         ) {
             Column(
@@ -248,6 +252,7 @@ fun Pan123LoginScreen(
         OverlayDialog(
             show = showTokenDialog,
             title = AppStrings.get(R.string.lg_manual_credential),
+            surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
             onDismissRequest = { if (!isSavingManual) showTokenDialog = false }
         ) {
             Column {
