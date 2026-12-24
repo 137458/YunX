@@ -74,11 +74,17 @@ import com.yunx.app.data.download.DownloadPlatform
 import com.yunx.app.data.download.DownloadSaver
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiSingleChoiceItem
+import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.sheet.CouiSheetButton
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.CouiAdaptiveBottomSheet
 import com.yunx.app.ui.components.CouiSettingsDivider
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsNavigationRow
 import com.yunx.app.ui.components.CouiSettingsSwitchRow
+import com.yunx.app.ui.components.rememberCouiDialogPlacement
 import com.yunx.app.ui.components.SyncedPasswordField
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.AppThemeManager
@@ -172,8 +178,8 @@ fun SettingsScreen(
     onPreviewUpdateDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showThreadsDialog by remember { mutableStateOf(false) }
-    var showLogDialog by remember { mutableStateOf(false) }
+    val showThreadsSheet = remember { mutableStateOf(false) }
+    val showLogSheet = remember { mutableStateOf(false) }
     // 认证信息导出弹窗（AES 加密 + 导出范围）
     var showExportAuthDialog by remember { mutableStateOf(false) }
     // 认证信息导入：加密文件内容（非空时弹解密密码框）
@@ -298,7 +304,7 @@ fun SettingsScreen(
             ArrowPreference(
                 title = AppStrings.get(R.string.settings_download_threads),
                 summary = AppStrings.get(R.string.settings_download_threads_desc_note),
-                onClick = { showThreadsDialog = true }
+                onClick = { showThreadsSheet.value = true }
             )
             ArrowPreference(
                 title = AppStrings.get(R.string.settings_download_dir),
@@ -483,7 +489,7 @@ fun SettingsScreen(
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_export_log),
                 summary = AppStrings.get(R.string.settings_export_log_desc),
-                onClick = { showLogDialog = true },
+                onClick = { showLogSheet.value = true },
             )
         }
 
@@ -583,27 +589,23 @@ fun SettingsScreen(
         }
     }
 
-    // 导出日志方式选择弹窗（Miuix OverlayDialog）
-    OverlayDialog(
-        show = showLogDialog,
+    // 导出日志方式选择（COUI-Kit 17.0.3-alpha2 自适应 BottomSheet：大屏居中、API 33+ 自动模糊材质）
+    CouiAdaptiveBottomSheet(
+        visible = showLogSheet,
         title = AppStrings.get(R.string.settings_export_log),
-        onDismissRequest = { showLogDialog = false }
+        leadingButton = CouiSheetButton(
+            label = AppStrings.get(R.string.csa_cancel),
+            onClick = { showLogSheet.value = false },
+        ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.dialog_log_choose),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_log_choose),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TextButton(
-                text = AppStrings.get(R.string.dialog_log_share),
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.dialog_log_share),
                 onClick = {
-                    showLogDialog = false
+                    showLogSheet.value = false
                     scope.launch {
                         val file = withContext(Dispatchers.IO) { LogExporter.export(context) }
                         if (file != null && LogExporter.share(context, file)) {
@@ -613,39 +615,29 @@ fun SettingsScreen(
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.dialog_log_save),
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.dialog_log_save),
                 onClick = {
-                    showLogDialog = false
+                    showLogSheet.value = false
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { LogExporter.saveToDownloads(context) }
                         SnackbarController.show(if (ok) AppStrings.get(R.string.snack_log_saved) else AppStrings.get(R.string.vm_support_save_failed))
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.dialog_log_clear),
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.dialog_log_clear),
                 onClick = {
-                    showLogDialog = false
+                    showLogSheet.value = false
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { LogExporter.clearLogcat() }
                         SnackbarController.show(if (ok) AppStrings.get(R.string.snack_log_cleared) else AppStrings.get(R.string.snack_log_clear_failed))
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
-                onClick = { showLogDialog = false },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(AppStrings.get(R.string.csa_cancel))
-            }
         }
     }
 
@@ -844,87 +836,63 @@ fun SettingsScreen(
         }
     }
 
-    // 线程数选择弹窗（按平台）
-    OverlayDialog(
-        show = showThreadsDialog,
+    // 线程数选择面板（按平台，COUI-Kit 17.0.3-alpha2 自适应 BottomSheet）
+    CouiAdaptiveBottomSheet(
+        visible = showThreadsSheet,
         title = AppStrings.get(R.string.settings_download_threads),
-        onDismissRequest = { showThreadsDialog = false }
+        trailingButton = CouiSheetButton(
+            label = AppStrings.get(R.string.rs_confirm),
+            onClick = { showThreadsSheet.value = false },
+        ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState())
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.dialog_threads_hint),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_threads_hint),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            // 平台行改用 miuix-preference 的 ArrowPreference：行结构、点击态与禁用态交给组件统一处理
-            threadPlatforms.forEach { item ->
+            threadPlatforms.forEachIndexed { index, item ->
                 val current = settingsRepo.downloadThreadsFor(item.platform)
                 val isXunlei = item.platform == DownloadPlatform.XUNLEI
-                ArrowPreference(
+                if (index > 0) CouiSettingsDivider()
+                CouiSettingsNavigationRow(
                     title = stringResource(item.labelRes),
                     summary = if (isXunlei) AppStrings.get(R.string.dialog_threads_fixed) else AppStrings.get(R.string.dl_threads, current),
                     enabled = !isXunlei,
                     onClick = {
                         selectedThreadPlatform = item
                         showPlatformThreadDialog = true
-                    }
+                    },
                 )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { showThreadsDialog = false },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(AppStrings.get(R.string.rs_confirm))
             }
         }
     }
 
-    // 单个平台线程数选择（二级弹窗）
-    OverlayDialog(
-        show = showPlatformThreadDialog,
+    // 单个平台线程数选择（COUI-Kit SingleChoiceDialog：API 33+ 自动模糊材质、大屏自动居中）
+    val currentPlatformThreads = settingsRepo.downloadThreadsFor(selectedThreadPlatform.platform)
+    SingleChoiceDialog(
+        visible = showPlatformThreadDialog,
         title = AppStrings.get(
             R.string.dialog_platform_threads_title,
             stringResource(selectedThreadPlatform.labelRes)
         ),
-        onDismissRequest = { showPlatformThreadDialog = false }
-    ) {
-        val current = settingsRepo.downloadThreadsFor(selectedThreadPlatform.platform)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .heightIn(max = 360.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // 线程档位改用 miuix-preference 单选行：整行可点，命中区与主题样式统一
-            threadOptions.forEach { value ->
-                RadioButtonPreference(
-                    title = AppStrings.get(R.string.dl_threads, value),
-                    selected = current == value,
-                    onClick = {
-                        settingsRepo.setDownloadThreads(selectedThreadPlatform.platform, value)
-                        showPlatformThreadDialog = false
-                    }
+        items = threadOptions.map { value ->
+            CouiSingleChoiceItem(value = value, text = AppStrings.get(R.string.dl_threads, value))
+        },
+        selectedValue = currentPlatformThreads,
+        onItemSelected = { value ->
+            settingsRepo.setDownloadThreads(selectedThreadPlatform.platform, value)
+            showPlatformThreadDialog = false
+        },
+        onDismissRequest = { showPlatformThreadDialog = false },
+        placement = rememberCouiDialogPlacement(),
+        actionRows = listOf(
+            listOf(
+                CouiDialogAction(
+                    text = AppStrings.get(R.string.em_log_disabled),
+                    onClick = { showPlatformThreadDialog = false },
                 )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { showPlatformThreadDialog = false },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // 单选行点选即生效，按钮只负责关窗：叫「取消」会让人误以为能撤销刚才的选择
-                Text(AppStrings.get(R.string.em_log_disabled))
-            }
-        }
-    }
+            )
+        ),
+    )
 
     // 导出认证信息弹窗（AES 加密密码 + 导出范围）
     ExportAuthDialog(

@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.itos.coui.chip.Chip
 import com.itos.coui.chip.CouiChipColors
 import com.itos.coui.chip.CouiChipDefaults
+import com.itos.coui.dialog.CouiDialogPlacement
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
@@ -28,12 +31,57 @@ import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Footer
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
+import com.itos.coui.sheet.BottomSheet
+import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.switch.Switch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 
 private const val DisabledAlpha = 0.38f
+
+/**
+ * 大屏（当前窗口宽 ≥ 600dp）返回 `CouiDialogPlacement.Center`，否则贴底。
+ * 遵循 COUI-Kit 17.0.3-alpha2 官方建议：由宿主按实际窗口宽度判断，分屏缩放自动响应。
+ */
+@Composable
+fun rememberCouiDialogPlacement(): CouiDialogPlacement {
+    val wide = LocalWindowInfo.current.containerDpSize.width >= 600.dp
+    return if (wide) CouiDialogPlacement.Center else CouiDialogPlacement.Bottom
+}
+
+/**
+ * COUI-Kit 17.0.3-alpha2 自适应 BottomSheet 封装。
+ *
+ * 严格遵循官方红线：调用处保持常驻组合，仅通过 [visible] 控制显隐（切勿外包 `if (visible.value)`）；
+ * 在已安装 `ProvideCouiMenuBackdrop` 的宿主下，API 33+ 自动启用模糊材质与轮廓光。
+ */
+@Composable
+fun CouiAdaptiveBottomSheet(
+    visible: MutableState<Boolean>,
+    title: String,
+    modifier: Modifier = Modifier,
+    leadingButton: CouiSheetButton? = null,
+    trailingButton: CouiSheetButton? = null,
+    scrollableContent: Boolean = true,
+    onDismissRequest: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val placement = rememberCouiDialogPlacement()
+    BottomSheet(
+        visible = visible,
+        modifier = modifier,
+        placement = placement,
+        leadingButton = leadingButton,
+        titleContent = {
+            Text(text = title, kind = CouiTextKind.SheetTitle)
+        },
+        trailingButton = trailingButton,
+        scrollableContent = scrollableContent,
+        onDismissRequest = onDismissRequest,
+        content = content,
+    )
+}
 
 /** COUI-Kit 的设置分组，统一标题、可选底部说明、卡片圆角和页边距。 */
 @Composable

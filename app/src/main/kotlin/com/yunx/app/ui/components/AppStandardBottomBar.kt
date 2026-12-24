@@ -52,7 +52,7 @@ fun AppStandardBottomBar(
                     haptics.tick()
                     onTabSelected(tab)
                 },
-                icon = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                icon = tab.iconFor(isSelected),
                 label = stringResource(tab.titleRes)
             )
         }

@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -178,9 +178,7 @@ fun XunleiVerifyWebViewScreen(
                 title = AppStrings.get(R.string.lg_xunlei_verify_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = AppStrings.get(R.string.lg_back)
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back)
                         )
                     }
                 }

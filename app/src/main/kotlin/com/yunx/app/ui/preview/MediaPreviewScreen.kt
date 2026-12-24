@@ -39,7 +39,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -141,7 +141,7 @@ fun MediaPreviewScreen(
                     color = MiuixTheme.colorScheme.surface,
                     navigationIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.get(R.string.csa_back))
+                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
                         }
                     },
                     actions = {

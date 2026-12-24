@@ -33,7 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Shield
@@ -137,9 +137,7 @@ fun XunleiLoginScreen(
                 title = AppStrings.get(R.string.lg_xunlei_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = AppStrings.get(R.string.lg_back)
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back)
                         )
                     }
                 }

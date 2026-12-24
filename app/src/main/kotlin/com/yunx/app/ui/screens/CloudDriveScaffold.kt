@@ -47,7 +47,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
@@ -206,9 +206,7 @@ internal fun CloudDriveScaffold(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (multiSelectMode) {
                                 IconButton(onClick = onExitMultiSelect) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = AppStrings.get(R.string.csa_cd_cancel_selection),
+                                    SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_cd_cancel_selection),
                                         tint = MiuixTheme.colorScheme.onSurface
                                     )
                                 }
@@ -230,9 +228,7 @@ internal fun CloudDriveScaffold(
                                 )
                             } else {
                                 IconButton(onClick = onExit) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = AppStrings.get(R.string.csa_back),
+                                    SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back),
                                         tint = MiuixTheme.colorScheme.onSurface
                                     )
                                 }

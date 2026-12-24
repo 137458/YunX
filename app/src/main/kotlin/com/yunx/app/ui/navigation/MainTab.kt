@@ -19,32 +19,40 @@
 package com.yunx.app.ui.navigation
 
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yunx.app.R
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Profile
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /**
  * 主页底部导航的 4 个 Tab：解析 / 账号 / 下载 / 设置。
  *
- * ★ [Drive] 的枚举名不改（它承载的仍是云盘账号页，只是把「视频解析」平台的登录入口也收进了同一页，
- *   所以对外标题从「网盘」改成更准确的「账号」），避免改动 MainScreen 里所有 `MainTab.Drive` 引用。
+ * 图标全面接入 `miuix-icons-symbol` 可变字重符号系统（`MiuixIcons.Symbol`）：
+ * 选中态 `SymbolWeights.Demibold`（500f），未选中态 `SymbolWeights.Regular`（330f）。
+ * ★ [Drive] 的枚举名不改（承载云盘与视频平台账号入口），避免影响现有 `MainTab.Drive` 引用。
  * ★ 标题只存资源 id，由调用处在 Composable 中用 `stringResource` 解析，避免枚举初始化时固化语言。
  */
 enum class MainTab(
     @StringRes val titleRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val symbol: VariableSymbol,
 ) {
-    Resolve(R.string.tab_resolve, Icons.Filled.Link, Icons.Outlined.Link),
-    Drive(R.string.tab_account, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle),
-    Download(R.string.tab_download, Icons.Filled.Download, Icons.Outlined.Download),
-    Settings(R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings)
+    Resolve(R.string.tab_resolve, MiuixIcons.Symbol.Link),
+    Drive(R.string.tab_account, MiuixIcons.Symbol.Profile),
+    Download(R.string.tab_download, MiuixIcons.Symbol.Download),
+    Settings(R.string.tab_settings, MiuixIcons.Symbol.Settings);
+
+    /** 根据选中状态生成缓存的静态 ImageVector（供 `NavigationBarItem` / `NavigationRailItem` 使用）。 */
+    @Composable
+    fun iconFor(selected: Boolean): ImageVector {
+        val weight = if (selected) SymbolWeights.Demibold else SymbolWeights.Regular
+        return remember(symbol, weight) { symbol.toImageVector(weight = weight) }
+    }
 }

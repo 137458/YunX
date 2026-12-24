@@ -40,7 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
@@ -273,7 +273,7 @@ fun VideoLoginScreen(
                 title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
                 navigationIcon = {
                     IconButton(onClick = { if (!isSaving && !isSavingManual) onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.get(R.string.lg_back))
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
                     }
                 },
                 actions = {
@@ -581,7 +581,7 @@ private fun ManualCookieLoginScreen(
                 title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),
                 navigationIcon = {
                     IconButton(onClick = { if (!isSaving) onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = AppStrings.get(R.string.lg_back))
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back))
                     }
                 }
             )

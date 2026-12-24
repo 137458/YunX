@@ -46,7 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
@@ -236,9 +236,7 @@ fun ShareDetailScreen(
                         if (viewModel.multiSelectMode) {
                             // 多选模式：取消选择
                             IconButton(onClick = { viewModel.exitMultiSelect() }) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = AppStrings.get(R.string.csa_cd_cancel_selection),
+                                SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_cd_cancel_selection),
                                     tint = MiuixTheme.colorScheme.onSurface
                                 )
                             }
@@ -261,9 +259,7 @@ fun ShareDetailScreen(
                             )
                         } else {
                             IconButton(onClick = onExit) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = AppStrings.get(R.string.csa_back),
+                                SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back),
                                     tint = MiuixTheme.colorScheme.onSurface
                                 )
                             }

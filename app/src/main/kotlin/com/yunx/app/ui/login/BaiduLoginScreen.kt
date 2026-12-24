@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -127,9 +127,7 @@ fun BaiduLoginScreen(
                 navigationIcon = {
                     // 顶栏返回始终可点：保存中也要能退出，避免用户被困
                     IconButton(onClick = exitLogin) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = AppStrings.get(R.string.lg_back)
+                        SymbolBackIcon(contentDescription = AppStrings.get(R.string.lg_back)
                         )
                     }
                 },

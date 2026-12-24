@@ -1331,7 +1331,7 @@ private fun MainNavigationRail(
             NavigationRailItem(
                 selected = currentTab == tab,
                 onClick = { onTabSelected(tab) },
-                icon = if (currentTab == tab) tab.selectedIcon else tab.unselectedIcon,
+                icon = tab.iconFor(currentTab == tab),
                 label = stringResource(tab.titleRes)
             )
         }

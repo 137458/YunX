@@ -52,9 +52,10 @@ import com.yunx.app.ui.components.liquid.LocalFloatingBottomBarContentColor
 import com.yunx.app.ui.navigation.MainTab
 import com.yunx.app.ui.theme.FLOATING_BAR_ITEM_MIN_WIDTH_DP
 import com.yunx.app.ui.theme.FLOATING_BAR_MAX_WIDTH_DP
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -140,9 +141,10 @@ fun AppFloatingBottomBar(
                         // 选中态配色由底栏图层注入：液态玻璃档位下由滑块折射透出，
                         // 降级档位下由滑块内的平移副本承载，槽位本身无需判断状态。
                         val contentColor = LocalFloatingBottomBarContentColor.current
-                        Icon(
-                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                        Symbol(
+                            symbol = tab.symbol,
                             contentDescription = null, // 装饰性图标：标签由同容器内的 Text 提供
+                            weight = if (isSelected) SymbolWeights.Demibold else SymbolWeights.Regular,
                             tint = contentColor,
                             modifier = Modifier.size(24.dp)
                         )

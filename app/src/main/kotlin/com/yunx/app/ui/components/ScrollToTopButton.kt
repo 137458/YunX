@@ -27,8 +27,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -41,7 +39,10 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.PageUp
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -75,11 +76,12 @@ internal fun ScrollToTopButton(
             onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
             modifier = Modifier.shadow(elevation = 4.dp, shape = CircleShape)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.KeyboardArrowUp,
+            Symbol(
+                symbol = MiuixIcons.Symbol.PageUp,
                 contentDescription = AppStrings.get(R.string.content_desc_scroll_to_top),
+                weight = SymbolWeights.Medium,
                 tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(bottom = 2.dp) // 视觉微调：箭头视觉居中
+                modifier = Modifier.padding(bottom = 1.dp)
             )
         }
     }

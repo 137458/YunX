@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -209,7 +210,8 @@ fun AppNavHost(
             bottomInset + 16.dp
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        ProvideCouiMenuBackdrop { windowSource ->
+        Box(modifier = Modifier.fillMaxSize().then(windowSource)) {
             NavHost(navController = navController, startDestination = startDestination) {
                 composable<OnboardingRoute>(
                     enterTransition = { EnterTransition.None },
@@ -426,6 +428,7 @@ fun AppNavHost(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = snackbarBottomPadding)
             )
+        }
         }
     }
 }
