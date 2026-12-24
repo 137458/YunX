@@ -41,7 +41,7 @@ class CombinedBackdropTest {
             density: Density,
             coordinates: LayoutCoordinates?,
             layerBlock: (GraphicsLayerScope.() -> Unit)?,
-            downscaleFactor: Int,
+            downscaleFactor: Float,
         ) {
             callCount++
         }

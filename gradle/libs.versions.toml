@@ -3,13 +3,11 @@
 # AGP 9 默认启用 built-in Kotlin，本项目继续用外部 KGP（kotlin-android + compose/serialization 插件 + KSP），
 # 由 gradle.properties 的 android.builtInKotlin=false 显式退出（AGP 9 官方过渡路径）。
 agp = "9.1.1"
-# miuix 0.9.4 由 Kotlin 2.4.20 编译发布（metadata 2.4），本项目用 2.3.21 消费：
-# Kotlin 编译器允许读取 metadata 比自身新一个小版本的二进制（+1 窗口，2.3 读 2.4 合法），
-# 选 2.3 线是为了与 KSP 2.3.12（基于 Kotlin 2.3.20 前端）同源，避免跳到 2.4 后 KSP 尚无对应版本。
-kotlin = "2.3.21"
-# kotlin-stdlib 统一约束到 Miuix 0.9.4 / COUI-Kit 17.0.2 的 2.4.x 线；
-# 项目 Kotlin 2.3.21 编译器消费 2.4 metadata，仍处于官方 +1 兼容窗口。
-kotlinStdlib = "2.4.20"
+# miuix 0.9.5-rc06 由 Kotlin 2.5.0 编译发布（kotlin-stdlib 2.5.0）；
+# KSP 2.3.x 自 2.3.0 起已与 Kotlin 版本解耦，2.3.16 原生支持 Kotlin 2.4/2.5。
+kotlin = "2.5.0"
+# kotlin-stdlib 统一约束到 Miuix 0.9.5-rc06 的 2.5.0 线。
+kotlinStdlib = "2.5.0"
 coreKtx = "1.19.1"
 webkit = "1.17.1"   # 登录 WebView：关闭 X-Requested-With + 同步桌面 client hints（UserAgentMetadata）
 # androidx.lifecycle 全家桶统一取 2.9.2：runtime-ktx / viewmodel-ktx / viewmodel-compose 同组工件
@@ -19,7 +17,7 @@ lifecycle = "2.9.2"
 # 并在 decorView 上初始化 ViewTree owner；Miuix 弹窗的 NavigationBackHandler 才能真正接到系统返回事件。
 activityCompose = "1.13.0"
 okhttp = "4.12.0"
-navigationevent = "1.1.2"   # Miuix 0.9.4 与本地预测性返回实现的稳定基线
+navigationevent = "1.2.0"   # 与 miuix 0.9.5-rc06 pom 对齐
 # Compose BOM 2026.11.01 解析到 1.13.0，和 COUI-Kit 17.0.2 的直接依赖一致；
 # Miuix 0.9.4 的液态组件已在该解析结果上完成编译验证。
 composeBom = "2026.11.01"
@@ -33,12 +31,12 @@ navigation = "2.9.5"
 
 # Room 2.7 起正式支持 KSP2（KSP 2.x 默认走 KSP2 处理器），2.6.1 只兼容 KSP1
 room = "2.8.5"
-ksp = "2.3.12"
+ksp = "2.3.16"
 material = "1.14.0"   # 官方 Material 主库，自带 com.google.android.material.color.utilities 包
-# Miuix 0.9.4 是当前可与本地 liquid blur API 完整兼容的最新稳定版；beta/rc 版本待液态组件迁移后再升。
-miuix = "0.9.4"
-# COUI-Kit 17.0.2（ColorOS 17 视觉组件；核心 AAR minSdk 31，官方要求 API 31+）。
-couiKit = "17.0.2"
+# Miuix 0.9.5-rc06：含 miuix-icons-symbol、miuix-squircle、miuix-glass 与新版 progressiveTextureBlur API。
+miuix = "0.9.5-rc06"
+# COUI-Kit 17.0.3-alpha2（JitPack 渠道；新增 Chip、CouiTextKind.Chip 与 BottomSheet 大屏居中 placement）。
+couiKit = "17.0.3-alpha2"
 kotlinx-serialization = "1.11.0"
 markdownRenderer = "0.35.0"   # mikepenz/multiplatform-markdown-renderer（GFM 渲染；0.35.0 用 Kotlin 2.1.x 编译，2.3 读 2.1 metadata 向后兼容）
 
@@ -66,11 +64,13 @@ material = { group = "com.google.android.material", name = "material", version.r
 miuix-ui-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-blur-android = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
 miuix-preference-android = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
-miuix-icons-android = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
-# COUI-Kit（ColorOS 17）：核心、Material 3 适配和官方图标保持同一版本。
-coui = { module = "io.github.itoseo:coui", version.ref = "couiKit" }
-coui-material3 = { module = "io.github.itoseo:coui-material3", version.ref = "couiKit" }
-coui-icons = { module = "io.github.itoseo:coui-icons", version.ref = "couiKit" }
+miuix-icons-symbol-android = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
+miuix-squircle-android = { module = "top.yukonga.miuix.kmp:miuix-squircle-android", version.ref = "miuix" }
+miuix-glass-android = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
+# COUI-Kit（ColorOS 17 预览版，JitPack）：核心、Material 3 适配和官方图标保持同一版本。
+coui = { module = "com.github.itoseo.coui-kit:coui", version.ref = "couiKit" }
+coui-material3 = { module = "com.github.itoseo.coui-kit:coui-material3", version.ref = "couiKit" }
+coui-icons = { module = "com.github.itoseo.coui-kit:coui-icons", version.ref = "couiKit" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

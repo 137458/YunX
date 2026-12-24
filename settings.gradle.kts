@@ -42,6 +42,11 @@ dependencyResolutionManagement {
         }
         google()
         mavenCentral()
+        // COUI-Kit 预览版（-alphaN）仅发布于 JitPack，限定 group 避免拖慢其它依赖解析
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.itoseo.coui-kit") }
+        }
     }
 }
 

@@ -176,12 +176,14 @@ dependencies {
     implementation(libs.miuix.ui.android)
     implementation(libs.miuix.blur.android)
     implementation(libs.miuix.preference.android)
-    implementation(libs.miuix.icons.android)
+    implementation(libs.miuix.icons.symbol.android)
+    implementation(libs.miuix.squircle.android)
+    implementation(libs.miuix.glass.android)
     // COUI-Kit（ColorOS 17）：与 Miuix 并存，设置页和部分新交互使用 COUI 组件。
     implementation(libs.coui)
     implementation(libs.coui.material3)
     implementation(libs.coui.icons)
-    // 版本约束见 libs.versions.toml 的 androidx-navigationevent-compose 注释（与 miuix 0.9.4 的 pom 对齐）
+    // 版本约束见 libs.versions.toml 的 androidx-navigationevent-compose 注释（与 miuix 0.9.5-rc06 的 pom 对齐）
     implementation(libs.androidx.navigationevent.compose)
     // 导航：NavHost 承载系统预测性返回（实现细节见 libs.versions.toml 的 navigation 注释）
     implementation(libs.androidx.navigation.compose)
