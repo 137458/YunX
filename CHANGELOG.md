@@ -8,6 +8,9 @@
 - 接入 COUI-Kit 17.0.2：初始化 `coui-material3` 宿主适配，COUI 设置分组、开关、跳转行和主题色桥接正式用于通用设置页。
 
 ### 优化
+- 全仓 22 个文件（含 12 个登录页与密码框）迁移至 Compose 1.13 / Miuix `0.9.5-rc06` State-based `TextField` 与 `BasicSecureTextField`（新增 `SyncedTextField` / `SyncedPasswordField`），清理全部旧版 `TextField`、`BasicTextField`、`PasswordVisualTransformation` 与 `InputTransformation.maxLength` 弃用警告；`ShareFormSheet` 提取码与有效期选项接入 COUI `SegmentedControl` 与 `Chip`。
+- `AppNavHost` 根层接入 `ProvideCouiMenuBackdrop` 窗口背景源，封装 `CouiAdaptiveBottomSheet` / `CouiAdaptiveDialog` / `rememberCouiDialogPlacement`（大屏 ≥600dp 自动居中、API 33+ 自动启用模糊材质与轮廓光）；设置页日志导出、按平台线程数、开发调试菜单、档位单选、电池优化提示、关闭调试确认与备份加解密加载框全面迁移至 COUI `BottomSheet` / `SingleChoiceDialog` / `Dialog` / `LoadingDialog`。
+- `MainTab` 底部/侧边导航、`ScrollToTopButton`、29 个页面返回箭头，以及 `MainScreen`、`ResolveScreen`、`BookmarkScreen`、`AnnouncementList/DetailScreen`、`CustomFabMenu`、`MultiSelectBar`、`CloudDriveScaffold`、`ShareDetailScreen` 高频操作图标接入 `miuix-icons-symbol` 可变字重符号系统。
 - 升级 Miuix 至 `0.9.5-rc06`（同步升级 Kotlin `2.5.0`、KSP `2.3.16`、`navigationevent-compose 1.2.0`），移除已下线的 `miuix-icons-android`，切换至 `miuix-icons-symbol-android` 并显式声明 `miuix-squircle-android`、`miuix-glass-android`。
 - 升级 COUI-Kit 至 `17.0.3-alpha2`（JitPack 受限 group 源，三模块同版对齐）。
 - 液态玻璃与模糊管线迁移至 `miuix-material`（`RuntimeShader`、`asBrush`、`isRuntimeShaderSupported`、`EdgeStroke` / `EdgePeak.Dual` 延迟 Draw 读取），`BlurredBar` 升级为 `rememberLayerBackdrop(backgroundColor = ...)` 与原生 `progressiveTextureBlur(ProgressiveBlur.Top)`，清晰端全分辨率锐利且移除旧版离屏 `DstIn` 渐变遮罩。

@@ -80,7 +80,10 @@ import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.CouiSettingsChip
 import com.yunx.app.ui.components.EmptyState
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -158,7 +161,7 @@ fun BookmarkScreen(
                     },
                     actions = {
                         IconButton(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Outlined.Add, contentDescription = AppStrings.get(R.string.rs_add_bookmark))
+                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Add), contentDescription = AppStrings.get(R.string.rs_add_bookmark))
                         }
                     }
                 )
@@ -433,7 +436,7 @@ private fun EmptyBookmark(
         },
         action = {
             Button(onClick = onAdd) {
-                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(rememberSymbolVector(MiuixIcons.Symbol.Add), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(AppStrings.get(R.string.rs_add_bookmark))
             }

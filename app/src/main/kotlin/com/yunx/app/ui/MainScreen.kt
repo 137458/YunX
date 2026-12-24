@@ -144,7 +144,11 @@ import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.liquid.BottomBarStyle
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.SyncedPasswordField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.login.BaiduLoginScreen
 import com.yunx.app.ui.login.C139LoginScreen
 import com.yunx.app.ui.login.GuangYaLoginScreen
@@ -1138,8 +1142,9 @@ fun MainScreen(
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
-                                imageVector = if (passwordVisible) Icons.Outlined.Visibility
-                                else Icons.Outlined.VisibilityOff,
+                                imageVector = rememberSymbolVector(
+                                    if (passwordVisible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide
+                                ),
                                 contentDescription = if (passwordVisible) AppStrings.get(R.string.vm_password_hide) else AppStrings.get(R.string.vm_password_show)
                             )
                         }

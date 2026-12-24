@@ -79,7 +79,12 @@ import com.yunx.app.data.network.video.VideoLinkParser
 import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.SyncedTextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Error1
+import top.yukonga.miuix.kmp.icon.symbol.Link
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.resolve.DownloadLinkDialog
@@ -443,7 +448,7 @@ private fun ResolveInputContent(
             useLabelAsPlaceholder = true,
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Outlined.Link,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Link),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     // miuix TextField 的 leadingIcon 槽位不带任何内边距，需按官方示例补 12dp，
@@ -455,7 +460,7 @@ private fun ResolveInputContent(
                 {
                     IconButton(onClick = onClearLink) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                             contentDescription = AppStrings.get(R.string.rs_clear_link),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
@@ -476,7 +481,7 @@ private fun ResolveInputContent(
                 {
                     IconButton(onClick = onClearPwd) {
                         Icon(
-                            imageVector = Icons.Filled.Close,
+                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                             contentDescription = AppStrings.get(R.string.rs_clear_code),
                             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
@@ -521,7 +526,7 @@ private fun ResolveInputContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ErrorOutline,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Error1),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onErrorContainer
                     )
@@ -598,7 +603,7 @@ private fun ClipboardSuggestCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Outlined.Link,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Link),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onPrimaryContainer
                     )

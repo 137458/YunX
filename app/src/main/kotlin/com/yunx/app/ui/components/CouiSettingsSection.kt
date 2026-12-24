@@ -23,7 +23,10 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.chip.Chip
 import com.itos.coui.chip.CouiChipColors
 import com.itos.coui.chip.CouiChipDefaults
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiDialogPlacement
+import com.itos.coui.dialog.Dialog
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
@@ -31,6 +34,7 @@ import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Footer
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.sheet.BottomSheet
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.switch.Switch
@@ -80,6 +84,44 @@ fun CouiAdaptiveBottomSheet(
         scrollableContent = scrollableContent,
         onDismissRequest = onDismissRequest,
         content = content,
+    )
+}
+
+/**
+ * COUI-Kit 自适应确认弹窗封装：
+ * - 自动按窗口宽度切换大屏居中 / 小屏贴底；
+ * - API 33+ 且有窗口背景源时显式开启模糊材质，低版本自动退回不透明表面；
+ * - 调用处保持常驻组合，仅通过 [visible] 控制显隐以保留退场动画。
+ */
+@Composable
+fun CouiAdaptiveDialog(
+    visible: Boolean,
+    title: String,
+    message: String,
+    confirmAction: CouiDialogAction,
+    dismissAction: CouiDialogAction? = null,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val backdrop = rememberCouiWindowBackdrop()
+    val dark = CouiTheme.isDark
+    val material = if (CouiDialogDefaults.isMaterialSupported() && backdrop != null) {
+        CouiDialogDefaults.material(dark)
+    } else {
+        null
+    }
+    Dialog(
+        visible = visible,
+        onDismissRequest = onDismissRequest,
+        title = title,
+        message = message,
+        placement = rememberCouiDialogPlacement(),
+        confirmAction = confirmAction,
+        dismissAction = dismissAction,
+        dark = dark,
+        material = material,
+        backdrop = backdrop,
+        modifier = modifier,
     )
 }
 

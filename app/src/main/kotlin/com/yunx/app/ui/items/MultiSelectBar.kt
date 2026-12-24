@@ -47,11 +47,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -150,6 +155,9 @@ internal fun MultiSelectBar(
     busy: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val downloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
+    val moveIcon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile)
+    val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
     val actions = buildList {
         if (onSelectAll != null) {
             add(
@@ -165,7 +173,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_download),
-                    icon = Icons.Outlined.Download,
+                    icon = downloadIcon,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onDownload
                 )
@@ -175,7 +183,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_move),
-                    icon = Icons.AutoMirrored.Outlined.DriveFileMove,
+                    icon = moveIcon,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onMove
                 )
@@ -195,7 +203,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.csa_delete),
-                    icon = Icons.Outlined.Delete,
+                    icon = deleteIcon,
                     tint = MiuixTheme.colorScheme.error,
                     destructive = true,
                     onClick = onDelete

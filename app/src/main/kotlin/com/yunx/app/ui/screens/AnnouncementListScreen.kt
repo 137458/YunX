@@ -62,6 +62,9 @@ import com.yunx.app.R
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import com.yunx.app.ui.theme.ListGroupGap
 import com.yunx.app.ui.theme.listGroupShape
 import com.yunx.app.ui.theme.SquircleShape
@@ -127,7 +130,7 @@ fun AnnouncementListPage(
                         }
                     }
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = AppStrings.get(R.string.vm_refresh))
+                        Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_refresh))
                     }
                 }
             )

@@ -48,6 +48,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
@@ -251,7 +256,7 @@ internal fun CloudDriveScaffold(
                                 if (onCreateFolder != null || onUploadFile != null) {
                                     IconButton(onClick = { showAddMenu = true }) {
                                         Icon(
-                                            imageVector = Icons.Filled.Add,
+                                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Add),
                                             contentDescription = AppStrings.get(R.string.csa_new_or_upload),
                                             tint = MiuixTheme.colorScheme.onSurface
                                         )
@@ -259,7 +264,7 @@ internal fun CloudDriveScaffold(
                                 }
                                 IconButton(onClick = { showSearch = !showSearch }) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Search,
+                                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Search),
                                         contentDescription = if (showSearch) AppStrings.get(R.string.csa_cd_close_search) else AppStrings.get(R.string.csa_cd_search_files),
                                         tint = if (showSearch) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions
                                     )
@@ -301,7 +306,7 @@ internal fun CloudDriveScaffold(
                                     useLabelAsPlaceholder = true,
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Outlined.Search,
+                                            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Search),
                                             contentDescription = null,
                                             tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                             modifier = Modifier.padding(horizontal = 12.dp)
@@ -311,7 +316,7 @@ internal fun CloudDriveScaffold(
                                         if (searchQuery.isNotEmpty()) {
                                             IconButton(onClick = { searchQuery = "" }) {
                                                 Icon(
-                                                    imageVector = Icons.Filled.Close,
+                                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                                                     contentDescription = AppStrings.get(R.string.csa_cd_clear_search),
                                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions
                                                 )

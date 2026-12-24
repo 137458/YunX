@@ -47,6 +47,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.Icons
@@ -288,7 +294,7 @@ fun ShareDetailScreen(
                             }
                             IconButton(onClick = { showSearch = !showSearch }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Search,
+                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Search),
                                     contentDescription = if (showSearch) AppStrings.get(R.string.csa_cd_close_search) else AppStrings.get(R.string.csa_cd_search_files),
                                     tint = if (showSearch) {
                                         MiuixTheme.colorScheme.primary
@@ -326,7 +332,7 @@ fun ShareDetailScreen(
                                 useLabelAsPlaceholder = true,
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Outlined.Search,
+                                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Search),
                                         contentDescription = null,
                                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         modifier = Modifier.padding(horizontal = 12.dp)
@@ -336,7 +342,7 @@ fun ShareDetailScreen(
                                     {
                                         IconButton(onClick = { searchQuery = "" }) {
                                             Icon(
-                                                imageVector = Icons.Filled.Close,
+                                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                                                 contentDescription = AppStrings.get(R.string.csa_cd_clear_search),
                                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                             )
@@ -447,7 +453,7 @@ fun ShareDetailScreen(
                         )
                     }
                     add(
-                        MultiSelectAction(AppStrings.get(R.string.csa_download), Icons.Outlined.Download, MiuixTheme.colorScheme.primary) {
+                        MultiSelectAction(AppStrings.get(R.string.csa_download), rememberSymbolVector(MiuixIcons.Symbol.Download), MiuixTheme.colorScheme.primary) {
                             // 百度批量下载：选中项含 >300MB 文件时先弹限速提示
                             val hasBig = viewModel.selected.any { it.fsize > BAIDU_LIMIT_BYTES }
                             if (viewModel.isBaidu && !baiduLimitDismissed && hasBig) {
@@ -854,7 +860,7 @@ internal fun ShareFileRow(
             if (onMore != null) {
                 IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
                     Icon(
-                        imageVector = Icons.Outlined.MoreVert,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.More),
                         contentDescription = AppStrings.get(R.string.csb_drive_more),
                         modifier = Modifier.size(18.dp),
                         tint = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurfaceVariantActions

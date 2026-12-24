@@ -75,11 +75,17 @@ import com.yunx.app.data.download.DownloadSaver
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
 import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiSingleChoiceItem
+import com.itos.coui.dialog.LoadingDialog
 import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.sheet.CouiSheetButton
+import com.itos.coui.theme.CouiTheme
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.CouiAdaptiveBottomSheet
+import com.yunx.app.ui.components.CouiAdaptiveDialog
 import com.yunx.app.ui.components.CouiSettingsDivider
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsNavigationRow
@@ -198,7 +204,7 @@ fun SettingsScreen(
     var clipboardSuggest by remember { mutableStateOf(settingsRepo.clipboardSuggestEnabled) }
     var acceptPrerelease by remember { mutableStateOf(settingsRepo.acceptPrereleaseUpdate) }
     var downloadDirUri by remember { mutableStateOf(settingsRepo.downloadDirUri) }
-    var showDevMenu by remember { mutableStateOf(false) }
+    val showDevMenuSheet = remember { mutableStateOf(false) }
     // 诊断模式开关（开发调试菜单里）：本地状态驱动 UI，运行态在 DiagnosticLog 里（改完立刻生效）
     var diagnosticOn by remember { mutableStateOf(settingsRepo.diagnosticMode) }
     // 下载调试开关（开发调试菜单里）：开启后下载页长按任务可查看「调试信息」；关闭会清空日志，故需二次确认
@@ -540,7 +546,7 @@ fun SettingsScreen(
                 onClick = onAboutClick,
                 modifier = Modifier.combinedClickable(
                     onClick = onAboutClick,
-                    onLongClick = { showDevMenu = true }
+                    onLongClick = { showDevMenuSheet.value = true }
                 )
             )
             ArrowPreference(
@@ -641,136 +647,87 @@ fun SettingsScreen(
         }
     }
 
-    // 隐藏开发调试菜单（长按「关于云析」打开）
-    OverlayDialog(
-        show = showDevMenu,
+    // 隐藏开发调试菜单（长按「关于云析」打开；COUI 自适应面板 + 原生分组行）
+    CouiAdaptiveBottomSheet(
+        visible = showDevMenuSheet,
         title = AppStrings.get(R.string.dialog_dev_title),
-        onDismissRequest = { showDevMenu = false }
+        leadingButton = CouiSheetButton(
+            label = AppStrings.get(R.string.em_log_disabled),
+            onClick = { showDevMenuSheet.value = false },
+        ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.dialog_dev_title),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         ) {
-            Button(
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.dialog_dev_show_update),
                 onClick = {
-                    showDevMenu = false
+                    showDevMenuSheet.value = false
                     // 预览走主页面同一弹窗：不再在本页维护第二份更新状态
                     onPreviewUpdateDialog()
                 },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(AppStrings.get(R.string.dialog_dev_show_update))
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 诊断模式：开启后 db / crypto / download / webview / network / operation 六个模块
-            // 的详细日志写进私有目录 diagnostic_logs（按模块分文件），关闭时一行都不写。
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(AppStrings.get(R.string.dialog_dev_diagnostic))
-                    Text(
-                        text = if (diagnosticOn) {
-                            AppStrings.get(R.string.settings_diagnostic_path, context.packageName)
-                        } else {
-                            AppStrings.get(R.string.dialog_dev_diagnostic_off)
-                        },
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = diagnosticOn,
-                    onCheckedChange = { on ->
-                        diagnosticOn = on
-                        settingsRepo.diagnosticMode = on
-                        // 动态生效：DiagnosticLog.setEnabled 会立刻起/停写线程，关闭时先 flush
-                        DiagnosticLog.setEnabled(context, on)
-                        SnackbarController.show(if (on) AppStrings.get(R.string.snack_diagnostic_on) else AppStrings.get(R.string.snack_diagnostic_off))
+            )
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
+                title = AppStrings.get(R.string.dialog_dev_diagnostic),
+                summary = if (diagnosticOn) {
+                    AppStrings.get(R.string.settings_diagnostic_path, context.packageName)
+                } else {
+                    AppStrings.get(R.string.dialog_dev_diagnostic_off)
+                },
+                checked = diagnosticOn,
+                onCheckedChange = { on ->
+                    diagnosticOn = on
+                    settingsRepo.diagnosticMode = on
+                    // 动态生效：DiagnosticLog.setEnabled 会立刻起/停写线程，关闭时先 flush
+                    DiagnosticLog.setEnabled(context, on)
+                    SnackbarController.show(if (on) AppStrings.get(R.string.snack_diagnostic_on) else AppStrings.get(R.string.snack_diagnostic_off))
+                },
+            )
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
+                title = AppStrings.get(R.string.dl_debug_title),
+                summary = if (downloadDebugOn) {
+                    AppStrings.get(R.string.dialog_dev_download_debug_on)
+                } else {
+                    AppStrings.get(R.string.dialog_dev_download_debug_off)
+                },
+                checked = downloadDebugOn,
+                onCheckedChange = { on ->
+                    if (on) {
+                        downloadDebugOn = true
+                        AppThemeManager.setDownloadDebug(context, true)
+                        DownloadDebugLog.setEnabled(true)
+                        SnackbarController.show(AppStrings.get(R.string.snack_download_debug_on))
+                    } else {
+                        // 关闭会清空全部调试日志：先二次确认再真正关闭
+                        showDisableDownloadDebugConfirm = true
                     }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 下载调试：开启后按下载任务记录事件流（主要变更 / 错误节点），下载页长按任务可进调试信息页。
-            // ★ 关闭会清空全部日志，所以不直接关，先弹二次确认（见下方 OverlayDialog）。
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(AppStrings.get(R.string.dl_debug_title))
-                    Text(
-                        text = if (downloadDebugOn) {
-                            AppStrings.get(R.string.dialog_dev_download_debug_on)
-                        } else {
-                            AppStrings.get(R.string.dialog_dev_download_debug_off)
-                        },
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Switch(
-                    checked = downloadDebugOn,
-                    onCheckedChange = { on ->
-                        if (on) {
-                            downloadDebugOn = true
-                            AppThemeManager.setDownloadDebug(context, true)
-                            DownloadDebugLog.setEnabled(true)
-                            SnackbarController.show(AppStrings.get(R.string.snack_download_debug_on))
-                        } else {
-                            // 关闭会清空全部调试日志：先二次确认再真正关闭
-                            showDisableDownloadDebugConfirm = true
-                        }
-                    }
-                )
-            }
-
-            // 全量 SHA-256 只在「下载调试」开启时才有意义（摘要只写进调试日志），
-            // 所以调试关着时整行隐藏；关掉下载调试会把它一并强制关闭，下次要手动重新开。
+                },
+            )
             if (downloadDebugOn) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(AppStrings.get(R.string.dialog_dev_full_sha))
-                        Text(
-                            text = if (fullShaOn) {
-                                AppStrings.get(R.string.dialog_dev_full_sha_on)
-                            } else {
-                                AppStrings.get(R.string.dialog_dev_full_sha_off)
-                            },
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Switch(
-                        checked = fullShaOn,
-                        onCheckedChange = { on ->
-                            fullShaOn = on
-                            settingsRepo.fullFileSha256 = on
-                            SnackbarController.show(if (on) AppStrings.get(R.string.snack_full_sha_on) else AppStrings.get(R.string.snack_full_sha_off))
-                        }
-                    )
-                }
+                CouiSettingsDivider()
+                CouiSettingsSwitchRow(
+                    title = AppStrings.get(R.string.dialog_dev_full_sha),
+                    summary = if (fullShaOn) {
+                        AppStrings.get(R.string.dialog_dev_full_sha_on)
+                    } else {
+                        AppStrings.get(R.string.dialog_dev_full_sha_off)
+                    },
+                    checked = fullShaOn,
+                    onCheckedChange = { on ->
+                        fullShaOn = on
+                        settingsRepo.fullFileSha256 = on
+                        SnackbarController.show(if (on) AppStrings.get(R.string.snack_full_sha_on) else AppStrings.get(R.string.snack_full_sha_off))
+                    },
+                )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 导出入口（zip 名 yunx_diagnostic_logs_yyyyMMdd_HHmmss.zip，导出前会先 flush）
-            TextButton(
-                text = AppStrings.get(R.string.dialog_log_export_zip),
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.dialog_log_export_zip),
                 onClick = {
-                    showDevMenu = false
+                    showDevMenuSheet.value = false
                     scope.launch {
                         val zip = withContext(Dispatchers.IO) { LogExporter.exportDiagnosticZip(context) }
                         if (zip != null && LogExporter.share(context, zip)) {
@@ -780,61 +737,36 @@ fun SettingsScreen(
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TextButton(
-                text = AppStrings.get(R.string.em_log_disabled),
-                onClick = { showDevMenu = false },
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }
 
-    // 关闭「下载调试」的二次确认：关闭会清空已记录的全部调试日志，且不可恢复
-    OverlayDialog(
-        show = showDisableDownloadDebugConfirm,
+    // 关闭「下载调试」的二次确认：COUI 自适应 Dialog（API 33+ 自动模糊材质 + 大屏居中）
+    CouiAdaptiveDialog(
+        visible = showDisableDownloadDebugConfirm,
         title = AppStrings.get(R.string.dialog_disable_debug_title),
-        onDismissRequest = { showDisableDownloadDebugConfirm = false }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_disable_debug_message),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantActions
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            TextButton(
-                text = AppStrings.get(R.string.action_close_and_clear),
-                onClick = {
-                    showDisableDownloadDebugConfirm = false
-                    downloadDebugOn = false
-                    AppThemeManager.setDownloadDebug(context, false)
-                    // 关闭即清空：DownloadDebugLog.setEnabled(false) 内部会 clear()
-                    DownloadDebugLog.setEnabled(false)
-                    // 全量 SHA-256 依赖下载调试（摘要只写调试日志）：一并强制关闭，且不记忆，
-                    // 下次重新开启下载调试后需要用户手动再开一次。
-                    fullShaOn = false
-                    settingsRepo.fullFileSha256 = false
-                    SnackbarController.show(AppStrings.get(R.string.snack_download_debug_off))
-                },
-                colors = ButtonDefaults.textButtonColors(
-                    textColor = MiuixTheme.colorScheme.error
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_cancel),
-                onClick = { showDisableDownloadDebugConfirm = false },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
+        message = AppStrings.get(R.string.dialog_disable_debug_message),
+        onDismissRequest = { showDisableDownloadDebugConfirm = false },
+        confirmAction = CouiDialogAction(
+            text = AppStrings.get(R.string.action_close_and_clear),
+            onClick = {
+                showDisableDownloadDebugConfirm = false
+                downloadDebugOn = false
+                AppThemeManager.setDownloadDebug(context, false)
+                // 关闭即清空：DownloadDebugLog.setEnabled(false) 内部会 clear()
+                DownloadDebugLog.setEnabled(false)
+                fullShaOn = false
+                settingsRepo.fullFileSha256 = false
+                SnackbarController.show(AppStrings.get(R.string.snack_download_debug_off))
+            },
+            style = CouiDialogActionStyle.Primary,
+            colors = CouiDialogDefaults.primaryActionColors(MiuixTheme.colorScheme.error),
+        ),
+        dismissAction = CouiDialogAction(
+            text = AppStrings.get(R.string.csa_cancel),
+            onClick = { showDisableDownloadDebugConfirm = false },
+        ),
+    )
 
     // 线程数选择面板（按平台，COUI-Kit 17.0.3-alpha2 自适应 BottomSheet）
     CouiAdaptiveBottomSheet(
@@ -961,55 +893,50 @@ fun SettingsScreen(
         }
     )
 
-    // 导出/导入处理中：转圈加载弹窗
-    if (isExporting) OperationLoadingDialog(AppStrings.get(R.string.loading_exporting_auth))
-    if (isImporting) OperationLoadingDialog(AppStrings.get(R.string.loading_importing_auth))
-
-    // 锁屏保持下载：引导加入「忽略电池优化」白名单
-    OverlayDialog(
-        show = showBatteryDialog,
-        title = AppStrings.get(R.string.dialog_battery_title),
-        onDismissRequest = { showBatteryDialog = false }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_battery_message),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(
-                    text = AppStrings.get(R.string.action_not_now),
-                    onClick = { showBatteryDialog = false },
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = {
-                        showBatteryDialog = false
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(AppStrings.get(R.string.action_go_settings))
-                }
-            }
-        }
+    // 导出/导入处理中：COUI 原生 LoadingDialog（常驻组合，API 33+ 自动模糊材质）
+    val loadingBackdrop = rememberCouiWindowBackdrop()
+    val loadingMaterial = if (CouiDialogDefaults.isMaterialSupported() && loadingBackdrop != null) {
+        CouiDialogDefaults.material(CouiTheme.isDark)
+    } else {
+        null
     }
+    LoadingDialog(
+        visible = isExporting || isImporting,
+        message = if (isExporting) {
+            AppStrings.get(R.string.loading_exporting_auth)
+        } else {
+            AppStrings.get(R.string.loading_importing_auth)
+        },
+        material = loadingMaterial,
+        backdrop = loadingBackdrop,
+    )
+
+    // 锁屏保持下载：引导加入「忽略电池优化」白名单（COUI 自适应 Dialog）
+    CouiAdaptiveDialog(
+        visible = showBatteryDialog,
+        title = AppStrings.get(R.string.dialog_battery_title),
+        message = AppStrings.get(R.string.dialog_battery_message),
+        onDismissRequest = { showBatteryDialog = false },
+        confirmAction = CouiDialogAction(
+            text = AppStrings.get(R.string.action_go_settings),
+            style = CouiDialogActionStyle.Primary,
+            onClick = {
+                showBatteryDialog = false
+                runCatching {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    )
+                }
+            },
+        ),
+        dismissAction = CouiDialogAction(
+            text = AppStrings.get(R.string.action_not_now),
+            onClick = { showBatteryDialog = false },
+        ),
+    )
 }
 
 /** 导出认证弹窗：AES 加密密码 + 导出范围（仅已登录 / 全部绑定） */
@@ -1133,25 +1060,6 @@ private fun ImportAuthDialog(
                     Text(AppStrings.get(R.string.action_decrypt_import))
                 }
             }
-        }
-    }
-}
-
-/** 操作处理中弹窗：转圈加载 + 提示文案，禁止关闭 */
-@Composable
-private fun OperationLoadingDialog(message: String) {
-    OverlayDialog(
-        show = true,
-        title = message,
-        onDismissRequest = {}
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            InfiniteProgressIndicator()
         }
     }
 }

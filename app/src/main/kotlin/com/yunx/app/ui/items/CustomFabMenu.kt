@@ -60,6 +60,11 @@ import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -193,9 +198,10 @@ fun BoxScope.CustomFabMenu(
                 minWidth = 52.dp,
                 minHeight = 52.dp
             ) {
-                Icon(
-                    imageVector = if (expanded) Icons.Filled.Close else Icons.Filled.Add,
+                Symbol(
+                    symbol = if (expanded) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Add,
                     contentDescription = if (expanded) AppStrings.get(R.string.content_desc_close_menu) else AppStrings.get(R.string.content_desc_open_menu),
+                    weight = SymbolWeights.Medium,
                     tint = MiuixTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .size(24.dp)

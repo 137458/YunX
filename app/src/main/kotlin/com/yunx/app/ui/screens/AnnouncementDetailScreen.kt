@@ -67,6 +67,9 @@ import com.yunx.app.ui.components.compactMarkdownTypography
 import com.yunx.app.ui.components.GitHubMarkdownImageTransformer
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -127,7 +130,7 @@ fun AnnouncementDetailPage(
                     // 只有真的拿到内容才给刷新：加载中/失败态下重试按钮已经在页面中间了
                     if (state is AnnouncementViewModel.DetailUiState.Loaded) {
                         IconButton(onClick = onRefresh) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = AppStrings.get(R.string.vm_announcement_refresh))
+                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = AppStrings.get(R.string.vm_announcement_refresh))
                         }
                     }
                 }
