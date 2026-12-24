@@ -82,8 +82,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -146,6 +144,7 @@ import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.liquid.BottomBarStyle
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.SyncedPasswordField
 import com.yunx.app.ui.login.BaiduLoginScreen
 import com.yunx.app.ui.login.C139LoginScreen
 import com.yunx.app.ui.login.GuangYaLoginScreen
@@ -245,7 +244,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -1128,18 +1126,15 @@ fun MainScreen(
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
-                TextField(
+                SyncedPasswordField(
                     value = tokenInput,
                     onValueChange = {
                         tokenInput = it
                         tokenError = null
                     },
+                    visible = passwordVisible,
                     modifier = Modifier.fillMaxWidth(),
                     label = "Personal Access Token",
-                    useLabelAsPlaceholder = true,
-                    singleLine = true,
-                    visualTransformation = if (passwordVisible) VisualTransformation.None
-                    else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(

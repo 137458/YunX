@@ -118,8 +118,8 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -1139,7 +1139,7 @@ private fun AddDownloadDialog(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary
             )
-            TextField(
+            SyncedTextField(
                 value = url,
                 onValueChange = {
                     url = it
@@ -1150,7 +1150,7 @@ private fun AddDownloadDialog(
                 useLabelAsPlaceholder = true,
                 singleLine = true
             )
-            TextField(
+            SyncedTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),

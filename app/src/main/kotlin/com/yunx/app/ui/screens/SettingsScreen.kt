@@ -61,7 +61,6 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -80,6 +79,7 @@ import com.yunx.app.ui.components.CouiSettingsDivider
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsNavigationRow
 import com.yunx.app.ui.components.CouiSettingsSwitchRow
+import com.yunx.app.ui.components.SyncedPasswordField
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.LocaleController
@@ -102,7 +102,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
@@ -1070,14 +1069,13 @@ private fun ExportAuthDialog(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary
             )
-            TextField(
+            SyncedPasswordField(
                 value = password,
                 onValueChange = { password = it },
+                visible = false,
                 label = AppStrings.get(R.string.dialog_export_auth_password),
                 modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true
             )
             Text(
                 text = AppStrings.get(R.string.dialog_export_scope),
@@ -1141,14 +1139,13 @@ private fun ImportAuthDialog(
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceSecondary
             )
-            TextField(
+            SyncedPasswordField(
                 value = password,
                 onValueChange = { password = it },
+                visible = false,
                 label = AppStrings.get(R.string.dialog_import_auth_password),
                 modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(

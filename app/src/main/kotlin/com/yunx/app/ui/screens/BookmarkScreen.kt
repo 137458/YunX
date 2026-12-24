@@ -98,7 +98,7 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -478,21 +478,21 @@ private fun AddBookmarkDialog(
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextField(
+            SyncedTextField(
                 value = link,
                 onValueChange = { link = it },
                 label = AppStrings.get(R.string.rs_share_link_label),
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2
             )
-            TextField(
+            SyncedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = AppStrings.get(R.string.rs_title_optional),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
-            TextField(
+            SyncedTextField(
                 value = pwd,
                 onValueChange = { pwd = it },
                 label = AppStrings.get(R.string.rs_extract_code_optional),
@@ -526,7 +526,7 @@ private fun AddBookmarkDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                TextField(
+                SyncedTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),
@@ -587,7 +587,7 @@ internal fun AddToBookmarkDialog(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextField(
+            SyncedTextField(
                 value = titleInput,
                 onValueChange = { titleInput = it },
                 label = AppStrings.get(R.string.rs_title_optional),
@@ -621,7 +621,7 @@ internal fun AddToBookmarkDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                TextField(
+                SyncedTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),
@@ -709,7 +709,7 @@ private fun EditCategoryDialog(
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
-                TextField(
+                SyncedTextField(
                     value = customCategory,
                     onValueChange = { customCategory = it },
                     label = AppStrings.get(R.string.rs_custom_category),

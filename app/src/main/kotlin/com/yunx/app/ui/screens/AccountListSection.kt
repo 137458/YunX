@@ -58,8 +58,8 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.window.WindowListPopup
@@ -225,7 +225,7 @@ internal fun AccountRow(
             title = AppStrings.get(R.string.sh_rename_remark)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                TextField(
+                SyncedTextField(
                     value = input,
                     onValueChange = { input = it },
                     modifier = Modifier

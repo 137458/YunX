@@ -52,6 +52,16 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.then
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
@@ -689,8 +699,23 @@ internal fun ColorPickerDialog(
     onColorSelected: (Long) -> Unit
 ) {
     var currentColor by remember { mutableStateOf(Color(initialColor.toInt())) }
-    var hexInput by remember(currentColor) {
-        mutableStateOf(colorToHex(currentColor).removePrefix("#"))
+    val hexState = rememberTextFieldState(initialText = colorToHex(currentColor).removePrefix("#"))
+    // 外部拖动取色器时回写 HEX 输入框；用户手输满 6 位时反向更新色块
+    LaunchedEffect(currentColor) {
+        val hex = colorToHex(currentColor).removePrefix("#")
+        if (hexState.text.toString() != hex) {
+            hexState.setTextAndPlaceCursorAtEnd(hex)
+        }
+    }
+    LaunchedEffect(hexState) {
+        snapshotFlow { hexState.text.toString() }
+            .drop(1)
+            .distinctUntilChanged()
+            .collect { filtered ->
+                if (filtered.length == 6) {
+                    runCatching { hexToColor(filtered) }.onSuccess { currentColor = it }
+                }
+            }
     }
 
     OverlayDialog(
@@ -717,16 +742,14 @@ internal fun ColorPickerDialog(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     BasicTextField(
-                        value = hexInput,
-                        onValueChange = { input ->
-                            val filtered = input.filter { it.isLetterOrDigit() }.take(6).uppercase()
-                            hexInput = filtered
-                            if (filtered.length == 6) {
-                                runCatching {
-                                    currentColor = hexToColor(filtered)
-                                }
+                        state = hexState,
+                        inputTransformation = InputTransformation.maxLengthTrim(6).then {
+                            val filtered = asCharSequence().filter { it.isLetterOrDigit() }.toString().uppercase()
+                            if (filtered != asCharSequence().toString()) {
+                                replace(0, length, filtered)
                             }
                         },
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         textStyle = MiuixTheme.textStyles.title1.copy(
                             color = MiuixTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,

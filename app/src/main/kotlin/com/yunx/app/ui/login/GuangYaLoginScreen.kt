@@ -53,8 +53,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
@@ -69,7 +67,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import com.yunx.app.ui.components.SyncedPasswordField
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -181,7 +180,7 @@ fun GuangYaLoginScreen(
             )
 
             if (!smsMode) {
-                TextField(
+                SyncedTextField(
                     value = account,
                     onValueChange = {
                         account = it
@@ -194,20 +193,17 @@ fun GuangYaLoginScreen(
                     enabled = !isSaving
                 )
 
-                TextField(
+                SyncedPasswordField(
                     value = password,
                     onValueChange = {
                         password = it
                         error = null
                     },
+                    visible = passwordVisible,
                     modifier = Modifier.fillMaxWidth(),
                     label = AppStrings.get(R.string.lg_password),
-                    useLabelAsPlaceholder = true,
-                    singleLine = true,
                     enabled = !isSaving,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    visualTransformation = if (passwordVisible) VisualTransformation.None
-                    else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
@@ -264,7 +260,7 @@ fun GuangYaLoginScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             } else {
-                TextField(
+                SyncedTextField(
                     value = phone,
                     onValueChange = {
                         phone = it
@@ -289,7 +285,7 @@ fun GuangYaLoginScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    TextField(
+                    SyncedTextField(
                         value = smsCode,
                         onValueChange = {
                             smsCode = it

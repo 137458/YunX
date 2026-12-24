@@ -52,8 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
@@ -67,7 +65,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import com.yunx.app.ui.components.SyncedPasswordField
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -175,7 +174,7 @@ fun XunleiLoginScreen(
             )
 
             if (step == null || !step.needSms) {
-                TextField(
+                SyncedTextField(
                     value = username,
                     onValueChange = { username = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -183,9 +182,10 @@ fun XunleiLoginScreen(
                     leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.padding(horizontal = 12.dp)) },
                     singleLine = true
                 )
-                TextField(
+                SyncedPasswordField(
                     value = password,
                     onValueChange = { password = it },
+                    visible = passwordVisible,
                     modifier = Modifier.fillMaxWidth(),
                     label = AppStrings.get(R.string.lg_password),
                     leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.padding(horizontal = 12.dp)) },
@@ -197,9 +197,7 @@ fun XunleiLoginScreen(
                             )
                         }
                     },
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = if (passwordVisible) KeyboardType.Text else KeyboardType.Password),
-                    singleLine = true
                 )
                 if (error != null) {
                     Text(
@@ -226,7 +224,7 @@ fun XunleiLoginScreen(
                     }
                 }
             } else {
-                TextField(
+                SyncedTextField(
                     value = smsCode,
                     onValueChange = { smsCode = it },
                     modifier = Modifier.fillMaxWidth(),

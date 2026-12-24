@@ -79,6 +79,7 @@ import com.yunx.app.data.network.video.VideoLinkParser
 import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.LocalScaffoldPadding
+import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.resolve.DownloadLinkDialog
@@ -106,7 +107,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -434,7 +434,7 @@ private fun ResolveInputContent(
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
 
-        TextField(
+        SyncedTextField(
             value = link,
             onValueChange = onLinkChange,
             modifier = Modifier.fillMaxWidth(),
@@ -466,7 +466,7 @@ private fun ResolveInputContent(
             maxLines = 6
         )
 
-        TextField(
+        SyncedTextField(
             value = pwd,
             onValueChange = onPwdChange,
             modifier = Modifier.fillMaxWidth(),

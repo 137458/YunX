@@ -20,6 +20,8 @@ package com.yunx.app.ui.drive
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,14 +38,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.itos.coui.chip.CouiChipDefaults
+import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunx.app.R
-import com.yunx.app.ui.screens.CloudSelectChip
+import com.yunx.app.ui.components.CouiSettingsChip
+import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -53,6 +57,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 有效期值以 Any? 透传给调用方：百度 0/1/7/30、UC 与迅雷 1/2/3/4、C139 与 123 null/1/7/30
  * 三套编码互不兼容，收敛会改变请求参数，因此逐条保留。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShareFormSheet(
     subtitle: String,
@@ -86,7 +91,7 @@ fun ShareFormSheet(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                TextField(
+                SyncedTextField(
                     value = passcode,
                     onValueChange = { passcode = it.normalizePasscode(policy.length, policy.filter) },
                     modifier = Modifier.fillMaxWidth(),
@@ -105,26 +110,25 @@ fun ShareFormSheet(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CloudSelectChip(
-                        selected = !withPasscode,
-                        label = AppStrings.get(R.string.csa_no_passcode),
-                        onClick = { withPasscode = false }
-                    )
-                    CloudSelectChip(
-                        selected = withPasscode,
-                        label = AppStrings.get(R.string.csa_set_passcode),
-                        onClick = {
-                            withPasscode = true
-                            if (passcode.isBlank() && policy.autoGenerate) {
-                                passcode = randomPasscode(policy.length)
-                            }
+                SegmentedControl(
+                    labels = listOf(
+                        AppStrings.get(R.string.csa_no_passcode),
+                        AppStrings.get(R.string.csa_set_passcode)
+                    ),
+                    selectedIndex = if (withPasscode) 1 else 0,
+                    onSelected = { index ->
+                        val enable = index == 1
+                        withPasscode = enable
+                        if (enable && passcode.isBlank() && policy.autoGenerate) {
+                            passcode = randomPasscode(policy.length)
                         }
-                    )
-                }
+                    },
+                    small = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 if (withPasscode) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    TextField(
+                    SyncedTextField(
                         value = passcode,
                         onValueChange = { passcode = it.normalizePasscode(policy.length) },
                         modifier = Modifier.fillMaxWidth(),
@@ -155,12 +159,24 @@ fun ShareFormSheet(
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val defaultChipColors = CouiChipDefaults.colors()
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             options.forEach { option ->
-                CloudSelectChip(
-                    selected = expiry == option.value,
-                    label = option.label,
-                    onClick = { expiry = option.value }
+                val selected = expiry == option.value
+                CouiSettingsChip(
+                    text = option.label,
+                    onClick = { expiry = option.value },
+                    colors = if (selected) {
+                        defaultChipColors.copy(
+                            container = MiuixTheme.colorScheme.primary,
+                            content = MiuixTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        defaultChipColors
+                    }
                 )
             }
         }

@@ -103,7 +103,7 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import com.yunx.app.ui.components.SyncedTextField
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -297,7 +297,7 @@ internal fun CloudDriveScaffold(
                         ) {
                             Column {
                                 Spacer(modifier = Modifier.height(10.dp))
-                                TextField(
+                                SyncedTextField(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
                                     modifier = Modifier.fillMaxWidth(),
@@ -607,7 +607,7 @@ fun CloudDriveRenameDialog(
         title = title
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            TextField(
+            SyncedTextField(
                 value = name,
                 onValueChange = {
                     name = it
