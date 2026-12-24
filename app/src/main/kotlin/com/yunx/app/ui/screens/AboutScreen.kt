@@ -21,78 +21,61 @@ package com.yunx.app.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import com.yunx.app.ui.components.SymbolBackIcon
-import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CloudFill
-import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
-import com.itos.coui.scroll.couiVerticalScroll
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.yunx.app.R
 import com.yunx.app.data.network.SharePlatform
 import com.yunx.app.data.network.video.VideoPlatform
-import com.yunx.app.R
-import com.yunx.app.ui.components.blurBackdropSource
-import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.CouiRowPosition
 import com.yunx.app.ui.components.CouiSettingsDivider
+import com.yunx.app.ui.components.CouiSettingsFooter
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsNavigationRow
-import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.CouiSettingsScaffold
 import com.yunx.app.ui.items.logoRes
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * 关于云析页：应用介绍、支持平台、功能特性、技术栈与免责声明。
- * Miuix 规范重构：Scaffold、TopAppBar、Card、SmallTitle、ArrowPreference 分组展示。
+ * 关于云析页（COUI-Kit 原生设置页体系 + `miuix-squircle` GPU SDF 平滑圆角）。
  */
 @Composable
 fun AboutScreen(
@@ -105,182 +88,133 @@ fun AboutScreen(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
     }
     val versionName = pkgInfo?.versionName ?: "1.0"
-    // versionCode 字段已弃用：compat 取 Long 后 toInt() 收窄，仅用于展示，保持 AppHeader 的 Int 签名不变
     val versionCode = pkgInfo?.let { PackageInfoCompat.getLongVersionCode(it).toInt() } ?: 1
+    val pageColors = CouiPageDefaults.themeColors()
 
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop()
+    CouiSettingsScaffold(
+        title = AppStrings.get(R.string.vm_about_title),
+        onBack = onBack,
+        modifier = modifier,
+    ) {
+        // ---------- App 头部 ----------
+        AppHeader(versionName = versionName, versionCode = versionCode)
+        Spacer(modifier = Modifier.height(16.dp))
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            BlurredBar(
-                backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
-            ) {
-                TopAppBar(
-                    title = AppStrings.get(R.string.vm_about_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
-                        }
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
-                .blurBackdropSource(backdrop)
+        // ---------- 简介 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_about_intro_title),
+            modifier = Modifier.padding(bottom = 12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .couiVerticalScroll(rememberScrollState())
-                    .padding(
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 16.dp
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                CardIcon(MiuixIcons.Symbol.CloudFill)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column {
+                    Text(
+                        text = AppStrings.get(R.string.vm_about_app_name),
+                        kind = CouiTextKind.ItemTitle,
+                        color = pageColors.title,
                     )
-            ) {
-            // ---------- App 头部 ----------
-            AppHeader(versionName = versionName, versionCode = versionCode)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ---------- 简介（COUI-Kit 设置域统一体系） ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.vm_about_intro_title),
-                modifier = Modifier.padding(bottom = 12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    CardIcon(rememberSymbolVector(MiuixIcons.Symbol.CloudFill))
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = AppStrings.get(R.string.vm_about_app_name),
-                            style = MiuixTheme.textStyles.subtitle,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = AppStrings.get(R.string.vm_about_intro),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            lineHeight = 22.sp
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = AppStrings.get(R.string.vm_about_intro),
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.summary,
+                    )
                 }
             }
+        }
 
-            // ---------- 支持平台 ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.vm_about_supported_platforms),
-                modifier = Modifier.padding(bottom = 12.dp),
-            ) {
-                PlatformContent()
-            }
+        // ---------- 支持平台 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_about_supported_platforms),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            PlatformContent()
+        }
 
-            // ---------- 功能特性 ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.vm_about_features),
-                modifier = Modifier.padding(bottom = 12.dp),
-            ) {
-                FeatureContent()
-            }
+        // ---------- 功能特性 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_about_features),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            FeatureContent()
+        }
 
-            // ---------- 技术栈 ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.vm_about_tech_stack),
-                modifier = Modifier.padding(bottom = 12.dp),
-            ) {
-                TechContent()
-            }
+        // ---------- 技术栈 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_about_tech_stack),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            TechContent()
+        }
 
-            // ---------- 相关操作 ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.vm_link_open_shortcuts),
-                modifier = Modifier.padding(bottom = 12.dp),
-            ) {
-                CouiSettingsNavigationRow(
-                    title = AppStrings.get(R.string.vm_about_preview_onboarding_title),
-                    summary = AppStrings.get(R.string.vm_about_preview_onboarding_desc),
-                    position = CouiRowPosition.First,
-                    onClick = onPreviewOnboarding,
-                )
-                CouiSettingsDivider()
-                CouiSettingsNavigationRow(
-                    title = AppStrings.get(R.string.rs_open_source_repo),
-                    summary = AppLinks.GITHUB_REPO_DISPLAY,
-                    position = CouiRowPosition.Last,
-                    onClick = {
+        // ---------- 相关操作 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_link_open_shortcuts),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.vm_about_preview_onboarding_title),
+                summary = AppStrings.get(R.string.vm_about_preview_onboarding_desc),
+                position = CouiRowPosition.First,
+                onClick = onPreviewOnboarding,
+            )
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.rs_open_source_repo),
+                summary = AppLinks.GITHUB_REPO_DISPLAY,
+                position = CouiRowPosition.Last,
+                onClick = {
+                    runCatching {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO))
                         context.startActivity(intent)
-                    },
-                )
-            }
-
-            // ---------- 免责声明 ----------
-            CouiSettingsGroup(
-                title = AppStrings.get(R.string.rs_disclaimer_title),
-                modifier = Modifier.padding(bottom = 16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    CardIcon(rememberSymbolVector(MiuixIcons.Symbol.PrivacySecurity))
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = AppStrings.get(R.string.vm_about_terms_title),
-                            style = MiuixTheme.textStyles.subtitle,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = AppStrings.get(R.string.vm_about_disclaimer_body),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                            lineHeight = 22.sp
-                        )
                     }
+                },
+            )
+        }
+
+        // ---------- 免责声明 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.rs_disclaimer_title),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                CardIcon(MiuixIcons.Symbol.PrivacySecurity)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column {
+                    Text(
+                        text = AppStrings.get(R.string.vm_about_terms_title),
+                        kind = CouiTextKind.ItemTitle,
+                        color = pageColors.title,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = AppStrings.get(R.string.vm_about_disclaimer_body),
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.summary,
+                    )
                 }
             }
+        }
 
-            // ---------- 开源协议与页脚 ----------
-            Text(
-                text = AppStrings.get(R.string.vm_about_license),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = AppStrings.get(R.string.vm_about_version, versionName),
-                style = MiuixTheme.textStyles.footnote1,
-                // dividerLine 是分隔线专用色，深色下几乎不可见，正文必须用次级内容色
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                textAlign = TextAlign.Center
-            )
-        }
-        }
+        // ---------- 开源协议与页脚（COUI 官方 Footer） ----------
+        CouiSettingsFooter(
+            text = "${AppStrings.get(R.string.vm_about_license)}\n${AppStrings.get(R.string.vm_about_version, versionName)}",
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
-/** App 头部：渐变图标 + 应用名 + 版本 + 标语 */
+/** App 头部：平滑超椭圆图标 + 应用名 + 版本 + 标语 */
 @Composable
 private fun AppHeader(versionName: String, versionCode: Int) {
+    val pageColors = CouiPageDefaults.themeColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -290,14 +224,14 @@ private fun AppHeader(versionName: String, versionCode: Int) {
         Box(
             modifier = Modifier
                 .size(88.dp)
+                .squircleClip(24.dp)
                 .background(
                     brush = Brush.linearGradient(
                         listOf(
-                            MiuixTheme.colorScheme.primary,
+                            CouiTheme.colorScheme.controlAccent,
                             MiuixTheme.colorScheme.surfaceContainerHigh
                         )
-                    ),
-                    shape = rememberSquircleShape(24.dp)
+                    )
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -306,31 +240,30 @@ private fun AppHeader(versionName: String, versionCode: Int) {
                 contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
                 modifier = Modifier
                     .size(88.dp)
-                    .clip(rememberSquircleShape(24.dp)),
+                    .squircleClip(24.dp),
                 contentScale = ContentScale.Crop
             )
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = AppStrings.get(R.string.rs_app_name),
-            style = MiuixTheme.textStyles.title1,
-            fontWeight = FontWeight.SemiBold
+            kind = CouiTextKind.TopBar,
+            color = pageColors.title,
+            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = AppStrings.get(
-                R.string.vm_about_version_name,
-                versionName,
-                versionCode
-            ),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceSecondary
+            text = AppStrings.get(R.string.vm_about_version_name, versionName, versionCode),
+            kind = CouiTextKind.ItemSummary,
+            color = pageColors.summary,
+            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = AppStrings.get(R.string.vm_about_tagline),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceSecondary
+            kind = CouiTextKind.GroupFooter,
+            color = pageColors.summary,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -353,14 +286,15 @@ private fun PlatformContent() {
     }
 }
 
-/** 平台分组：分组小标题 + 一组 Miuix 胶囊（官方图标按自身形状原样画，不裁圆、不垫底色） */
+/** 平台分组：分组小标题 + 一组 GPU SDF 平滑圆角胶囊 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
+    val pageColors = CouiPageDefaults.themeColors()
     Text(
         text = label,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceSecondary
+        kind = CouiTextKind.GroupTitle,
+        color = pageColors.summary,
     )
     Spacer(modifier = Modifier.height(8.dp))
     FlowRow(
@@ -368,27 +302,27 @@ private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         chips.forEach { chip ->
-            Surface(
-                shape = rememberSquircleShape(10.dp),
-                color = MiuixTheme.colorScheme.surfaceContainerHigh
+            Row(
+                modifier = Modifier
+                    .squircleSurface(
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        cornerRadius = 10.dp,
+                    )
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(
-                        painter = painterResource(chip.logoRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(17.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                    Spacer(modifier = Modifier.width(7.dp))
-                    Text(
-                        text = chip.name,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
-                }
+                Image(
+                    painter = painterResource(chip.logoRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Spacer(modifier = Modifier.width(7.dp))
+                Text(
+                    text = chip.name,
+                    kind = CouiTextKind.ItemSummary,
+                    color = pageColors.title,
+                )
             }
         }
     }
@@ -397,6 +331,7 @@ private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
 /** 功能特性内容 */
 @Composable
 private fun FeatureContent() {
+    val pageColors = CouiPageDefaults.themeColors()
     val features = listOf(
         AppStrings.get(R.string.vm_about_feature_netdisk_title) to AppStrings.get(R.string.vm_about_feature_netdisk_desc),
         AppStrings.get(R.string.vm_about_feature_video_title) to AppStrings.get(R.string.vm_about_feature_video_desc),
@@ -411,21 +346,22 @@ private fun FeatureContent() {
             Row(verticalAlignment = Alignment.Top) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 7.dp)
+                        .padding(top = 8.dp)
                         .size(6.dp)
-                        .background(MiuixTheme.colorScheme.primary, CircleShape)
+                        .background(CouiTheme.colorScheme.controlAccent, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         text = title,
-                        style = MiuixTheme.textStyles.subtitle,
-                        fontWeight = FontWeight.Medium
+                        kind = CouiTextKind.ItemTitle,
+                        color = pageColors.title,
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = desc,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.summary,
                     )
                 }
             }
@@ -440,8 +376,9 @@ private fun FeatureContent() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TechContent() {
+    val pageColors = CouiPageDefaults.themeColors()
     val techs = listOf(
-        "Kotlin", "Jetpack Compose", "Miuix", "Room", "OkHttp", "KSP",
+        "Kotlin", "Jetpack Compose", "Miuix", "COUI-Kit", "Room", "OkHttp", "KSP",
         "Media3 ExoPlayer", "Coil 3"
     )
     Column(modifier = Modifier.padding(16.dp)) {
@@ -450,15 +387,18 @@ private fun TechContent() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             techs.forEach { name ->
-                Surface(
-                    shape = rememberSquircleShape(8.dp),
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh
+                Box(
+                    modifier = Modifier
+                        .squircleBackground(
+                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                            cornerRadius = 8.dp,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
                     Text(
                         text = name,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceSecondary
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.summary,
                     )
                 }
             }
@@ -466,21 +406,24 @@ private fun TechContent() {
     }
 }
 
-/** 卡片图标圆形底 */
+/** 卡片图标平滑超椭圆底 */
 @Composable
-private fun CardIcon(icon: ImageVector) {
-    Surface(
-        modifier = Modifier.size(40.dp),
-        shape = rememberSquircleShape(12.dp),
-        color = MiuixTheme.colorScheme.surfaceContainerHigh
+private fun CardIcon(symbol: VariableSymbol) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                cornerRadius = 12.dp,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MiuixTheme.colorScheme.primary
-            )
-        }
+        Symbol(
+            symbol = symbol,
+            contentDescription = null,
+            weight = SymbolWeights.Medium,
+            modifier = Modifier.size(20.dp),
+            tint = CouiTheme.colorScheme.controlAccent,
+        )
     }
 }

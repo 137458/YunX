@@ -20,7 +20,6 @@ package com.yunx.app.ui.screens
 
 import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.Manifest
@@ -50,15 +49,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import com.yunx.app.ui.components.SymbolBackIcon
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.yunx.app.ui.components.CouiSettingsButton
+import com.yunx.app.ui.components.CouiSettingsGroup
+import com.yunx.app.ui.components.CouiSettingsScaffold
 import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.util.PermissionState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Gift
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -87,13 +96,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.core.content.ContextCompat
 import com.yunx.app.R
-import com.yunx.app.ui.components.blurBackdropSource
-import com.yunx.app.ui.components.BlurredBar
-import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.SquircleShape
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.File
@@ -105,21 +109,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * 支持开发页：展示赞助码（作者 / 协作者各一张，堆叠卡片左右滑动切换，可保存到相册）。
- * Miuix 规范重构：Scaffold、TopAppBar、Card、Text、Button 规范化构建。
+ * 支持开发页（COUI-Kit 设置域统一体系 + 赞助码堆叠轮播卡片）。
+ * 赞助码循环轮播堆叠卡片（SponsorCardStack）严格遵循 AGENTS §3.44 物理手势与状态机。
  */
 @Composable
 fun SupportScreen(
@@ -128,9 +125,7 @@ fun SupportScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // 保存到相册成功状态
     var saved by remember { mutableStateOf(false) }
-    // Android 9- 保存到公共 Pictures 需 WRITE_EXTERNAL_STORAGE 运行时授权
     var pendingPermission by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -138,151 +133,143 @@ fun SupportScreen(
         pendingPermission?.complete(granted)
         pendingPermission = null
     }
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberBlurBackdrop()
+    val pageColors = CouiPageDefaults.themeColors()
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            BlurredBar(
-                backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
-            ) {
-                TopAppBar(
-                    title = AppStrings.get(R.string.vm_support_title),
-                    scrollBehavior = scrollBehavior,
-                    color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            SymbolBackIcon(contentDescription = AppStrings.get(R.string.csa_back))
-                        }
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
-        Box(
+    CouiSettingsScaffold(
+        title = AppStrings.get(R.string.vm_support_title),
+        onBack = onBack,
+        modifier = modifier,
+    ) {
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface)
-                .blurBackdropSource(backdrop)
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .scrollEndHaptic()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 16.dp,
-                        start = 16.dp,
-                        end = 16.dp
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
             // ---------- 渐变欢迎头 ----------
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .squircleClip(24.dp)
                     .background(
                         brush = Brush.linearGradient(
                             listOf(
-                                MiuixTheme.colorScheme.primary,
+                                CouiTheme.colorScheme.controlAccent,
                                 MiuixTheme.colorScheme.surfaceContainerHigh
                             )
-                        ),
-                        shape = rememberSquircleShape(24.dp)
+                        )
                     )
                     .padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(48.dp),
-                        shape = rememberSquircleShape(14.dp),
-                        color = MiuixTheme.colorScheme.surface.copy(alpha = 0.25f)
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .squircleBackground(
+                                color = MiuixTheme.colorScheme.surface.copy(alpha = 0.25f),
+                                cornerRadius = 14.dp,
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Gift),
-                                contentDescription = null,
-                                tint = MiuixTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.Gift,
+                            contentDescription = null,
+                            weight = SymbolWeights.Medium,
+                            tint = CouiTheme.colorScheme.onAccent,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
-                        Text(
+                        CouiText(
                             text = AppStrings.get(R.string.vm_support_title),
-                            style = MiuixTheme.textStyles.title1,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MiuixTheme.colorScheme.onPrimary
+                            kind = CouiTextKind.TopBar,
+                            color = CouiTheme.colorScheme.onAccent,
+                            textAlign = TextAlign.Start,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
+                        CouiText(
                             text = AppStrings.get(R.string.vm_support_tagline),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                            kind = CouiTextKind.ItemSummary,
+                            color = CouiTheme.colorScheme.onAccent.copy(alpha = 0.85f),
                         )
                     }
                 }
             }
 
             // ---------- 赞助码：堆叠卡片（左右滑动切换） ----------
-            //   两张码（作者 / 协作者）不做成上下两张：并排两张码像在催捐，堆成一副牌、滑一下换一张，
-            //   观感克制些，也省一屏高度。当前是哪张由 SupportScreen 持有 —— 「保存到相册」要存它。
             var cardIndex by remember { mutableStateOf(0) }
-            SponsorCardStack(
-                cards = sponsorCards,
-                currentIndex = cardIndex,
-                onCurrentIndexChange = { cardIndex = it }
-            )
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                SponsorCardStack(
+                    cards = sponsorCards,
+                    currentIndex = cardIndex,
+                    onCurrentIndexChange = { cardIndex = it }
+                )
+            }
 
-            // ---------- 捐赠说明 ----------
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            // ---------- 捐赠说明（COUI 原生分组卡片） ----------
+            CouiSettingsGroup {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Icon(
-                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Gift),
+                    Symbol(
+                        symbol = MiuixIcons.Symbol.Gift,
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.primary,
+                        weight = SymbolWeights.Medium,
+                        tint = CouiTheme.colorScheme.controlAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text(
+                    CouiText(
                         text = AppStrings.get(R.string.vm_support_free_notice),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        lineHeight = 21.sp
+                        kind = CouiTextKind.ItemSummary,
+                        color = pageColors.title,
                     )
                 }
             }
 
             // ---------- 感谢语 ----------
-            Text(
+            CouiText(
                 text = AppStrings.get(R.string.vm_support_thanks),
-                style = MiuixTheme.textStyles.subtitle,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                textAlign = TextAlign.Center
+                kind = CouiTextKind.ItemSummary,
+                color = pageColors.summary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
 
-            // ---------- 保存到相册 ----------
-            Button(
+            // ---------- 保存到相册（COUI 原生主胶囊按钮 + PermissionState 收口） ----------
+            CouiSettingsButton(
+                text = if (saved) {
+                    AppStrings.get(R.string.vm_support_saved)
+                } else {
+                    AppStrings.get(
+                        R.string.vm_support_save_qr_of,
+                        stringResource(sponsorCards[cardIndex].roleRes)
+                    )
+                },
+                style = CouiButtonStyle.Primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(48.dp),
+                leadingIcon = {
+                    Symbol(
+                        symbol = MiuixIcons.Symbol.Download,
+                        contentDescription = null,
+                        weight = SymbolWeights.Medium,
+                        tint = CouiTheme.colorScheme.onAccent,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                },
                 onClick = {
                     scope.launch {
-                        // Android 9- 保存相册前检查并动态申请存储权限
-                        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            true
-                        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
+                        val granted = if (PermissionState.storageGranted(context)) {
                             true
                         } else {
                             val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
@@ -301,42 +288,22 @@ fun SupportScreen(
                             saveQrToGallery(context, current.drawableRes, current.fileTag)
                         }
                         if (ok) saved = true
-                        SnackbarController.show(if (ok) AppStrings.get(R.string.vm_support_saved_to_gallery) else AppStrings.get(R.string.vm_support_save_failed))
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(
-                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                // 说清存的是哪张：翻过卡片后用户需要知道这一下存的是谁的码
-                Text(
-                    if (saved) {
-                        AppStrings.get(R.string.vm_support_saved)
-                    } else {
-                        AppStrings.get(
-                            R.string.vm_support_save_qr_of,
-                            stringResource(sponsorCards[cardIndex].roleRes)
+                        SnackbarController.show(
+                            if (ok) AppStrings.get(R.string.vm_support_saved_to_gallery)
+                            else AppStrings.get(R.string.vm_support_save_failed)
                         )
                     }
-                )
-            }
+                },
+            )
 
-            // 保存成功本地反馈
             if (saved) {
-                Text(
+                CouiText(
                     text = AppStrings.get(R.string.vm_support_saved_hint),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
+                    kind = CouiTextKind.GroupFooter,
+                    color = CouiTheme.colorScheme.controlAccent,
+                    textAlign = TextAlign.Center,
                 )
             }
-        }
         }
     }
 }

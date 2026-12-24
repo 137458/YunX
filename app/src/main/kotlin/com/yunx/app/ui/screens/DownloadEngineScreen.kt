@@ -73,6 +73,7 @@ import com.yunx.app.data.gopeed.GopeedEngine
 import com.yunx.app.data.gopeed.KernelProvisioner
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.YunXWavyLoading
@@ -101,8 +102,8 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
-import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
@@ -110,9 +111,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.FolderFill
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
@@ -649,9 +649,12 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     )
 
-    // ① 底部弹窗：只在「已拿到 Release」时显示；说明里命中网盘链接才有「网盘自动下载」
-    cloudRelease?.let { release ->
+    // ① 底部弹窗：常驻渲染，保留退场动画；用 lastRelease 渲染退场帧避免空闪
+    var lastCloudRelease by remember { mutableStateOf<KernelProvisioner.KernelRelease?>(null) }
+    if (cloudRelease != null) lastCloudRelease = cloudRelease
+    lastCloudRelease?.let { release ->
         KernelCloudSheet(
+            show = cloudRelease != null,
             release = release,
             onPan = { startKernelDownload(KernelProvisioner.Source.PAN) },
             onGithub = { showGithubDialog = true },
@@ -726,15 +729,15 @@ private fun KernelSourceMenu(
  */
 @Composable
 private fun KernelCloudSheet(
+    show: Boolean,
     release: KernelProvisioner.KernelRelease,
     onPan: () -> Unit,
     onGithub: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    OverlayBottomSheet(
-        show = true,
-        onDismissRequest = onDismiss,
-        surface = glassBottomSheetSurface(backdrop = LocalBlurBackdrop.current),
+    OperationSheet(
+        show = show,
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
@@ -856,34 +859,36 @@ private fun KernelGithubDialog(
     onMirror: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    OverlayDialog(
+    GlassOverlayDialog(
         show = show,
         title = AppStrings.get(R.string.dl_kernel_github_download),
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextButton(
-                text = AppStrings.get(R.string.dl_kernel_github_direct),
+            GlassDialogButton(
                 onClick = onDirect,
+                role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.dl_kernel_github_mirror),
+            ) {
+                Text(AppStrings.get(R.string.dl_kernel_github_direct), style = MiuixTheme.textStyles.button)
+            }
+            GlassDialogButton(
                 onClick = onMirror,
+                role = GlassDialogButtonRole.Normal,
                 modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                text = AppStrings.get(R.string.csa_cancel),
+            ) {
+                Text(AppStrings.get(R.string.dl_kernel_github_mirror), style = MiuixTheme.textStyles.button)
+            }
+            GlassDialogButton(
                 onClick = onDismiss,
+                role = GlassDialogButtonRole.Normal,
                 modifier = Modifier.fillMaxWidth()
-            )
+            ) {
+                Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }
@@ -905,14 +910,13 @@ private fun KernelProgressDialog(
     val merging = phase as? KernelProvisioner.Phase.Merging
     val finished = done != null || failed != null
 
-    OverlayDialog(
+    GlassOverlayDialog(
         show = phase !is KernelProvisioner.Phase.Idle,
         title = when {
             done != null -> AppStrings.get(R.string.dl_kernel_done_title)
             failed != null -> AppStrings.get(R.string.dl_kernel_failed_title)
             else -> AppStrings.get(R.string.dl_kernel_fetching_title)
         },
-        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = { /* 故意空着：点空白/返回键都不关，见上面的说明 */ }
     ) {
         Column(
@@ -1015,9 +1019,21 @@ private fun KernelProgressDialog(
             }
 
             if (finished) {
-                TextButton(text = AppStrings.get(R.string.em_log_disabled), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                GlassDialogButton(
+                    onClick = onDismiss,
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(AppStrings.get(R.string.em_log_disabled), style = MiuixTheme.textStyles.button)
+                }
             } else {
-                TextButton(text = AppStrings.get(R.string.csa_cancel), onClick = onCancel, modifier = Modifier.fillMaxWidth())
+                GlassDialogButton(
+                    onClick = onCancel,
+                    role = GlassDialogButtonRole.Destructive,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                }
             }
         }
     }

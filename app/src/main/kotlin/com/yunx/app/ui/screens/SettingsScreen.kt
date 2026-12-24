@@ -68,12 +68,15 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiSingleChoiceItem
-import com.itos.coui.dialog.SingleChoiceDialog
 import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.sheet.CouiSheetButton
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
 import com.yunx.app.ui.components.CouiAdaptiveBottomSheet
 import com.yunx.app.ui.components.CouiAdaptiveDialog
 import com.yunx.app.ui.components.CouiAdaptiveLoadingDialog
+import com.yunx.app.ui.components.CouiAdaptiveSingleChoiceDialog
 import com.yunx.app.ui.components.CouiRowPosition
 import com.yunx.app.ui.components.CouiSettingsDivider
 import com.yunx.app.ui.components.CouiSettingsGroup
@@ -81,9 +84,9 @@ import com.yunx.app.ui.components.CouiSettingsNavigationRow
 import com.yunx.app.ui.components.CouiSettingsRadioRow
 import com.yunx.app.ui.components.CouiSettingsSliderRow
 import com.yunx.app.ui.components.CouiSettingsSwitchRow
+import com.yunx.app.ui.components.CouiUnderlinedPasswordField
 import com.yunx.app.ui.components.LocalScaffoldPadding
-import com.yunx.app.ui.components.SyncedPasswordField
-import com.yunx.app.ui.components.rememberCouiDialogPlacement
+import com.yunx.app.ui.components.couiRowPositionOf
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.LocaleController
@@ -725,6 +728,7 @@ fun SettingsScreen(
     }
 
     // 关闭「下载调试」的二次确认：COUI 自适应 Dialog（API 33+ 自动模糊材质 + 大屏居中）
+    val destructiveColor = CouiDialogDefaults.themeColors().destructive
     CouiAdaptiveDialog(
         visible = showDisableDownloadDebugConfirm,
         title = AppStrings.get(R.string.dialog_disable_debug_title),
@@ -743,7 +747,7 @@ fun SettingsScreen(
                 SnackbarController.show(AppStrings.get(R.string.snack_download_debug_off))
             },
             style = CouiDialogActionStyle.Primary,
-            colors = CouiDialogDefaults.primaryActionColors(MiuixTheme.colorScheme.error),
+            colors = CouiDialogDefaults.primaryActionColors(destructiveColor),
         ),
         dismissAction = CouiDialogAction(
             text = AppStrings.get(R.string.csa_cancel),
@@ -770,8 +774,9 @@ fun SettingsScreen(
                 if (index > 0) CouiSettingsDivider()
                 CouiSettingsNavigationRow(
                     title = stringResource(item.labelRes),
-                    summary = if (isXunlei) AppStrings.get(R.string.dialog_threads_fixed) else AppStrings.get(R.string.dl_threads, current),
+                    valueText = if (isXunlei) AppStrings.get(R.string.dialog_threads_fixed) else AppStrings.get(R.string.dl_threads, current),
                     enabled = !isXunlei,
+                    position = couiRowPositionOf(index, threadPlatforms.size),
                     onClick = {
                         selectedThreadPlatform = item
                         showPlatformThreadDialog = true
@@ -781,9 +786,9 @@ fun SettingsScreen(
         }
     }
 
-    // 单个平台线程数选择（COUI-Kit SingleChoiceDialog：API 33+ 自动模糊材质、大屏自动居中）
+    // 单个平台线程数选择（COUI-Kit 自适应单选弹窗：API 33+ 窗口模糊材质 + 大屏居中）
     val currentPlatformThreads = settingsRepo.downloadThreadsFor(selectedThreadPlatform.platform)
-    SingleChoiceDialog(
+    CouiAdaptiveSingleChoiceDialog(
         visible = showPlatformThreadDialog,
         title = AppStrings.get(
             R.string.dialog_platform_threads_title,
@@ -798,7 +803,6 @@ fun SettingsScreen(
             showPlatformThreadDialog = false
         },
         onDismissRequest = { showPlatformThreadDialog = false },
-        placement = rememberCouiDialogPlacement(),
         actionRows = listOf(
             listOf(
                 CouiDialogAction(
@@ -914,14 +918,15 @@ fun SettingsScreen(
     )
 }
 
-/** 导出认证弹窗（COUI 自适应 Dialog）：AES 加密密码 + 导出范围（仅已登录 / 全部绑定） */
+/** 导出认证弹窗（COUI 自适应 Dialog + 原生 UnderlinedTextField）：AES 加密密码 + 导出范围 */
 @Composable
 private fun ExportAuthDialog(
     show: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (password: String, onlyLoggedIn: Boolean) -> Unit
 ) {
-    var password by remember { mutableStateOf("") }
+    var password by remember(show) { mutableStateOf("") }
+    var passwordVisible by remember(show) { mutableStateOf(false) }
     var onlyLoggedIn by remember { mutableStateOf(true) }
     CouiAdaptiveDialog(
         visible = show,
@@ -942,21 +947,21 @@ private fun ExportAuthDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 12.dp),
+                .padding(horizontal = CouiDialogDefaults.contentPadding)
+                .padding(top = 4.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SyncedPasswordField(
+            CouiUnderlinedPasswordField(
                 value = password,
                 onValueChange = { password = it },
-                visible = false,
-                label = AppStrings.get(R.string.dialog_export_auth_password),
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visible = passwordVisible,
+                onToggleVisible = { passwordVisible = !passwordVisible },
+                placeholder = AppStrings.get(R.string.dialog_export_auth_password),
             )
-            Text(
+            CouiText(
                 text = AppStrings.get(R.string.dialog_export_scope),
-                style = MiuixTheme.textStyles.subtitle,
-                color = MiuixTheme.colorScheme.primary
+                kind = CouiTextKind.GroupTitle,
+                color = CouiTheme.colorScheme.controlAccent,
             )
             Column(modifier = Modifier.selectableGroup()) {
                 CouiSettingsRadioRow(
@@ -977,14 +982,15 @@ private fun ExportAuthDialog(
     }
 }
 
-/** 导入加密备份弹窗（COUI 自适应 Dialog）：输入解密密码 */
+/** 导入加密备份弹窗（COUI 自适应 Dialog + 原生 UnderlinedTextField）：输入解密密码 */
 @Composable
 private fun ImportAuthDialog(
     show: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (password: String) -> Unit
 ) {
-    var password by remember { mutableStateOf("") }
+    var password by remember(show) { mutableStateOf("") }
+    var passwordVisible by remember(show) { mutableStateOf(false) }
     CouiAdaptiveDialog(
         visible = show,
         title = AppStrings.get(R.string.settings_import_auth),
@@ -1004,15 +1010,15 @@ private fun ImportAuthDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 12.dp),
+                .padding(horizontal = CouiDialogDefaults.contentPadding)
+                .padding(top = 4.dp, bottom = 18.dp),
         ) {
-            SyncedPasswordField(
+            CouiUnderlinedPasswordField(
                 value = password,
                 onValueChange = { password = it },
-                visible = false,
-                label = AppStrings.get(R.string.dialog_import_auth_password),
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visible = passwordVisible,
+                onToggleVisible = { passwordVisible = !passwordVisible },
+                placeholder = AppStrings.get(R.string.dialog_import_auth_password),
             )
         }
     }
