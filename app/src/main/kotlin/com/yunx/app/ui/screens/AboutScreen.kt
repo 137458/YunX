@@ -22,7 +22,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,9 +40,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Shield
+import com.yunx.app.ui.components.rememberSymbolVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,11 +61,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
+import com.itos.coui.scroll.couiVerticalScroll
 import com.yunx.app.data.network.SharePlatform
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.R
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.CouiRowPosition
+import com.yunx.app.ui.components.CouiSettingsDivider
+import com.yunx.app.ui.components.CouiSettingsGroup
+import com.yunx.app.ui.components.CouiSettingsNavigationRow
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.theme.SquircleShape
@@ -83,6 +88,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 关于云析页：应用介绍、支持平台、功能特性、技术栈与免责声明。
@@ -135,7 +141,7 @@ fun AboutScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
+                    .couiVerticalScroll(rememberScrollState())
                     .padding(
                         top = innerPadding.calculateTopPadding() + 8.dp,
                         bottom = innerPadding.calculateBottomPadding() + 16.dp
@@ -145,18 +151,16 @@ fun AboutScreen(
             AppHeader(versionName = versionName, versionCode = versionCode)
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ---------- 简介 ----------
-            SmallTitle(text = AppStrings.get(R.string.vm_about_intro_title))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            // ---------- 简介（COUI-Kit 设置域统一体系） ----------
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.vm_about_intro_title),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    CardIcon(Icons.Outlined.Cloud)
+                    CardIcon(rememberSymbolVector(MiuixIcons.Symbol.CloudFill))
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(
@@ -176,69 +180,62 @@ fun AboutScreen(
             }
 
             // ---------- 支持平台 ----------
-            SmallTitle(text = AppStrings.get(R.string.vm_about_supported_platforms))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.vm_about_supported_platforms),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
                 PlatformContent()
             }
 
             // ---------- 功能特性 ----------
-            SmallTitle(text = AppStrings.get(R.string.vm_about_features))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.vm_about_features),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
                 FeatureContent()
             }
 
             // ---------- 技术栈 ----------
-            SmallTitle(text = AppStrings.get(R.string.vm_about_tech_stack))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.vm_about_tech_stack),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
                 TechContent()
             }
 
             // ---------- 相关操作 ----------
-            SmallTitle(text = AppStrings.get(R.string.vm_link_open_shortcuts))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.vm_link_open_shortcuts),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
-                ArrowPreference(
+                CouiSettingsNavigationRow(
                     title = AppStrings.get(R.string.vm_about_preview_onboarding_title),
                     summary = AppStrings.get(R.string.vm_about_preview_onboarding_desc),
-                    onClick = onPreviewOnboarding
+                    position = CouiRowPosition.First,
+                    onClick = onPreviewOnboarding,
                 )
-                ArrowPreference(
+                CouiSettingsDivider()
+                CouiSettingsNavigationRow(
                     title = AppStrings.get(R.string.rs_open_source_repo),
                     summary = AppLinks.GITHUB_REPO_DISPLAY,
+                    position = CouiRowPosition.Last,
                     onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO))
                         context.startActivity(intent)
-                    }
+                    },
                 )
             }
 
             // ---------- 免责声明 ----------
-            SmallTitle(text = AppStrings.get(R.string.rs_disclaimer_title))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.rs_disclaimer_title),
+                modifier = Modifier.padding(bottom = 16.dp),
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    CardIcon(Icons.Outlined.Shield)
+                    CardIcon(rememberSymbolVector(MiuixIcons.Symbol.PrivacySecurity))
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(

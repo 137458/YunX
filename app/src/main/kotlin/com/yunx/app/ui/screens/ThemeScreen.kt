@@ -64,9 +64,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -98,13 +95,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.itos.coui.chip.CouiChipDefaults
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.segmentbutton.SegmentedControl
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.R
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.CouiRowPosition
 import com.yunx.app.ui.components.CouiSettingsChip
+import com.yunx.app.ui.components.CouiSettingsDivider
+import com.yunx.app.ui.components.CouiSettingsGroup
+import com.yunx.app.ui.components.CouiSettingsSwitchRow
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.rememberBlurBackdrop
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.readableSeedForeground
 import com.yunx.app.ui.theme.rememberSquircleShape
@@ -113,6 +117,13 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Slider
@@ -206,6 +217,7 @@ fun ThemeScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -236,18 +248,16 @@ fun ThemeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .verticalScroll(rememberScrollState())
+                    .couiVerticalScroll(rememberScrollState())
                     .padding(
                         top = innerPadding.calculateTopPadding() + 8.dp,
                         bottom = innerPadding.calculateBottomPadding() + 16.dp
                     )
             ) {
-            // ---------- 外观模式 ----------
-            SmallTitle(text = AppStrings.get(R.string.section_appearance_mode))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+            // ---------- 外观模式（COUI-Kit 设置域统一体系） ----------
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.section_appearance_mode),
+                modifier = Modifier.padding(bottom = 16.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -269,8 +279,9 @@ fun ThemeScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                CouiSettingsDivider()
                 // AMOLED 纯黑：只在深色外观下有意义，浅色时禁用并由 summary 说明原因
-                SwitchPreference(
+                CouiSettingsSwitchRow(
                     checked = AppThemeManager.isAmoled,
                     onCheckedChange = { AppThemeManager.setAmoled(context, it) },
                     title = AppStrings.get(R.string.theme_amoled_switch),
@@ -281,12 +292,14 @@ fun ThemeScreen(
                     },
                     enabled = darkAppearance
                 )
+                CouiSettingsDivider()
                 // Miuix 全局平滑圆角开关（驱动 LocalSquircleEnabled）
-                SwitchPreference(
+                CouiSettingsSwitchRow(
                     checked = AppThemeManager.squircleEnabled,
                     onCheckedChange = { AppThemeManager.setSquircleEnabled(context, it) },
                     title = AppStrings.get(R.string.theme_squircle_switch),
-                    summary = AppStrings.get(R.string.theme_squircle_desc)
+                    summary = AppStrings.get(R.string.theme_squircle_desc),
+                    position = CouiRowPosition.Last,
                 )
             }
 
@@ -294,27 +307,26 @@ fun ThemeScreen(
             ThemePreviewCard()
 
             // ---------- 主题色彩 ----------
-            SmallTitle(text = AppStrings.get(R.string.theme_color_palette_label))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.theme_color_palette_label),
+                modifier = Modifier.padding(bottom = 16.dp),
             ) {
-                // 动态色彩开关（仅 Android 12+）：Miuix 规范使用 SwitchPreference
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    SwitchPreference(
-                        title = AppStrings.get(R.string.theme_color_dynamic_switch),
-                        summary = AppStrings.get(R.string.theme_color_dynamic_hint),
-                        checked = AppThemeManager.colorMode == 0,
-                        onCheckedChange = { on ->
-                            AppThemeManager.setColorMode(context, if (on) 0 else 1)
-                        }
-                    )
-                }
+                // minSdk 已为 31（Android 12+），动态色彩全支持
+                CouiSettingsSwitchRow(
+                    title = AppStrings.get(R.string.theme_color_dynamic_switch),
+                    summary = AppStrings.get(R.string.theme_color_dynamic_hint),
+                    checked = AppThemeManager.colorMode == 0,
+                    position = CouiRowPosition.First,
+                    onCheckedChange = { on ->
+                        AppThemeManager.setColorMode(context, if (on) 0 else 1)
+                    }
+                )
 
                 // 主题色选择（动态色彩开启时折叠）
                 AnimatedVisibility(visible = effectiveColorMode != 0) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column {
+                        CouiSettingsDivider()
+                        Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 text = AppStrings.get(R.string.theme_recommended_colors),
                                 style = MiuixTheme.textStyles.body2,
@@ -350,67 +362,69 @@ fun ThemeScreen(
                             }
                         }
                     }
+                }
 
                 // 调色板风格与色彩规范（仅 Monet 动态色彩或自定义种子色时生效，见 Miuix 官方主题文档）
                 AnimatedVisibility(visible = effectiveColorMode == 0 || effectiveColorMode == 2) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(
-                            text = AppStrings.get(R.string.theme_palette_style_label),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val paletteEntries = remember { ThemePaletteStyle.entries }
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 2.dp)
-                        ) {
-                            itemsIndexed(paletteEntries) { index, style ->
-                                val selected = AppThemeManager.paletteStyleIndex == index
-                                CouiSettingsChip(
-                                    text = style.name,
-                                    onClick = { AppThemeManager.setPaletteStyleIndex(context, index) },
-                                    colors = if (selected) {
-                                        CouiChipDefaults.colors().copy(
-                                            container = MiuixTheme.colorScheme.primary,
-                                            content = MiuixTheme.colorScheme.onPrimary
-                                        )
-                                    } else {
-                                        CouiChipDefaults.colors()
-                                    }
-                                )
+                    Column {
+                        CouiSettingsDivider()
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(
+                                text = AppStrings.get(R.string.theme_palette_style_label),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            val paletteEntries = remember { ThemePaletteStyle.entries }
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                contentPadding = PaddingValues(vertical = 2.dp)
+                            ) {
+                                itemsIndexed(paletteEntries) { index, style ->
+                                    val selected = AppThemeManager.paletteStyleIndex == index
+                                    CouiSettingsChip(
+                                        text = style.name,
+                                        onClick = { AppThemeManager.setPaletteStyleIndex(context, index) },
+                                        colors = if (selected) {
+                                            CouiChipDefaults.colors().copy(
+                                                container = MiuixTheme.colorScheme.primary,
+                                                content = MiuixTheme.colorScheme.onPrimary
+                                            )
+                                        } else {
+                                            CouiChipDefaults.colors()
+                                        }
+                                    )
+                                }
                             }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = AppStrings.get(R.string.theme_color_spec_label),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SegmentedControl(
+                                labels = listOf("Spec 2021", "Spec 2025"),
+                                selectedIndex = if (AppThemeManager.useSpec2025) 1 else 0,
+                                onSelected = { AppThemeManager.setUseSpec2025(context, it == 1) },
+                                small = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = AppStrings.get(R.string.theme_color_spec_hint),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceSecondary
+                            )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = AppStrings.get(R.string.theme_color_spec_label),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        SegmentedControl(
-                            labels = listOf("Spec 2021", "Spec 2025"),
-                            selectedIndex = if (AppThemeManager.useSpec2025) 1 else 0,
-                            onSelected = { AppThemeManager.setUseSpec2025(context, it == 1) },
-                            small = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = AppStrings.get(R.string.theme_color_spec_hint),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceSecondary
-                        )
                     }
                 }
             }
 
             // ---------- 底部导航栏 ----------
-            SmallTitle(text = AppStrings.get(R.string.theme_bottom_bar_section))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.theme_bottom_bar_section),
+                modifier = Modifier.padding(bottom = 16.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -437,11 +451,9 @@ fun ThemeScreen(
             }
 
             // ---------- 桌面图标 ----------
-            SmallTitle(text = AppStrings.get(R.string.section_desktop_icon))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+            CouiSettingsGroup(
+                title = AppStrings.get(R.string.section_desktop_icon),
+                modifier = Modifier.padding(bottom = 16.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -479,16 +491,16 @@ fun ThemeScreen(
         }
     }
 
-    // 自定义调色盘（Miuix OverlayDialog）
-    if (showColorPicker) {
-        ColorPickerDialog(
-            initialColor = AppThemeManager.seedColor,
-            onDismiss = { showColorPicker = false },
-            onColorSelected = { color ->
-                AppThemeManager.setSeedColor(context, color)
-                showColorPicker = false
-            }
-        )
+    // 自定义调色盘（常驻 Miuix OverlayDialog + miuix-glass 玻璃表面，保留入退场动画）
+    ColorPickerDialog(
+        show = showColorPicker,
+        initialColor = AppThemeManager.seedColor,
+        onDismiss = { showColorPicker = false },
+        onColorSelected = { color ->
+            AppThemeManager.setSeedColor(context, color)
+            showColorPicker = false
+        }
+    )
     }
 }
 
@@ -499,17 +511,11 @@ fun ThemeScreen(
 @Composable
 private fun ThemePreviewCard() {
     val colors = MiuixTheme.colorScheme
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, bottom = 16.dp)
+    CouiSettingsGroup(
+        title = AppStrings.get(R.string.theme_preview_title),
+        modifier = Modifier.padding(bottom = 16.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = AppStrings.get(R.string.theme_preview_title),
-                style = MiuixTheme.textStyles.subtitle,
-                color = colors.onSurface
-            )
             Text(
                 text = AppStrings.get(R.string.theme_preview_desc),
                 style = MiuixTheme.textStyles.body2,
@@ -574,14 +580,16 @@ private fun PreviewSwatch(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val swatchShape = rememberSquircleShape(8.dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(24.dp)
-                .clip(swatchShape)
-                .background(color)
-                .border(1.dp, MiuixTheme.colorScheme.dividerLine, swatchShape)
+                .squircleBackground(color = color, cornerRadius = 8.dp)
+                .squircleBorder(
+                    width = 1.dp,
+                    color = MiuixTheme.colorScheme.dividerLine,
+                    cornerRadius = 8.dp,
+                )
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -623,7 +631,7 @@ internal fun ColorSelectionItem(
         ) {
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Outlined.Check,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Ok),
                     contentDescription = null,
                     tint = readableSeedForeground(Color(color.toInt())),
                     modifier = Modifier.size(22.dp)
@@ -671,7 +679,7 @@ private fun CustomColorButton(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.Palette,
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Theme),
                 contentDescription = null,
                 tint = if (isSelected) {
                     readableSeedForeground(Color(customColor.toInt()))
@@ -694,11 +702,12 @@ private fun CustomColorButton(
 
 @Composable
 internal fun ColorPickerDialog(
+    show: Boolean = true,
     initialColor: Long,
     onDismiss: () -> Unit,
     onColorSelected: (Long) -> Unit
 ) {
-    var currentColor by remember { mutableStateOf(Color(initialColor.toInt())) }
+    var currentColor by remember(show, initialColor) { mutableStateOf(Color(initialColor.toInt())) }
     val hexState = rememberTextFieldState(initialText = colorToHex(currentColor).removePrefix("#"))
     // 外部拖动取色器时回写 HEX 输入框；用户手输满 6 位时反向更新色块
     LaunchedEffect(currentColor) {
@@ -719,8 +728,9 @@ internal fun ColorPickerDialog(
     }
 
     OverlayDialog(
-        show = true,
+        show = show,
         title = AppStrings.get(R.string.theme_custom_color_title),
+        surface = glassDialogSurface(backdrop = LocalBlurBackdrop.current),
         onDismissRequest = onDismiss
     ) {
         Column(
@@ -857,7 +867,7 @@ private fun AppIconOption(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Check,
+                        imageVector = rememberSymbolVector(MiuixIcons.Symbol.Ok),
                         contentDescription = AppStrings.get(R.string.content_desc_selected),
                         tint = MiuixTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)

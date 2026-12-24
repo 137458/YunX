@@ -30,22 +30,14 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +45,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
@@ -78,20 +68,22 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiSingleChoiceItem
-import com.itos.coui.dialog.LoadingDialog
 import com.itos.coui.dialog.SingleChoiceDialog
-import com.itos.coui.menu.rememberCouiWindowBackdrop
+import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.sheet.CouiSheetButton
-import com.itos.coui.theme.CouiTheme
-import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.CouiAdaptiveBottomSheet
 import com.yunx.app.ui.components.CouiAdaptiveDialog
+import com.yunx.app.ui.components.CouiAdaptiveLoadingDialog
+import com.yunx.app.ui.components.CouiRowPosition
 import com.yunx.app.ui.components.CouiSettingsDivider
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsNavigationRow
+import com.yunx.app.ui.components.CouiSettingsRadioRow
+import com.yunx.app.ui.components.CouiSettingsSliderRow
 import com.yunx.app.ui.components.CouiSettingsSwitchRow
-import com.yunx.app.ui.components.rememberCouiDialogPlacement
+import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.SyncedPasswordField
+import com.yunx.app.ui.components.rememberCouiDialogPlacement
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.LocaleController
@@ -104,21 +96,9 @@ import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 可选的下载线程数档位（最高 512） */
@@ -161,7 +141,6 @@ private fun openNotificationSettings(context: Context) {
  * 设置页：下载策略 + 主题外观 + 检查更新 + 日志与认证备份。
  * 基于 Miuix 规范重构：Card 分组包裹，miuix-preference 驱动，SliderPreference 内嵌策略控制。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
@@ -294,53 +273,57 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .verticalScroll(rememberScrollState())
+            .couiVerticalScroll(rememberScrollState())
             .padding(
                 top = scaffoldPadding.calculateTopPadding() + 8.dp,
                 bottom = scaffoldPadding.calculateBottomPadding() + 16.dp
             )
     ) {
-        // ---------- 分类 1: 下载 ----------
-        SmallTitle(text = AppStrings.get(R.string.csa_download))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        // ---------- 分类 1: 下载（COUI-Kit 全量统一） ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.csa_download),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_download_threads),
                 summary = AppStrings.get(R.string.settings_download_threads_desc_note),
-                onClick = { showThreadsSheet.value = true }
+                position = CouiRowPosition.First,
+                onClick = { showThreadsSheet.value = true },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_download_dir),
                 summary = downloadDirUri?.let { AppStrings.get(R.string.settings_download_dir_desc_custom, DownloadSaver.safDirDisplay(it)) }
                     ?: AppStrings.get(R.string.settings_download_dir_system_default),
-                onClick = { dirLauncher.launch(null) }
+                onClick = { dirLauncher.launch(null) },
             )
             if (downloadDirUri != null) {
-                ArrowPreference(
+                CouiSettingsDivider()
+                CouiSettingsNavigationRow(
                     title = AppStrings.get(R.string.settings_download_dir_reset),
                     summary = AppStrings.get(R.string.settings_download_dir_reset_desc),
                     onClick = {
                         downloadDirUri = null
                         settingsRepo.downloadDirUri = null
                         SnackbarController.show(AppStrings.get(R.string.snack_download_dir_reset))
-                    }
+                    },
                 )
             }
-            SliderPreference(
+            CouiSettingsDivider()
+            CouiSettingsSliderRow(
                 value = maxConcurrent.toFloat(),
                 // 拖动过程只更新本地状态，松手（onValueChangeFinished）才落盘，避免每帧写 SharedPreferences
                 onValueChange = { maxConcurrent = it.roundToInt().coerceIn(1, 8) },
                 onValueChangeFinished = { settingsRepo.maxConcurrentDownloads = maxConcurrent },
                 valueRange = 1f..8f,
                 steps = 6,
+                showTickMarks = true,
                 title = AppStrings.get(R.string.settings_max_tasks),
                 summary = AppStrings.getQuantity(R.plurals.settings_max_tasks_desc_bg, maxConcurrent, maxConcurrent),
-                valueText = AppStrings.get(R.string.settings_value_task_count, maxConcurrent)
+                valueText = AppStrings.get(R.string.settings_value_task_count, maxConcurrent),
             )
-            SliderPreference(
+            CouiSettingsDivider()
+            CouiSettingsSliderRow(
                 value = (speedLimitBps / (1024 * 1024)).toFloat(),
                 onValueChange = { mb -> speedLimitBps = mb.roundToLong() * 1024 * 1024 },
                 onValueChangeFinished = { settingsRepo.downloadSpeedLimit = speedLimitBps },
@@ -348,19 +331,22 @@ fun SettingsScreen(
                 steps = 29,
                 title = AppStrings.get(R.string.settings_speed_limit),
                 summary = speedLimitText(speedLimitBps),
-                valueText = if (speedLimitBps <= 0) AppStrings.get(R.string.option_speed_unlimited) else "${speedLimitBps / (1024 * 1024)} MB/s"
+                valueText = if (speedLimitBps <= 0) AppStrings.get(R.string.option_speed_unlimited) else "${speedLimitBps / (1024 * 1024)} MB/s",
             )
-            SliderPreference(
+            CouiSettingsDivider()
+            CouiSettingsSliderRow(
                 value = retryCount.toFloat(),
                 onValueChange = { retryCount = it.roundToInt().coerceIn(0, 10) },
                 onValueChangeFinished = { settingsRepo.downloadRetryCount = retryCount },
                 valueRange = 0f..10f,
                 steps = 9,
+                showTickMarks = true,
                 title = AppStrings.get(R.string.settings_auto_retry),
                 summary = if (retryCount == 0) AppStrings.get(R.string.settings_auto_retry_desc_never) else AppStrings.get(R.string.settings_auto_retry_desc, retryCount),
-                valueText = if (retryCount == 0) AppStrings.get(R.string.settings_auto_retry_value_never) else AppStrings.get(R.string.settings_auto_retry_value_times, retryCount)
+                valueText = if (retryCount == 0) AppStrings.get(R.string.settings_auto_retry_value_never) else AppStrings.get(R.string.settings_auto_retry_value_times, retryCount),
             )
-            SwitchPreference(
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
                 checked = keepLocked,
                 onCheckedChange = { checked ->
                     keepLocked = checked
@@ -373,9 +359,10 @@ fun SettingsScreen(
                     }
                 },
                 title = AppStrings.get(R.string.settings_keep_downloading),
-                summary = AppStrings.get(R.string.settings_keep_downloading_desc_short)
+                summary = AppStrings.get(R.string.settings_keep_downloading_desc_short),
             )
-            SwitchPreference(
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
                 checked = showSpeed,
                 onCheckedChange = { checked ->
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -395,50 +382,49 @@ fun SettingsScreen(
                     !notificationsEnabled -> AppStrings.get(R.string.settings_notification_progress_desc_no_perm)
                     showSpeed -> AppStrings.get(R.string.settings_notification_progress_desc_on)
                     else -> AppStrings.get(R.string.settings_notification_progress_desc_simple)
-                }
+                },
             )
-            // 多账号下载（实验性）：这里只做入口，两个开关在独立页面里改（开启前有二次风险确认）；
-            // 「实验性」徽标只标在里面那两个开关上，入口这一行不重复标
-            ArrowPreference(
+            CouiSettingsDivider()
+            // 多账号下载（实验性）：这里只做入口，两个开关在独立页面里改（开启前有二次风险确认）
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.dl_ma_title),
                 summary = AppStrings.get(R.string.settings_multi_account_download_desc),
+                position = CouiRowPosition.Last,
                 onClick = onMultiAccountDownloadClick,
-                modifier = multiAccountRowModifier
+                modifier = multiAccountRowModifier,
             )
         }
 
         // ---------- 分类 2: 外观 ----------
-        SmallTitle(text = AppStrings.get(R.string.section_appearance))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.section_appearance),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.theme_title),
                 summary = AppStrings.get(R.string.settings_theme_entry_desc),
-                onClick = onThemeClick
+                position = CouiRowPosition.Single,
+                onClick = onThemeClick,
             )
         }
 
         // ---------- 分类 2.5: 语言 ----------
-        SmallTitle(text = stringResource(R.string.section_language))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        CouiSettingsGroup(
+            title = stringResource(R.string.section_language),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = stringResource(R.string.settings_language),
                 summary = stringResource(
                     R.string.settings_language_desc,
                     stringResource(LocaleController.language.labelRes)
                 ),
-                onClick = onLanguageClick
+                position = CouiRowPosition.Single,
+                onClick = onLanguageClick,
             )
         }
 
-        // ---------- 分类 3: 通用（COUI-Kit） ----------
+        // ---------- 分类 3: 通用 ----------
         CouiSettingsGroup(
             title = AppStrings.get(R.string.section_general),
             footer = AppStrings.get(R.string.settings_general_footer),
@@ -456,6 +442,7 @@ fun SettingsScreen(
                 } else {
                     AppStrings.get(R.string.settings_thumbnails_desc_off)
                 },
+                position = CouiRowPosition.First,
             )
             CouiSettingsDivider()
             CouiSettingsSwitchRow(
@@ -495,66 +482,65 @@ fun SettingsScreen(
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_export_log),
                 summary = AppStrings.get(R.string.settings_export_log_desc),
+                position = CouiRowPosition.Last,
                 onClick = { showLogSheet.value = true },
             )
         }
 
         // ---------- 分类 4: 认证备份 ----------
-        SmallTitle(text = AppStrings.get(R.string.section_auth_backup))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.section_auth_backup),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_export_auth),
                 summary = AppStrings.get(R.string.settings_export_auth_desc),
-                onClick = { showExportAuthDialog = true }
+                position = CouiRowPosition.First,
+                onClick = { showExportAuthDialog = true },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_import_auth),
                 summary = AppStrings.get(R.string.settings_import_auth_desc),
-                onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }
+                position = CouiRowPosition.Last,
+                onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
             )
         }
 
         // ---------- 分类 5: 链接唤起 ----------
-        SmallTitle(text = AppStrings.get(R.string.vm_link_open_title))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.vm_link_open_title),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_link_open),
                 summary = AppStrings.get(R.string.settings_link_open_desc),
+                position = CouiRowPosition.Single,
                 onClick = onLinkOpenClick,
-                modifier = linkOpenRowModifier
+                modifier = linkOpenRowModifier,
             )
         }
 
         // ---------- 分类 6: 关于 ----------
-        SmallTitle(text = AppStrings.get(R.string.section_about))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = CardGap)
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.section_about),
+            modifier = Modifier.padding(bottom = CardGap),
         ) {
-            ArrowPreference(
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.vm_about_title),
                 summary = AppStrings.get(R.string.settings_about_app_desc),
+                position = CouiRowPosition.First,
                 onClick = onAboutClick,
-                modifier = Modifier.combinedClickable(
-                    onClick = onAboutClick,
-                    onLongClick = { showDevMenuSheet.value = true }
-                )
+                onLongClick = { showDevMenuSheet.value = true },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.vm_support_title),
                 summary = AppStrings.get(R.string.settings_support_dev_desc),
-                onClick = onSupportClick
+                onClick = onSupportClick,
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_qq_group),
                 summary = AppStrings.get(R.string.settings_qq_group_desc, AppLinks.QQ_GROUP),
                 onClick = {
@@ -564,24 +550,17 @@ fun SettingsScreen(
                         SnackbarController.show(AppStrings.get(R.string.rs_qq_not_installed, AppLinks.QQ_GROUP))
                     }
                 },
-                modifier = Modifier.combinedClickable(
-                    onClick = {
-                        if (!AppLinks.openQQGroup(context)) {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            clipboard.setPrimaryClip(ClipData.newPlainText("qq_group", AppLinks.QQ_GROUP))
-                            SnackbarController.show(AppStrings.get(R.string.rs_qq_not_installed, AppLinks.QQ_GROUP))
-                        }
-                    },
-                    onLongClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("qq_group", AppLinks.QQ_GROUP))
-                        SnackbarController.show(AppStrings.get(R.string.snack_qq_group_copied, AppLinks.QQ_GROUP))
-                    }
-                )
+                onLongClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("qq_group", AppLinks.QQ_GROUP))
+                    SnackbarController.show(AppStrings.get(R.string.snack_qq_group_copied, AppLinks.QQ_GROUP))
+                },
             )
-            ArrowPreference(
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.settings_github_repo),
                 summary = AppStrings.get(R.string.settings_github_repo_desc, AppLinks.GITHUB_REPO_DISPLAY),
+                position = CouiRowPosition.Last,
                 onClick = {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.GITHUB_REPO)))
@@ -590,7 +569,7 @@ fun SettingsScreen(
                         clipboard.setPrimaryClip(ClipData.newPlainText("github_repo", AppLinks.GITHUB_REPO))
                         SnackbarController.show(AppStrings.get(R.string.settings_github_repo_no_browser, AppLinks.GITHUB_REPO))
                     }
-                }
+                },
             )
         }
     }
@@ -610,6 +589,7 @@ fun SettingsScreen(
         ) {
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.dialog_log_share),
+                position = CouiRowPosition.First,
                 onClick = {
                     showLogSheet.value = false
                     scope.launch {
@@ -636,6 +616,7 @@ fun SettingsScreen(
             CouiSettingsDivider()
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.dialog_log_clear),
+                position = CouiRowPosition.Last,
                 onClick = {
                     showLogSheet.value = false
                     scope.launch {
@@ -662,6 +643,7 @@ fun SettingsScreen(
         ) {
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.dialog_dev_show_update),
+                position = CouiRowPosition.First,
                 onClick = {
                     showDevMenuSheet.value = false
                     // 预览走主页面同一弹窗：不再在本页维护第二份更新状态
@@ -726,6 +708,7 @@ fun SettingsScreen(
             CouiSettingsDivider()
             CouiSettingsNavigationRow(
                 title = AppStrings.get(R.string.dialog_log_export_zip),
+                position = CouiRowPosition.Last,
                 onClick = {
                     showDevMenuSheet.value = false
                     scope.launch {
@@ -894,21 +877,13 @@ fun SettingsScreen(
     )
 
     // 导出/导入处理中：COUI 原生 LoadingDialog（常驻组合，API 33+ 自动模糊材质）
-    val loadingBackdrop = rememberCouiWindowBackdrop()
-    val loadingMaterial = if (CouiDialogDefaults.isMaterialSupported() && loadingBackdrop != null) {
-        CouiDialogDefaults.material(CouiTheme.isDark)
-    } else {
-        null
-    }
-    LoadingDialog(
+    CouiAdaptiveLoadingDialog(
         visible = isExporting || isImporting,
         message = if (isExporting) {
             AppStrings.get(R.string.loading_exporting_auth)
         } else {
             AppStrings.get(R.string.loading_importing_auth)
         },
-        material = loadingMaterial,
-        backdrop = loadingBackdrop,
     )
 
     // 锁屏保持下载：引导加入「忽略电池优化」白名单（COUI 自适应 Dialog）
@@ -939,7 +914,7 @@ fun SettingsScreen(
     )
 }
 
-/** 导出认证弹窗：AES 加密密码 + 导出范围（仅已登录 / 全部绑定） */
+/** 导出认证弹窗（COUI 自适应 Dialog）：AES 加密密码 + 导出范围（仅已登录 / 全部绑定） */
 @Composable
 private fun ExportAuthDialog(
     show: Boolean,
@@ -948,22 +923,28 @@ private fun ExportAuthDialog(
 ) {
     var password by remember { mutableStateOf("") }
     var onlyLoggedIn by remember { mutableStateOf(true) }
-    OverlayDialog(
-        show = show,
+    CouiAdaptiveDialog(
+        visible = show,
         title = AppStrings.get(R.string.settings_export_auth),
-        onDismissRequest = onDismiss
+        message = AppStrings.get(R.string.dialog_export_auth_hint),
+        onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = AppStrings.get(R.string.action_export),
+            style = CouiDialogActionStyle.Primary,
+            enabled = password.length >= 8,
+            onClick = { onConfirm(password, onlyLoggedIn) },
+        ),
+        dismissAction = CouiDialogAction(
+            text = AppStrings.get(R.string.csa_cancel),
+            onClick = onDismiss,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_export_auth_hint),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary
-            )
             SyncedPasswordField(
                 value = password,
                 onValueChange = { password = it },
@@ -977,40 +958,26 @@ private fun ExportAuthDialog(
                 style = MiuixTheme.textStyles.subtitle,
                 color = MiuixTheme.colorScheme.primary
             )
-            // 导出范围改用 miuix-preference 单选行：整行即命中区，交互与主题样式由组件统一负责
-            RadioButtonPreference(
-                title = AppStrings.get(R.string.dialog_export_scope_logged_in),
-                selected = onlyLoggedIn,
-                onClick = { onlyLoggedIn = true }
-            )
-            RadioButtonPreference(
-                title = AppStrings.get(R.string.dialog_export_scope_all),
-                selected = !onlyLoggedIn,
-                onClick = { onlyLoggedIn = false }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
+            Column(modifier = Modifier.selectableGroup()) {
+                CouiSettingsRadioRow(
+                    title = AppStrings.get(R.string.dialog_export_scope_logged_in),
+                    selected = onlyLoggedIn,
+                    position = CouiRowPosition.First,
+                    onClick = { onlyLoggedIn = true },
                 )
-                Button(
-                    onClick = { onConfirm(password, onlyLoggedIn) },
-                    enabled = password.length >= 8,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(AppStrings.get(R.string.action_export))
-                }
+                CouiSettingsDivider()
+                CouiSettingsRadioRow(
+                    title = AppStrings.get(R.string.dialog_export_scope_all),
+                    selected = !onlyLoggedIn,
+                    position = CouiRowPosition.Last,
+                    onClick = { onlyLoggedIn = false },
+                )
             }
         }
     }
 }
 
-/** 导入加密备份弹窗：输入解密密码 */
+/** 导入加密备份弹窗（COUI 自适应 Dialog）：输入解密密码 */
 @Composable
 private fun ImportAuthDialog(
     show: Boolean,
@@ -1018,22 +985,27 @@ private fun ImportAuthDialog(
     onConfirm: (password: String) -> Unit
 ) {
     var password by remember { mutableStateOf("") }
-    OverlayDialog(
-        show = show,
+    CouiAdaptiveDialog(
+        visible = show,
         title = AppStrings.get(R.string.settings_import_auth),
-        onDismissRequest = onDismiss
+        message = AppStrings.get(R.string.dialog_import_auth_hint),
+        onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = AppStrings.get(R.string.action_decrypt_import),
+            style = CouiDialogActionStyle.Primary,
+            enabled = password.isNotBlank(),
+            onClick = { onConfirm(password) },
+        ),
+        dismissAction = CouiDialogAction(
+            text = AppStrings.get(R.string.csa_cancel),
+            onClick = onDismiss,
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(top = 8.dp, bottom = 12.dp),
         ) {
-            Text(
-                text = AppStrings.get(R.string.dialog_import_auth_hint),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary
-            )
             SyncedPasswordField(
                 value = password,
                 onValueChange = { password = it },
@@ -1042,24 +1014,6 @@ private fun ImportAuthDialog(
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                TextButton(
-                    text = AppStrings.get(R.string.csa_cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
-                )
-                Button(
-                    onClick = { onConfirm(password) },
-                    enabled = password.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(AppStrings.get(R.string.action_decrypt_import))
-                }
-            }
         }
     }
 }
