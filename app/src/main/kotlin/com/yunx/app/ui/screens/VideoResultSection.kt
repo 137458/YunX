@@ -76,6 +76,7 @@ import com.yunx.app.ui.preview.PreviewLauncher
 import com.yunx.app.ui.preview.PreviewMedia
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
 import java.text.SimpleDateFormat
@@ -586,7 +587,7 @@ private fun InlineVideoPlayer(media: PreviewMedia, modifier: Modifier = Modifier
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(SquircleShape(16.dp)),
+            .clip(rememberSquircleShape(16.dp)),
         color = MiuixTheme.colorScheme.surfaceContainer
     ) {
         MediaPlayerPane(

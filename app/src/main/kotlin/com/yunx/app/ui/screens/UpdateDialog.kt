@@ -66,6 +66,7 @@ import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.MarkdownText
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.FileInputStream
 import java.io.InputStream
@@ -370,7 +371,7 @@ private fun DownloadProgress(plan: UpdateDialogPlan, state: UpdateDialogState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(SquircleShape(12.dp))
+            .clip(rememberSquircleShape(12.dp))
             .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.08f))
             .padding(12.dp),
     ) {
@@ -420,12 +421,12 @@ private fun NotesSection(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(SquircleShape(14.dp))
+            .clip(rememberSquircleShape(14.dp))
             .background(MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f))
             .border(
                 0.5.dp,
                 MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.25f),
-                SquircleShape(14.dp),
+                rememberSquircleShape(14.dp),
             )
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
@@ -466,7 +467,7 @@ private fun DialogTextLink(text: String, color: Color, onClick: () -> Unit) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(SquircleShape(6.dp))
+            .clip(rememberSquircleShape(6.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
     )

@@ -23,7 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
-import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -42,7 +42,7 @@ internal fun ExperimentalBadge(
     Surface(
         modifier = modifier,
         color = MiuixTheme.colorScheme.primaryContainer,
-        shape = SquircleShape(6.dp)
+        shape = rememberSquircleShape(6.dp)
     ) {
         Text(
             text = text,

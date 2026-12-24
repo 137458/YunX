@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.findViewTreeNavigationEventDispatcherOwner
 import com.itos.coui.theme.LocalCouiDarkTheme
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -43,10 +44,6 @@ import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 private val AmoledSurfaceVariant = Color(0xFF121212)
 private val AmoledSurfaceContainerHigh = Color(0xFF1E1E1E)
 private val AmoledSurfaceContainerHighest = Color(0xFF2C2C2C)
-
-/** 当前没有对应的设置项：构建控制器时固定使用默认调色板风格与 2021 色彩规范 */
-private const val DEFAULT_PALETTE_STYLE_INDEX = 0
-private const val DEFAULT_USE_SPEC_2025 = false
 
 /**
  * AMOLED 纯黑覆盖：把背景/表面压到纯黑，仅保留容器高层的灰阶用于区分分组。
@@ -136,14 +133,17 @@ fun ComposeEmptyActivityTheme(
     val colorMode = AppThemeManager.colorMode
     val seedColor = AppThemeManager.seedColor
     val isAmoled = AppThemeManager.isAmoled
-    val miuixController = remember(darkMode, colorMode, seedColor, isAmoled) {
+    val paletteStyleIndex = AppThemeManager.paletteStyleIndex
+    val useSpec2025 = AppThemeManager.useSpec2025
+    val squircleEnabled = AppThemeManager.squircleEnabled
+    val miuixController = remember(darkMode, colorMode, seedColor, isAmoled, paletteStyleIndex, useSpec2025) {
         buildMiuixThemeController(
             darkMode = darkMode,
             colorMode = colorMode,
             seedColor = seedColor,
             isAmoled = isAmoled,
-            paletteStyleIndex = DEFAULT_PALETTE_STYLE_INDEX,
-            useSpec2025 = DEFAULT_USE_SPEC_2025
+            paletteStyleIndex = paletteStyleIndex,
+            useSpec2025 = useSpec2025
         )
     }
 
@@ -227,9 +227,13 @@ fun ComposeEmptyActivityTheme(
                 colorScheme = md3Colors,
                 typography = Typography,
                 content = {
-                    // 只提供宿主的明暗状态，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；
+                    // 只提供宿主的明暗状态与平滑圆角总开关，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；
                     // 不包一层固定 CouiTheme，避免覆盖 Miuix/Monet 的动态色。
-                    CompositionLocalProvider(LocalCouiDarkTheme provides isDark, content = content)
+                    CompositionLocalProvider(
+                        LocalCouiDarkTheme provides isDark,
+                        LocalSquircleEnabled provides squircleEnabled,
+                        content = content
+                    )
                 }
             )
         }

@@ -67,6 +67,7 @@ import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.YunXWavyLoading
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.VideoAccountViewModel
 import com.yunx.app.util.DiagnosticLog
 import com.yunx.app.util.webview.alignClientHintsWith
@@ -366,7 +367,7 @@ fun VideoLoginScreen(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(28.dp),
-                    shape = SquircleShape(16.dp),
+                    shape = rememberSquircleShape(16.dp),
                     color = MiuixTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Column(

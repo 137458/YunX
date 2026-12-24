@@ -53,6 +53,18 @@ object AppThemeManager {
     var isAmoled by mutableStateOf(false)
         private set
 
+    /** Miuix 调色板风格下标（对应 ThemePaletteStyle.entries，默认 0 = TonalSpot） */
+    var paletteStyleIndex by mutableStateOf(SettingsRepository.DEFAULT_PALETTE_STYLE_INDEX)
+        private set
+
+    /** 是否启用 Miuix Material Spec 2025 色彩规范 */
+    var useSpec2025 by mutableStateOf(false)
+        private set
+
+    /** 是否启用 Miuix 平滑圆角（Squircle） */
+    var squircleEnabled by mutableStateOf(true)
+        private set
+
     /** 文件名是否多行显示 */
     var fileNameMultiLine by mutableStateOf(false)
         private set
@@ -114,6 +126,9 @@ object AppThemeManager {
         seedColor = s.themeSeedColor
         bottomBarStyle = s.bottomBarStyle
         isAmoled = s.isAmoled
+        paletteStyleIndex = s.themePaletteStyle
+        useSpec2025 = s.themeUseSpec2025
+        squircleEnabled = s.squircleEnabled
         fileNameMultiLine = s.fileNameMultiLine
         cloudThumbnails = s.cloudThumbnails
         clipboardSuggestEnabled = s.clipboardSuggestEnabled
@@ -164,6 +179,28 @@ object AppThemeManager {
     fun setAmoled(context: Context, value: Boolean) {
         isAmoled = value
         repo(context).isAmoled = value
+        markSynced()
+    }
+
+    /** 设置 Miuix 调色板风格下标并持久化 */
+    fun setPaletteStyleIndex(context: Context, value: Int) {
+        val coerced = value.coerceIn(0, SettingsRepository.MAX_PALETTE_STYLE_INDEX)
+        paletteStyleIndex = coerced
+        repo(context).themePaletteStyle = coerced
+        markSynced()
+    }
+
+    /** 设置是否启用 Miuix Spec 2025 色彩规范并持久化 */
+    fun setUseSpec2025(context: Context, value: Boolean) {
+        useSpec2025 = value
+        repo(context).themeUseSpec2025 = value
+        markSynced()
+    }
+
+    /** 设置是否启用平滑圆角（Squircle）并持久化 */
+    fun setSquircleEnabled(context: Context, value: Boolean) {
+        squircleEnabled = value
+        repo(context).squircleEnabled = value
         markSynced()
     }
 

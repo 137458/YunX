@@ -3,13 +3,21 @@
 ## [未发布]
 
 ### 新增
+- 主题页解锁 Miuix 0.9.5-rc06 完整色彩引擎：支持全部 10 种调色板风格（`ThemePaletteStyle`）、Material Spec 2021 / Spec 2025 色彩规范切换，以及全局平滑圆角（`LocalSquircleEnabled`）开关（全仓 22 个 UI 文件统一响应开关）。
+- 接入 COUI-Kit 17.0.3-alpha2 新组件：`Chip`（`CouiSettingsChip` + `CouiTextKind.Chip`，用于调色板风格与收藏分类弹窗）与 `Footer`（`CouiSettingsGroup.footer`，用于通用设置分组底部说明）。
 - 接入 COUI-Kit 17.0.2：初始化 `coui-material3` 宿主适配，COUI 设置分组、开关、跳转行和主题色桥接正式用于通用设置页。
 
 ### 优化
+- 升级 Miuix 至 `0.9.5-rc06`（同步升级 Kotlin `2.5.0`、KSP `2.3.16`、`navigationevent-compose 1.2.0`），移除已下线的 `miuix-icons-android`，切换至 `miuix-icons-symbol-android` 并显式声明 `miuix-squircle-android`、`miuix-glass-android`。
+- 升级 COUI-Kit 至 `17.0.3-alpha2`（JitPack 受限 group 源，三模块同版对齐）。
+- 液态玻璃与模糊管线迁移至 `miuix-material`（`RuntimeShader`、`asBrush`、`isRuntimeShaderSupported`、`EdgeStroke` / `EdgePeak.Dual` 延迟 Draw 读取），`BlurredBar` 升级为 `rememberLayerBackdrop(backgroundColor = ...)` 与原生 `progressiveTextureBlur(ProgressiveBlur.Top)`，清晰端全分辨率锐利且移除旧版离屏 `DstIn` 渐变遮罩。
+- 主题页「外观模式」「底部导航栏」「色彩规范」升级为 COUI-Kit 原生 `SegmentedControl`（API 31+ 普通填色模式，自带弹性滑动指示器与横向拖拽回弹，自动融合宿主动态色）；顶栏公告未读角标改用 Miuix 原生 `BadgedBox` + `Badge`；收藏页顶部分类筛选改用 Miuix 原生 `TabRow`；清理 `DownloadScreen`、`MediaPreviewScreen` 残留 `RoundedCornerShape(50)` 为 `CircleShape`。
+- `AndroidManifest.xml` 添加 `android.vivo_nightmode_support="false"`，按 Miuix 官方建议禁用 OriginOS 深色二次色彩转换；补齐新增主题项五语言字符串。
 - Material3 Expressive 升至稳定版 1.5.0，Compose BOM 升至 2026.11.01；COUI-Kit 与 Miuix 的依赖解析统一到 Compose 1.13.0。
 - COUI-Kit 官方要求 API 31，应用 minSdk 提升到 31；保留 Miuix 0.9.4 作为当前液态 blur 稳定基线，避免 beta/rc API 破坏现有底栏。
 
 ### 修复
+- 修复 `LanguageScreen`、`LinkOpenScreen`、`MultiAccountDownloadScreen` 将 `padding(innerPadding)` 写在 `blurBackdropSource(backdrop)` 前且缺少底色/滚动联动导致顶栏模糊采样失效的问题。
 - 合并上游路径校验、日志认证凭证脱敏、B 站语言路径、抖音图集稳定、微博原图探测和下载通知 Intent 修复。
 
 ### 重构

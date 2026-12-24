@@ -80,6 +80,7 @@ import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.ui.components.YunXWavyLoading
 import com.yunx.app.ui.components.YunXWavyProgress
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.ByteFormat
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
@@ -705,7 +706,7 @@ private fun KernelCloudSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.size(46.dp),
-                    shape = SquircleShape(16.dp),
+                    shape = rememberSquircleShape(16.dp),
                     color = MiuixTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -740,7 +741,7 @@ private fun KernelCloudSheet(
             Spacer(modifier = Modifier.height(18.dp))
 
             Surface(
-                shape = SquircleShape(12.dp),
+                shape = rememberSquircleShape(12.dp),
                 color = MiuixTheme.colorScheme.surfaceContainer
             ) {
                 Column(
@@ -1015,7 +1016,7 @@ private fun EngineSectionHeader(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(SquircleShape(12.dp))
+                .clip(rememberSquircleShape(12.dp))
                 .background(container),
             contentAlignment = Alignment.Center
         ) {
@@ -1032,7 +1033,7 @@ private fun EngineSectionHeader(
             Surface(
                 color = MiuixTheme.colorScheme.primaryContainer,
                 contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
-                shape = SquircleShape(6.dp)
+                shape = rememberSquircleShape(6.dp)
             ) {
                 Text(
                     badge,

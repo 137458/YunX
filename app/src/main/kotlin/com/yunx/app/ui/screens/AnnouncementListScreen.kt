@@ -65,6 +65,7 @@ import com.yunx.app.ui.components.YunXLoading
 import com.yunx.app.ui.theme.ListGroupGap
 import com.yunx.app.ui.theme.listGroupShape
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
@@ -304,7 +305,7 @@ private fun AnnouncementRow(
                 RemoteImage(
                     url = cover,
                     contentDescription = null,
-                    shape = SquircleShape(12.dp),
+                    shape = rememberSquircleShape(12.dp),
                     modifier = Modifier.size(72.dp)
                 )
             }
@@ -322,7 +323,7 @@ internal fun AnnouncementChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = SquircleShape(6.dp),
+        shape = rememberSquircleShape(6.dp),
         color = containerColor,
         contentColor = contentColor
     ) {

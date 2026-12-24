@@ -311,6 +311,12 @@
     <string name="theme_amoled_switch">AMOLED 純黑</string>
     <string name="theme_amoled_on_desc">深色下把背景與卡片表面壓到純黑，降低 OLED 螢幕耗電</string>
     <string name="theme_amoled_off_desc">僅深色模式生效，目前為淺色外觀</string>
+    <string name="theme_squircle_switch">平滑圓角</string>
+    <string name="theme_squircle_desc">啟用連續曲率超橢圓圓角（Squircle），關閉後回退標準圓弧</string>
+    <string name="theme_palette_style_label">調色盤風格</string>
+    <string name="theme_color_spec_label">色彩規範</string>
+    <string name="theme_color_spec_hint">Spec 2025 適用於 TonalSpot、Neutral、Vibrant 與 Expressive；其他風格自動沿用 Spec 2021（Cmf 自動使用 2026）</string>
+    <string name="settings_general_footer">以上偏好立即生效；日誌匯出與更新策略僅作用於本機。</string>
     <string name="theme_recommended_colors">推薦顏色</string>
     <string name="theme_preview_title">即時預覽</string>
     <string name="theme_preview_desc">以下色塊取自目前主題方案</string>

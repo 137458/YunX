@@ -77,6 +77,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.yunx.app.R
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.PermissionState
@@ -162,7 +163,7 @@ fun OnboardingScreen(
                                 MiuixTheme.colorScheme.tertiaryContainer
                             )
                         ),
-                        shape = SquircleShape(26.dp)
+                        shape = rememberSquircleShape(26.dp)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -171,7 +172,7 @@ fun OnboardingScreen(
                     contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
                     modifier = Modifier
                         .size(96.dp)
-                        .clip(SquircleShape(26.dp)),
+                        .clip(rememberSquircleShape(26.dp)),
                     contentScale = ContentScale.Crop
                 )
             }

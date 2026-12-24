@@ -312,6 +312,12 @@
     <string name="theme_amoled_switch">Noir pur AMOLED</string>
     <string name="theme_amoled_on_desc">Pousse l\'arrière-plan et les surfaces des cartes au noir pur en mode sombre pour réduire la consommation OLED</string>
     <string name="theme_amoled_off_desc">S\'applique uniquement en mode sombre ; l\'apparence actuelle est claire</string>
+    <string name="theme_squircle_switch">Coins lisses</string>
+    <string name="theme_squircle_desc">Utiliser des coins squircle à courbure continue ; désactiver pour revenir aux arcs standard</string>
+    <string name="theme_palette_style_label">Style de palette</string>
+    <string name="theme_color_spec_label">Norme de couleur</string>
+    <string name="theme_color_spec_hint">Spec 2025 s\'applique à TonalSpot, Neutral, Vibrant et Expressive ; les autres utilisent Spec 2021 (Cmf utilise 2026)</string>
+    <string name="settings_general_footer">Les modifications s\'appliquent immédiatement. Les journaux et mises à jour ne concernent que cet appareil.</string>
     <string name="theme_recommended_colors">Couleurs suggérées</string>
     <string name="theme_preview_title">Aperçu en direct</string>
     <string name="theme_preview_desc">Les pastilles ci-dessous proviennent du thème actuel</string>

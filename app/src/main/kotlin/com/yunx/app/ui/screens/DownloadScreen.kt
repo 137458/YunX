@@ -54,7 +54,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -101,6 +100,7 @@ import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.util.installApk
 import com.yunx.app.ui.util.openSavedFile
 import com.yunx.app.ui.viewmodel.DownloadViewModel
@@ -287,7 +287,7 @@ fun DownloadScreen(
                     end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
                     bottom = 16.dp + scaffoldPadding.calculateBottomPadding()
                 ),
-            shape = SquircleShape(18.dp),
+            shape = rememberSquircleShape(18.dp),
             containerColor = MiuixTheme.colorScheme.primary,
             minWidth = 52.dp,
             minHeight = 52.dp
@@ -565,7 +565,7 @@ private fun FolderDownloadGroup(
                 // 文件夹图标（圆角方块，主色容器）
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    shape = SquircleShape(14.dp),
+                    shape = rememberSquircleShape(14.dp),
                     color = MiuixTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -601,7 +601,7 @@ private fun FolderDownloadGroup(
                 }
                 // 总体进度徽标
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color = if (done) {
                         MiuixTheme.colorScheme.secondaryContainer
                     } else {
@@ -684,7 +684,6 @@ private enum class TaskRowDensity(
     val horizontalPadding: Dp,
     val verticalPadding: Dp,
     val iconSize: Dp,
-    val iconShape: Shape,
     val glyphSize: Dp,
     val iconSpacing: Dp,
     val actionGlyphSize: Dp,
@@ -696,7 +695,6 @@ private enum class TaskRowDensity(
         horizontalPadding = 14.dp,
         verticalPadding = 14.dp,
         iconSize = 40.dp,
-        iconShape = CircleShape,
         glyphSize = 20.dp,
         iconSpacing = 12.dp,
         actionGlyphSize = 20.dp,
@@ -708,7 +706,6 @@ private enum class TaskRowDensity(
         horizontalPadding = 10.dp,
         verticalPadding = 8.dp,
         iconSize = 32.dp,
-        iconShape = SquircleShape(9.dp),
         glyphSize = 16.dp,
         iconSpacing = 10.dp,
         actionGlyphSize = 18.dp,
@@ -716,6 +713,11 @@ private enum class TaskRowDensity(
         nestedContainer = true,
         compactText = true,
     ),
+    ;
+
+    @Composable
+    fun resolveIconShape(): Shape =
+        if (this == Compact) rememberSquircleShape(9.dp) else CircleShape
 }
 
 /**
@@ -768,7 +770,7 @@ private fun DownloadTaskRow(
                 // 文件小图标
                 Surface(
                     modifier = Modifier.size(density.iconSize),
-                    shape = density.iconShape,
+                    shape = density.resolveIconShape(),
                     color = MiuixTheme.colorScheme.surfaceContainerHighest
                 ) {
                     Box(contentAlignment = Alignment.Center) {

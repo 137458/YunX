@@ -51,6 +51,7 @@ import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.CrumbBar
 import com.yunx.app.ui.resolve.ShareFileRow
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -97,7 +98,7 @@ fun CloudPickerSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.size(40.dp),
-                    shape = SquircleShape(12.dp),
+                    shape = rememberSquircleShape(12.dp),
                     color = MiuixTheme.colorScheme.primaryVariant
                 ) {
                     Box(contentAlignment = Alignment.Center) {

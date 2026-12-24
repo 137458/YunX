@@ -233,6 +233,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -784,10 +785,14 @@ fun MainScreen(
             color = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
             actions = {
                 // 公告入口：所有 Tab 都显示（收藏只在解析页出现，公告是全局入口）。
-                // 从图标进 = 先看列表（清掉上次「查看详情」直接进详情的请求）
-                Box(
-                    modifier = Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center
+                // 使用 Miuix 原生 BadgedBox + Badge 锚点定位未读角标
+                BadgedBox(
+                    badge = {
+                        if (unreadAnnouncementCount > 0) {
+                            AnnouncementUnreadBadge(count = unreadAnnouncementCount)
+                        }
+                    },
+                    modifier = Modifier.padding(end = 4.dp)
                 ) {
                     IconButton(onClick = {
                         // 从图标进 = 先看列表（不带详情 id）
@@ -800,14 +805,6 @@ fun MainScreen(
                             } else {
                                 AppStrings.get(R.string.vm_announcements_title)
                             }
-                        )
-                    }
-                    if (unreadAnnouncementCount > 0) {
-                        AnnouncementUnreadBadge(
-                            count = unreadAnnouncementCount,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = (-6).dp, y = 2.dp)
                         )
                     }
                 }

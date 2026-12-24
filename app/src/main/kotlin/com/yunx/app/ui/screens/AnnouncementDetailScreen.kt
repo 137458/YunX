@@ -69,6 +69,7 @@ import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.components.YunXLoading
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
@@ -437,7 +438,7 @@ private fun AnnouncementGalleryImage(
     modifier: Modifier = Modifier
 ) {
     // Miuix 超椭圆平滑连续曲率：large = 16dp、medium = 12dp
-    val shape = if (hero) SquircleShape(16.dp) else SquircleShape(12.dp)
+    val shape = if (hero) rememberSquircleShape(16.dp) else rememberSquircleShape(12.dp)
     Box(modifier = modifier) {
         AnimatedVisibility(
             visible = !open,

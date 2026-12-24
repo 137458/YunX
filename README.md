@@ -119,16 +119,16 @@
 | 分类    | 选型                                           |
 | ----- | -------------------------------------------- |
 | 语言    | Kotlin                                       |
-| UI    | Jetpack Compose（BOM 2026.09.00）+ Miuix 0.9.4（HyperOS 风格）；Expressive 组件用 `material3:1.5.0-alpha26` |
-| 持久化   | Room 2.8.5（KSP 2.3.12 注解处理）+ SharedPreferences |
+| UI    | Jetpack Compose（BOM 2026.11.01）+ Miuix 0.9.5-rc06（HyperOS 风格）+ COUI-Kit 17.0.3-alpha2（ColorOS 17 风格）；Expressive 组件用稳定版 `material3:1.5.0` |
+| 持久化   | Room 2.8.5（KSP 2.3.16 注解处理）+ SharedPreferences |
 | 网络    | OkHttp 4.12.0（请求 + 分片下载）                     |
 | 预览播放  | Media3 ExoPlayer 1.4.1 / Coil 3.0.4           |
 | 音视频合轨 | MediaExtractor + MediaMuxer（系统原生，逐样本重封装不重编码） |
-| 构建    | Gradle 9.3.1（wrapper）+ AGP 9.1.1 + KSP 2.3.12 |
+| 构建    | Gradle 9.3.1（wrapper）+ AGP 9.1.1 + KSP 2.3.16 |
 
 ## 构建
 
-要求：minSdk 24、targetSdk 34、compileSdk 37；版本与依赖的真源是 `gradle/libs.versions.toml` 与 `gradle/wrapper/gradle-wrapper.properties`（AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.3.21 / KSP 2.3.12）。
+要求：minSdk 31、targetSdk 34、compileSdk 37.1；版本与依赖的真源是 `gradle/libs.versions.toml` 与 `gradle/wrapper/gradle-wrapper.properties`（AGP 9.1.1 / Gradle 9.3.1 / Kotlin 2.5.0 / KSP 2.3.16）。
 
 ```bash
 git clone https://github.com/CYQawa/YunX.git

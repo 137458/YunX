@@ -18,10 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import com.itos.coui.chip.Chip
+import com.itos.coui.chip.CouiChipColors
+import com.itos.coui.chip.CouiChipDefaults
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Footer
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
 import com.itos.coui.switch.Switch
@@ -31,18 +35,56 @@ import com.itos.coui.theme.CouiTheme
 
 private const val DisabledAlpha = 0.38f
 
-/** COUI-Kit 的设置分组，统一标题、卡片圆角和页边距。 */
+/** COUI-Kit 的设置分组，统一标题、可选底部说明、卡片圆角和页边距。 */
 @Composable
 fun CouiSettingsGroup(
     title: String,
     modifier: Modifier = Modifier,
+    footer: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Group(
         modifier = modifier,
         title = title,
+        footer = footer,
         content = content,
     )
+}
+
+/** COUI-Kit 分组底部辅助说明，复用官方 `GroupFooter` 排版与留白。 */
+@Composable
+fun CouiSettingsFooter(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Footer(
+        text = text,
+        modifier = modifier,
+    )
+}
+
+/** COUI-Kit 17.0.3 新增的操作标签（默认平滑胶囊与拖动形变回弹）。 */
+@Composable
+fun CouiSettingsChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: CouiChipColors = CouiChipDefaults.colors(),
+    icon: (@Composable () -> Unit)? = null,
+) {
+    Chip(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = colors,
+        icon = icon,
+    ) {
+        Text(
+            text = text,
+            kind = CouiTextKind.Chip,
+        )
+    }
 }
 
 /** COUI-Kit 设置行之间的官方细分隔。 */

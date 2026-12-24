@@ -55,6 +55,7 @@ import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
 import top.yukonga.miuix.kmp.basic.Button
@@ -202,14 +203,14 @@ internal fun UploadProgressDialog(progress: UploadProgress, onCancel: () -> Unit
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp)
-                    .clip(SquircleShape(2.dp))
+                    .clip(rememberSquircleShape(2.dp))
                     .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.fraction)
                         .height(4.dp)
-                        .clip(SquircleShape(2.dp))
+                        .clip(rememberSquircleShape(2.dp))
                         .background(MiuixTheme.colorScheme.primary)
                 )
             }

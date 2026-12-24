@@ -430,6 +430,7 @@ fun SettingsScreen(
         // ---------- 分类 3: 通用（COUI-Kit） ----------
         CouiSettingsGroup(
             title = AppStrings.get(R.string.section_general),
+            footer = AppStrings.get(R.string.settings_general_footer),
             modifier = Modifier.padding(bottom = CardGap),
         ) {
             // 列表缩略图开关直接读 AppThemeManager，保证已打开的网盘列表立即重组。

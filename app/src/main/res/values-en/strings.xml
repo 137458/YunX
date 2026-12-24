@@ -311,6 +311,12 @@
     <string name="theme_amoled_switch">AMOLED pure black</string>
     <string name="theme_amoled_on_desc">Pushes the background and card surfaces to pure black in dark mode to cut OLED power use</string>
     <string name="theme_amoled_off_desc">Only applies in dark mode; currently using the light appearance</string>
+    <string name="theme_squircle_switch">Smooth corners</string>
+    <string name="theme_squircle_desc">Use continuous-curvature squircle corners; turn off to fall back to standard arcs</string>
+    <string name="theme_palette_style_label">Palette style</string>
+    <string name="theme_color_spec_label">Color spec</string>
+    <string name="theme_color_spec_hint">Spec 2025 applies to TonalSpot, Neutral, Vibrant, and Expressive; others stay on Spec 2021 (Cmf uses 2026 automatically)</string>
+    <string name="settings_general_footer">Changes apply immediately. Log export and update policies only affect this device.</string>
     <string name="theme_recommended_colors">Suggested colors</string>
     <string name="theme_preview_title">Live preview</string>
     <string name="theme_preview_desc">The swatches below come from the current theme</string>

@@ -69,6 +69,7 @@ import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Card
@@ -299,7 +300,7 @@ private fun AppHeader(versionName: String, versionCode: Int) {
                             MiuixTheme.colorScheme.surfaceContainerHigh
                         )
                     ),
-                    shape = SquircleShape(24.dp)
+                    shape = rememberSquircleShape(24.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -308,7 +309,7 @@ private fun AppHeader(versionName: String, versionCode: Int) {
                 contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
                 modifier = Modifier
                     .size(88.dp)
-                    .clip(SquircleShape(24.dp)),
+                    .clip(rememberSquircleShape(24.dp)),
                 contentScale = ContentScale.Crop
             )
         }
@@ -371,7 +372,7 @@ private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
     ) {
         chips.forEach { chip ->
             Surface(
-                shape = SquircleShape(10.dp),
+                shape = rememberSquircleShape(10.dp),
                 color = MiuixTheme.colorScheme.surfaceContainerHigh
             ) {
                 Row(
@@ -453,7 +454,7 @@ private fun TechContent() {
         ) {
             techs.forEach { name ->
                 Surface(
-                    shape = SquircleShape(8.dp),
+                    shape = rememberSquircleShape(8.dp),
                     color = MiuixTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Text(
@@ -473,7 +474,7 @@ private fun TechContent() {
 private fun CardIcon(icon: ImageVector) {
     Surface(
         modifier = Modifier.size(40.dp),
-        shape = SquircleShape(12.dp),
+        shape = rememberSquircleShape(12.dp),
         color = MiuixTheme.colorScheme.surfaceContainerHigh
     ) {
         Box(contentAlignment = Alignment.Center) {

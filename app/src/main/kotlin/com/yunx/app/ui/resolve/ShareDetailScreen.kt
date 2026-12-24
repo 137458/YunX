@@ -107,6 +107,7 @@ import com.yunx.app.ui.screens.UCSaveSheet
 import com.yunx.app.ui.screens.XunleiSaveSheet
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
 import com.yunx.app.ui.viewmodel.Pan123CloudViewModel
@@ -629,7 +630,7 @@ fun ShareDetailScreen(
 private fun GuestBrowseNotice(platform: SharePlatform) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = SquircleShape(12.dp),
+        shape = rememberSquircleShape(12.dp),
         color = MiuixTheme.colorScheme.surfaceContainerHighest
     ) {
         Row(
@@ -904,7 +905,7 @@ private fun FileLeadingIcon(file: ShareFile) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(SquircleShape(9.dp))
+            .clip(rememberSquircleShape(9.dp))
             .background(MiuixTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center
     ) {

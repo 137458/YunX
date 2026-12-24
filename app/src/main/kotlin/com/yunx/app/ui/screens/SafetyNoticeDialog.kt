@@ -89,7 +89,7 @@ fun SafetyNoticeDialog() {
                 horizontalArrangement = Arrangement.Center
             ) {
                 top.yukonga.miuix.kmp.basic.Surface(
-                    shape = com.yunx.app.ui.theme.SquircleShape(6.dp),
+                    shape = com.yunx.app.ui.theme.rememberSquircleShape(6.dp),
                     color = MiuixTheme.colorScheme.secondaryVariant
                 ) {
                     Text(
@@ -111,7 +111,7 @@ fun SafetyNoticeDialog() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = com.yunx.app.ui.theme.SquircleShape(10.dp),
+                shape = com.yunx.app.ui.theme.rememberSquircleShape(10.dp),
                 color = MiuixTheme.colorScheme.surfaceContainer
             ) {
                 Text(

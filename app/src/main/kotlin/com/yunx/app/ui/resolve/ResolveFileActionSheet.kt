@@ -57,6 +57,7 @@ import com.yunx.app.ui.components.rememberOperationSheetState
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -214,7 +215,7 @@ internal fun ActionItem(
     ) {
         Surface(
             modifier = Modifier.size(38.dp),
-            shape = SquircleShape(10.dp),
+            shape = rememberSquircleShape(10.dp),
             color = tint.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -238,7 +239,7 @@ internal fun FileSheetHeader(file: ShareFile) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = SquircleShape(12.dp),
+            shape = rememberSquircleShape(12.dp),
             color = MiuixTheme.colorScheme.primaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {

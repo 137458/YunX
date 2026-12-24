@@ -71,6 +71,7 @@ import com.yunx.app.R
 import com.yunx.app.ui.components.RemoteImage
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
@@ -421,31 +422,20 @@ private const val ViewerDoubleTapScale = 2.5f
 /**
  * 顶栏公告入口的未读红点角标（>99 显示 `99+`）。
  *
- * 为什么不用现成的角标组件（如 material3 的 `BadgedBox`）：那颗角标要叠在 24dp 图标上、自己控制偏移与最小尺寸，
- * 这里用 Surface + Text 手搓，样式完全可控（也免得跟着 alpha 版的组件 API 走）。
+ * 直接复用 miuix-ui 原生 [top.yukonga.miuix.kmp.basic.Badge]（配合调用处的 `BadgedBox`）：
+ * 配色默认取 `error` / `onError`，锚点定位与最小尺寸由组件库统一维护。
  */
 @Composable
 internal fun AnnouncementUnreadBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MiuixTheme.colorScheme.error,
-        contentColor = MiuixTheme.colorScheme.onError
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (count > 99) "99+" else count.toString(),
-                style = MiuixTheme.textStyles.footnote2,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-        }
+    top.yukonga.miuix.kmp.basic.Badge(modifier = modifier) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }
 
@@ -501,7 +491,7 @@ fun AnnouncementPopupDialog(
                 RemoteImage(
                     url = cover,
                     contentDescription = null,
-                    shape = SquircleShape(12.dp),
+                    shape = rememberSquircleShape(12.dp),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()

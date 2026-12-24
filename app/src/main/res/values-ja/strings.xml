@@ -310,6 +310,12 @@
     <string name="theme_amoled_switch">AMOLED ピュアブラック</string>
     <string name="theme_amoled_on_desc">ダーク時に背景とカード表面を純黒にして OLED の消費電力を抑えます</string>
     <string name="theme_amoled_off_desc">ダークモード時のみ有効です（現在はライト表示）</string>
+    <string name="theme_squircle_switch">滑らかな角丸</string>
+    <string name="theme_squircle_desc">連続曲率のスクワークル角丸を使用します（オフにすると標準の円弧に戻ります）</string>
+    <string name="theme_palette_style_label">パレットスタイル</string>
+    <string name="theme_color_spec_label">カラースペック</string>
+    <string name="theme_color_spec_hint">Spec 2025 は TonalSpot・Neutral・Vibrant・Expressive に対応し、その他は Spec 2021 を維持します（Cmf は 2026 を自動適用）</string>
+    <string name="settings_general_footer">変更はすぐに反映されます。ログ出力と更新設定はこの端末のみに適用されます。</string>
     <string name="theme_recommended_colors">おすすめの色</string>
     <string name="theme_preview_title">ライブプレビュー</string>
     <string name="theme_preview_desc">以下の色見本は現在のテーマに基づきます</string>

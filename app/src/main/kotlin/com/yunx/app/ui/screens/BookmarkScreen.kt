@@ -75,12 +75,15 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.BookmarkEntity
 import com.yunx.app.data.network.ShareLinkParser
 import com.yunx.app.R
+import com.itos.coui.chip.CouiChipDefaults
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.CouiSettingsChip
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.BookmarkViewModel
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Button
@@ -91,6 +94,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -288,53 +293,56 @@ fun BookmarkScreen(
 private fun categoryLabel(category: String): String =
     BookmarkEntity.presetLabelRes(category)?.let { AppStrings.get(it) } ?: category
 
-/** 分类筛选胶囊：全部 + 各分类 */
-@OptIn(ExperimentalLayoutApi::class)
+/** 分类筛选标签行：使用 Miuix 原生 TabRow（API 31+ 全版本支持，带平滑过渡与横向滚动）。 */
 @Composable
 private fun CategoryFilterBar(
     categories: List<String>,
     selected: String?,
     onSelect: (String?) -> Unit
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CategoryChip(
-            selected = selected == null,
-            label = AppStrings.get(R.string.rs_all),
-            onClick = { onSelect(null) }
-        )
-        categories.forEach { cat ->
-            CategoryChip(
-                selected = selected == cat,
-                label = categoryLabel(cat),
-                onClick = { onSelect(cat) }
-            )
-        }
+    val allLabel = AppStrings.get(R.string.rs_all)
+    val tabs = remember(categories, allLabel) {
+        listOf(allLabel) + categories.map(::categoryLabel)
     }
+    val selectedIndex = if (selected == null) 0 else (categories.indexOf(selected) + 1).coerceAtLeast(0)
+    TabRow(
+        tabs = tabs,
+        selectedTabIndex = selectedIndex,
+        onTabSelected = { index ->
+            onSelect(if (index == 0) null else categories.getOrNull(index - 1))
+        },
+        modifier = Modifier.fillMaxWidth(),
+        height = 38.dp,
+        minWidth = 56.dp,
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+            selectedBackgroundColor = MiuixTheme.colorScheme.primary,
+            selectedContentColor = MiuixTheme.colorScheme.onPrimary
+        )
+    )
 }
 
+/** 弹窗内分类选择标签：接入 COUI-Kit 17.0.3 新增 Chip（平滑胶囊 + 拖动形变回弹）。 */
 @Composable
 private fun CategoryChip(
     selected: Boolean,
     label: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    val defaultColors = CouiChipDefaults.colors()
+    CouiSettingsChip(
+        text = label,
         onClick = onClick,
-        shape = SquircleShape(10.dp),
-        color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1,
-            color = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurface,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        )
-    }
+        colors = if (selected) {
+            defaultColors.copy(
+                container = MiuixTheme.colorScheme.primary,
+                content = MiuixTheme.colorScheme.onPrimary
+            )
+        } else {
+            defaultColors
+        }
+    )
 }
 
 /** 收藏列表项：平台 / 分类标签 + 标题 + 链接，点击解析、长按打开菜单 */
@@ -355,7 +363,7 @@ private fun BookmarkRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (bookmark.platform.isNotBlank()) {
                     Surface(
-                        shape = SquircleShape(6.dp),
+                        shape = rememberSquircleShape(6.dp),
                         color = MiuixTheme.colorScheme.surfaceContainerHigh
                     ) {
                         Text(
@@ -370,7 +378,7 @@ private fun BookmarkRow(
                 Surface(
                     // 分类名由用户自定义，必须限宽 + 单行省略，否则长分类名会撑破卡片行
                     modifier = Modifier.widthIn(max = 120.dp),
-                    shape = SquircleShape(6.dp),
+                    shape = rememberSquircleShape(6.dp),
                     color = MiuixTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Text(

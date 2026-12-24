@@ -76,6 +76,7 @@ import com.yunx.app.ui.screens.ShareResultDialog
 import com.yunx.app.ui.screens.UploadProgressDialog
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -486,7 +487,7 @@ private fun DriveActionHeader(file: ShareFile, folderIcon: ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = SquircleShape(12.dp),
+            shape = rememberSquircleShape(12.dp),
             color = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {

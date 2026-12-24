@@ -142,4 +142,29 @@ class MiuixThemeControllerTest {
         assertEquals(Color(0xFF222222), base.background)
         assertEquals(Color(0xFF252525), base.surfaceContainerHigh)
     }
+
+    @Test
+    fun paletteStyleAndSpec2025CombineForMonetSeed() {
+        val expressiveIndex = ThemePaletteStyle.entries.indexOf(ThemePaletteStyle.Expressive)
+        val controller = buildMiuixThemeController(
+            darkMode = 0,
+            colorMode = 2,
+            seedColor = 0xFF00897BL,
+            isAmoled = false,
+            paletteStyleIndex = expressiveIndex,
+            useSpec2025 = true
+        )
+        assertEquals(ColorSchemeMode.MonetSystem, controller.colorSchemeMode)
+        assertEquals(ThemePaletteStyle.Expressive, controller.paletteStyle)
+        assertEquals(ThemeColorSpec.Spec2025, controller.colorSpec)
+        assertEquals(Color(0xFF00897BL), controller.keyColor)
+    }
+
+    @Test
+    fun settingsMaxPaletteStyleIndexMatchesEnumLastIndex() {
+        assertEquals(
+            ThemePaletteStyle.entries.lastIndex,
+            com.yunx.app.data.prefs.SettingsRepository.MAX_PALETTE_STYLE_INDEX
+        )
+    }
 }

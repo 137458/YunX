@@ -61,6 +61,11 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.ComposeEmptyActivity">
 
+        <!-- Miuix 官方建议：禁用 OriginOS 对自带深色方案的二次色彩转换 -->
+        <meta-data
+            android:name="android.vivo_nightmode_support"
+            android:value="false" />
+
         <!-- ★ launchMode=singleTask：深链接（分享链接一键唤起）必须复用同一个实例，
              否则从浏览器点链接会再起一个 MainActivity（两个任务两套状态）。
              深链接 intent 由 onNewIntent 送达（见 MainActivity.handleDeepLink）。 -->

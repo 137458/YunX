@@ -19,6 +19,8 @@
 package com.yunx.app.ui.screens
 
 import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -85,33 +88,42 @@ fun LanguageScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .background(MiuixTheme.colorScheme.surface)
                 .blurBackdropSource(backdrop)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp)
         ) {
-            SmallTitle(text = stringResource(R.string.settings_language))
-            Card(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 16.dp
+                    )
             ) {
-                Column {
-                    AppLanguage.entries.forEach { language ->
-                        RadioButtonPreference(
-                            title = stringResource(language.labelRes),
-                            selected = LocaleController.language == language,
-                            onClick = {
-                                if (LocaleController.language != language) {
-                                    LocaleController.setLanguage(context, language)
-                                    // 资源已按旧语言解析完毕，必须重建 Activity 才会换成新语言
-                                    (context as? Activity)?.recreate()
+                SmallTitle(text = stringResource(R.string.settings_language))
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                ) {
+                    Column {
+                        AppLanguage.entries.forEach { language ->
+                            RadioButtonPreference(
+                                title = stringResource(language.labelRes),
+                                selected = LocaleController.language == language,
+                                onClick = {
+                                    if (LocaleController.language != language) {
+                                        LocaleController.setLanguage(context, language)
+                                        // 资源已按旧语言解析完毕，必须重建 Activity 才会换成新语言
+                                        (context as? Activity)?.recreate()
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

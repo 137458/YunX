@@ -18,12 +18,12 @@
 | 项 | 值 |
 | --- | --- |
 | 包名 / 源码根 | `com.yunx.app` / `app/src/main/kotlin/com/yunx/app` |
-| 语言 | Kotlin 2.3.21（JVM target 17） |
-| UI | Jetpack Compose + **Miuix 0.9.4**（HyperOS 风格）+ **COUI-Kit 17.0.2**（ColorOS 17 风格）；Expressive 使用稳定版 `material3:1.5.0` |
+| 语言 | Kotlin 2.5.0（JVM target 17） |
+| UI | Jetpack Compose + **Miuix 0.9.5-rc06**（HyperOS 风格，含 `miuix-icons-symbol` / `miuix-squircle` / `miuix-glass`）+ **COUI-Kit 17.0.3-alpha2**（ColorOS 17 风格，JitPack）；Expressive 使用稳定版 `material3:1.5.0` |
 | 持久化 | Room 2.8.5（KSP2，**库版本 24**）+ SharedPreferences（`yunx_settings`） |
 | 网络 | OkHttp 4.12.0 |
 | 预览播放 | Media3 1.4.1 ExoPlayer / Coil 3.0.4 |
-| 工具链 | AGP 9.1.1 / Gradle 9.3.1 / KSP 2.3.12 / Compose BOM 2026.11.01 |
+| 工具链 | AGP 9.1.1 / Gradle 9.3.1 / KSP 2.3.16 / Compose BOM 2026.11.01 |
 | SDK | minSdk 31 / targetSdk 34 / compileSdk 37.1 |
 | 协议 | GNU AGPL-3.0 |
 
@@ -124,7 +124,7 @@ app/src/main/kotlin/com/yunx/app/
 `MaterialTheme.motionScheme` 是 `@Composable` 属性：要把它给非 composable 的 lambda（`transitionSpec` / `remember` / 点击回调）用时，必须先在 composable 里取局部变量再捕获，否则报 `@Composable invocations can only happen from the context of a @Composable function`。
 
 ### 3.11 minSdk 钉 31（COUI-Kit 硬要求）
-COUI-Kit 17.0.2 的 AAR 清单硬要求 `minSdkVersion=31`，官方文档明确禁止用 `overrideLibrary` 绕过；因此 YunX 统一提升到 minSdk 31。Miuix blur 仍要求 API 33 的着色器能力，但由运行时 `isRuntimeShaderSupported()` 降级，不改变安装下限。
+COUI-Kit 17.0.3-alpha2（及 17.0.x 系列）的 AAR 清单硬要求 `minSdkVersion=31`，官方文档明确禁止用 `overrideLibrary` 绕过；因此 YunX 统一提升到 minSdk 31。Miuix blur 仍要求 API 33 的着色器能力，但由运行时 `top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()` 降级，不改变安装下限。
 
 ### 3.12 文件名展示一律用 `FileNameText`
 `ui/components/FileNameText.kt`（受 `SettingsRepository.fileNameMultiLine` 控制）：默认单行 + 跑马灯，可折行最多 3 行；需要多行/居中就传 `maxLines` / `textAlign`。

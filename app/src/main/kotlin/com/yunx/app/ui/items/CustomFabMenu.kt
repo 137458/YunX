@@ -55,6 +55,7 @@ import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.spatialDefault
 import com.yunx.app.ui.theme.spatialFast
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
@@ -131,7 +132,7 @@ fun BoxScope.CustomFabMenu(
                             item.onClick()
                             onCheckedChange(false)
                         },
-                        shape = SquircleShape(16.dp),
+                        shape = rememberSquircleShape(16.dp),
                         containerColor = if (item.isSelected) {
                             MiuixTheme.colorScheme.primary
                         } else {
@@ -187,7 +188,7 @@ fun BoxScope.CustomFabMenu(
             FloatingActionButton(
                 onClick = { onCheckedChange(!expanded) },
                 modifier = Modifier.size(52.dp),
-                shape = SquircleShape(18.dp),
+                shape = rememberSquircleShape(18.dp),
                 containerColor = MiuixTheme.colorScheme.primary,
                 minWidth = 52.dp,
                 minHeight = 52.dp

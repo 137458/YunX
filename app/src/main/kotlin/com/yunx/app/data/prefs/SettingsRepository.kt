@@ -341,6 +341,28 @@ class SettingsRepository internal constructor(
             write { putBoolean("is_amoled", value) }
         }
 
+    /** Miuix 动态/种子色生成的调色板风格下标（对应 ThemePaletteStyle.entries，默认 0 = TonalSpot） */
+    var themePaletteStyle: Int
+        get() = prefs.getInt("theme_palette_style", DEFAULT_PALETTE_STYLE_INDEX)
+            .coerceIn(0, MAX_PALETTE_STYLE_INDEX)
+        set(value) {
+            write { putInt("theme_palette_style", value.coerceIn(0, MAX_PALETTE_STYLE_INDEX)) }
+        }
+
+    /** 是否启用 Material Spec 2025 色彩规范（默认 false = Spec 2021） */
+    var themeUseSpec2025: Boolean
+        get() = prefs.getBoolean("theme_use_spec_2025", false)
+        set(value) {
+            write { putBoolean("theme_use_spec_2025", value) }
+        }
+
+    /** 是否启用 Miuix 连续曲率平滑圆角（Squircle，默认开启） */
+    var squircleEnabled: Boolean
+        get() = prefs.getBoolean("squircle_enabled", true)
+        set(value) {
+            write { putBoolean("squircle_enabled", value) }
+        }
+
     /**
      * 底部导航栏样式：0=液态玻璃悬浮，1=毛玻璃悬浮，2=Miuix 标准底栏。
      * 与 BottomBarStyle 的 ordinal 一一对应（UI 层用 BottomBarStyle.fromPersisted 解码兜底）。
@@ -472,6 +494,12 @@ class SettingsRepository internal constructor(
 
         /** 默认主题色模式：1=默认蓝色（默认关闭动态色彩） */
         const val DEFAULT_THEME_COLOR_MODE = 1
+
+        /** 默认调色板风格下标：0 = TonalSpot */
+        const val DEFAULT_PALETTE_STYLE_INDEX = 0
+
+        /** 调色板风格下标上限（对应 Miuix ThemePaletteStyle.entries 的 10 个枚举项） */
+        const val MAX_PALETTE_STYLE_INDEX = 9
 
         /** 底栏样式可选数量（液态玻璃 / 毛玻璃 / Miuix 标准底栏） */
         const val BOTTOM_BAR_STYLE_COUNT = 3

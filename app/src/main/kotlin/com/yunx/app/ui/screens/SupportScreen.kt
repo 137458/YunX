@@ -93,6 +93,7 @@ import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.File
 import java.io.FileOutputStream
@@ -189,14 +190,14 @@ fun SupportScreen(
                                 MiuixTheme.colorScheme.surfaceContainerHigh
                             )
                         ),
-                        shape = SquircleShape(24.dp)
+                        shape = rememberSquircleShape(24.dp)
                     )
                     .padding(horizontal = 20.dp, vertical = 24.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         modifier = Modifier.size(48.dp),
-                        shape = SquircleShape(14.dp),
+                        shape = rememberSquircleShape(14.dp),
                         color = MiuixTheme.colorScheme.surface.copy(alpha = 0.25f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -673,7 +674,7 @@ private fun SponsorCodeCard(
     val frontness = (1f - backness).coerceIn(0f, 1f)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = SquircleShape(24.dp),
+        shape = rememberSquircleShape(24.dp),
         color = lerp(
             MiuixTheme.colorScheme.surfaceContainerHighest,
             MiuixTheme.colorScheme.surfaceContainer,
@@ -709,7 +710,7 @@ private fun SponsorCodeCard(
             Spacer(modifier = Modifier.height(10.dp))
             // 角色标签：两张码靠它区分
             Surface(
-                shape = SquircleShape(11.dp),
+                shape = rememberSquircleShape(11.dp),
                 color = MiuixTheme.colorScheme.primaryContainer
             ) {
                 Text(
@@ -724,7 +725,7 @@ private fun SponsorCodeCard(
             // 二维码图片（纯白底圆角卡片内展示：二维码需高对比度才好扫）
             Surface(
                 modifier = Modifier.size(240.dp),
-                shape = SquircleShape(16.dp),
+                shape = rememberSquircleShape(16.dp),
                 color = Color.White
             ) {
                 Image(

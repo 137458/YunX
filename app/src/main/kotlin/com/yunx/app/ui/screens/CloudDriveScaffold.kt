@@ -85,6 +85,7 @@ import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.ShareFileRow
 import com.yunx.app.ui.theme.SquircleShape
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -673,7 +674,7 @@ fun CloudActionItem(
     ) {
         Surface(
             modifier = Modifier.size(38.dp),
-            shape = SquircleShape(10.dp),
+            shape = rememberSquircleShape(10.dp),
             color = tint.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -711,7 +712,7 @@ fun CloudSelectChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = SquircleShape(10.dp),
+        shape = rememberSquircleShape(10.dp),
         color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
     ) {
