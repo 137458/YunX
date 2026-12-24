@@ -60,10 +60,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -142,13 +138,17 @@ import com.yunx.app.ui.components.AppBottomBar
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.liquid.BottomBarStyle
+import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.components.SyncedPasswordField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.NotificationReminders
 import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import com.yunx.app.ui.login.BaiduLoginScreen
 import com.yunx.app.ui.login.C139LoginScreen
 import com.yunx.app.ui.login.GuangYaLoginScreen
@@ -250,7 +250,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 /**
@@ -800,13 +799,15 @@ fun MainScreen(
                         // 从图标进 = 先看列表（不带详情 id）
                         navController.navigate(AnnouncementRoute())
                     }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Campaign,
+                        Symbol(
+                            symbol = MiuixIcons.Symbol.NotificationReminders,
                             contentDescription = if (unreadAnnouncementCount > 0) {
                                 AppStrings.get(R.string.vm_main_announcements_unread, unreadAnnouncementCount)
                             } else {
                                 AppStrings.get(R.string.vm_announcements_title)
-                            }
+                            },
+                            weight = SymbolWeights.Regular,
+                            tint = MiuixTheme.colorScheme.onBackground,
                         )
                     }
                 }
@@ -1034,7 +1035,10 @@ fun MainScreen(
                 end = innerPadding.calculateEndPadding(layoutDirection),
                 bottom = if (showBottomBar) BOTTOM_BAR_CONTENT_PADDING_DP.dp + bottomInset else bottomInset
             )
-            CompositionLocalProvider(LocalScaffoldPadding provides effectiveScaffoldPadding) {
+            CompositionLocalProvider(
+                LocalScaffoldPadding provides effectiveScaffoldPadding,
+                LocalBlurBackdrop provides blurBackdrop,
+            ) {
                 // 内容区占满内容栏（宽屏时右栏），内部列表消费 LocalScaffoldPadding 获得穿透滚动效果
                 Box(modifier = Modifier.fillMaxSize()) {
                     // 内容层必须先于底栏布局并挂采样源：液态玻璃的折射采样方向是「内容 → 底栏」，

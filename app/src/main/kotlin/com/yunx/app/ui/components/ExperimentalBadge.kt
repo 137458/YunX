@@ -18,37 +18,37 @@
 
 package com.yunx.app.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 功能标识小徽标（默认「实验性」）：主色胶囊，放在功能入口标题行的右端（右上角）。
- *
- * Miuix 规范重构：Surface, Text, MiuixTheme, SquircleShape。
+ * 功能标识小徽标（默认「实验性」）：主色平滑超椭圆胶囊，使用 `miuix-squircle` 原生 GPU SDF 修饰符。
  */
 @Composable
 internal fun ExperimentalBadge(
     text: String = AppStrings.get(R.string.dl_badge_experimental),
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        color = MiuixTheme.colorScheme.primaryContainer,
-        shape = rememberSquircleShape(6.dp)
+    Box(
+        modifier = modifier
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.primaryContainer,
+                cornerRadius = 6.dp,
+            )
+            .padding(horizontal = 6.dp, vertical = 3.dp)
     ) {
         Text(
             text = text,
             color = MiuixTheme.colorScheme.onPrimaryContainer,
             style = MiuixTheme.textStyles.footnote2,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )
     }
 }

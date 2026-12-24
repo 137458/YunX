@@ -28,8 +28,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
@@ -49,13 +47,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.yunx.app.ui.theme.rememberSquircleShape
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldColors
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -193,15 +192,18 @@ fun SyncedPasswordField(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val colors = TextFieldDefaults.textFieldColors()
-    val shape = rememberSquircleShape(cornerRadius)
 
+    // 使用 miuix-squircle 原生 GPU SDF 修饰符（API 33+ 着色器平滑抗锯齿，低版本与关闭时自动回退）
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = colors.backgroundColor, shape = shape)
+            .squircleBackground(color = colors.backgroundColor, cornerRadius = cornerRadius)
             .then(
-                if (focused) Modifier.border(1.5.dp, colors.borderColor, shape)
-                else Modifier
+                if (focused) Modifier.squircleBorder(
+                    width = 1.5.dp,
+                    color = colors.borderColor,
+                    cornerRadius = cornerRadius,
+                ) else Modifier
             )
             .padding(
                 start = if (leadingIcon != null) 0.dp else 16.dp,

@@ -12,16 +12,17 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Affero General Public License for more details.
  *
- * You should have received a copy of the GNU标志 General Public License
+ * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
 package com.yunx.app.ui.theme
 
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -60,13 +61,16 @@ internal val ListGroupGap = 3.dp
 private val CornerLarge = 16.dp
 private val ListGroupInnerCorner = 2.dp
 
-internal fun listGroupShape(pos: ListGroupPos): RoundedCornerShape {
+/** 分组列表行圆角（接入 miuix-squircle 四角独立平滑圆角，响应 LocalSquircleEnabled） */
+@Composable
+internal fun listGroupShape(pos: ListGroupPos): Shape {
     val top = if (pos == ListGroupPos.FIRST || pos == ListGroupPos.SINGLE) CornerLarge else ListGroupInnerCorner
     val bottom = if (pos == ListGroupPos.LAST || pos == ListGroupPos.SINGLE) CornerLarge else ListGroupInnerCorner
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+    return rememberSquircleShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
-internal fun listGroupShape(index: Int, count: Int): RoundedCornerShape = listGroupShape(
+@Composable
+internal fun listGroupShape(index: Int, count: Int): Shape = listGroupShape(
     when {
         count <= 1 -> ListGroupPos.SINGLE
         index <= 0 -> ListGroupPos.FIRST

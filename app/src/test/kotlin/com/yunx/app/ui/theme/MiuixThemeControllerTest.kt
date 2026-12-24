@@ -26,6 +26,7 @@ import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /** 主题控制器构建的纯函数逻辑：模式映射、脏数据兜底、AMOLED 纯黑方案。 */
 class MiuixThemeControllerTest {
@@ -166,5 +167,33 @@ class MiuixThemeControllerTest {
             ThemePaletteStyle.entries.lastIndex,
             com.yunx.app.data.prefs.SettingsRepository.MAX_PALETTE_STYLE_INDEX
         )
+    }
+
+    @Test
+    fun md3ColorSchemeMapsCouiAndContainerRolesForLightDarkAndAmoled() {
+        val lightBase = lightColorScheme()
+        val lightMd3 = buildMd3ColorScheme(lightBase, isDark = false)
+        assertEquals(lightBase.primaryContainer, lightMd3.inversePrimary)
+        assertEquals(lightBase.surfaceContainer, lightMd3.surfaceBright)
+        assertEquals(lightBase.dividerLine, lightMd3.outlineVariant)
+        assertEquals(lightBase.outline, lightMd3.outline)
+        assertEquals(lightBase.secondaryContainer, lightMd3.secondaryContainer)
+        assertEquals(lightBase.errorContainer, lightMd3.errorContainer)
+        assertEquals(lightBase.surfaceContainerHigh, lightMd3.surfaceContainerHigh)
+
+        val darkBase = darkColorScheme()
+        val darkMd3 = buildMd3ColorScheme(darkBase, isDark = true)
+        assertEquals(darkBase.primaryVariant, darkMd3.inversePrimary)
+        assertEquals(darkBase.surfaceContainerHigh, darkMd3.surfaceBright)
+        assertEquals(darkBase.dividerLine, darkMd3.outlineVariant)
+        assertEquals(darkBase.surfaceContainerHighest, darkMd3.surfaceContainerHighest)
+
+        val amoledBase = amoledColors(darkBase)
+        val amoledMd3 = buildMd3ColorScheme(amoledBase, isDark = true)
+        assertEquals(Color.Black, amoledMd3.background)
+        assertEquals(Color.Black, amoledMd3.surface)
+        assertEquals(Color.Black, amoledMd3.surfaceContainer)
+        assertEquals(Color(0xFF1E1E1E), amoledMd3.surfaceBright)
+        assertEquals(Color(0xFF2C2C2C), amoledMd3.surfaceContainerHighest)
     }
 }

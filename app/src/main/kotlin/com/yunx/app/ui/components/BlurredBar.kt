@@ -20,6 +20,8 @@ package com.yunx.app.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
@@ -36,6 +38,13 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 当前页面正文层的共享 Backdrop（不含顶栏、底栏与悬浮玻璃浮层自身）。
+ * 供 `miuix-glass` 悬浮控件（`GlassFloatingActionButton`、`GlassFloatingToolbar`、`OperationSheet`、
+ * `glassBottomSheetSurface`、`glassDialogSurface` 等）自动采样；未提供或低版本时为 `null`，组件自动回退纯色填充。
+ */
+val LocalBlurBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
  * 带有底色保护与平台着色器能力检测的 Backdrop 采样源。
@@ -86,6 +95,10 @@ fun BlurredBar(
     Box(modifier = modifier) {
         if (backdrop != null && blurEnabled) {
             val surfaceColor = MiuixTheme.colorScheme.surface
+            val blendEntries = remember(surfaceColor) {
+                listOf(BlendColorEntry(color = surfaceColor.copy(alpha = 0.45f)))
+            }
+            val blurColors = BlurDefaults.blurColors(blendColors = blendEntries)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -100,11 +113,7 @@ fun BlurredBar(
                         shape = RectangleShape,
                         blurRadius = 20f,
                         gradient = ProgressiveBlur.Top,
-                        colors = BlurDefaults.blurColors(
-                            blendColors = listOf(
-                                BlendColorEntry(color = surfaceColor.copy(alpha = 0.45f)),
-                            ),
-                        ),
+                        colors = blurColors,
                     ),
             )
         }

@@ -22,41 +22,38 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.SaveAlt
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.FloatingToolbar
-import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.MoveFile
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -74,8 +71,9 @@ internal data class MultiSelectAction(
 )
 
 /**
- * 多选模式悬浮胶囊工具栏（Miuix FloatingToolbar 架构）。
- * 放置全选、下载、移动、删除（错误色）、转存等操作按钮。
+ * 多选模式悬浮玻璃胶囊工具栏（Miuix `GlassFloatingToolbar`）：
+ * 传入同级列表 [backdrop] 时在 API 33+ 上实时呈现玻璃模糊、边缘描边与悬浮阴影，
+ * 无 [backdrop] 或低版本时自动回退主题 `surfaceContainer` 填充。
  *
  * @param busy 批量操作执行中：禁用全部按钮，防止连点重复入队
  */
@@ -83,7 +81,8 @@ internal data class MultiSelectAction(
 internal fun MultiSelectBar(
     actions: List<MultiSelectAction>,
     busy: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
 ) {
     Box(
         modifier = modifier
@@ -91,12 +90,11 @@ internal fun MultiSelectBar(
             .padding(bottom = 16.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        FloatingToolbar(
+        GlassFloatingToolbar(
             modifier = Modifier.padding(horizontal = 16.dp),
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            cornerRadius = FloatingToolbarDefaults.CornerRadius,
+            backdrop = backdrop,
+            cornerRadius = GlassFloatingToolbarDefaults.CornerRadius,
             outSidePadding = PaddingValues(0.dp),
-            shadowElevation = 8.dp
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -142,7 +140,7 @@ internal fun MultiSelectBar(
 
 /**
  * 多选模式标准悬浮胶囊工具栏快捷重载：
- * 预置全选、下载、移动、转存、删除（错误色）。
+ * 预置全选、下载、移动、转存、删除（错误色），全量接入 `miuix-icons-symbol`。
  */
 @Composable
 internal fun MultiSelectBar(
@@ -153,17 +151,21 @@ internal fun MultiSelectBar(
     onSave: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
 ) {
+    val okIcon = rememberSymbolVector(MiuixIcons.Symbol.Ok)
+    val selectAllIcon = rememberSymbolVector(MiuixIcons.Symbol.SelectAll)
     val downloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
     val moveIcon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile)
+    val saveIcon = rememberSymbolVector(MiuixIcons.Symbol.Save)
     val deleteIcon = rememberSymbolVector(MiuixIcons.Symbol.Delete)
     val actions = buildList {
         if (onSelectAll != null) {
             add(
                 MultiSelectAction(
                     label = if (isAllSelected) AppStrings.get(R.string.csa_deselect_all) else AppStrings.get(R.string.csa_select_all),
-                    icon = if (isAllSelected) Icons.Outlined.CheckCircle else Icons.Outlined.SelectAll,
+                    icon = if (isAllSelected) okIcon else selectAllIcon,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onSelectAll
                 )
@@ -193,7 +195,7 @@ internal fun MultiSelectBar(
             add(
                 MultiSelectAction(
                     label = AppStrings.get(R.string.rs_transfer),
-                    icon = Icons.Outlined.SaveAlt,
+                    icon = saveIcon,
                     tint = MiuixTheme.colorScheme.primary,
                     onClick = onSave
                 )
@@ -211,5 +213,5 @@ internal fun MultiSelectBar(
             )
         }
     }
-    MultiSelectBar(actions = actions, busy = busy, modifier = modifier)
+    MultiSelectBar(actions = actions, busy = busy, modifier = modifier, backdrop = backdrop)
 }

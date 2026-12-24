@@ -29,7 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 internal val LocalFileOperationBusy = staticCompositionLocalOf { false }
@@ -44,23 +45,57 @@ internal class OperationSheetState {
     }
 }
 
-/** busy 语义仅用于「面板打开期间禁关」，miuix 的 OverlayBottomSheet 无状态对象，句柄退化成普通记忆实例。 */
+/** 创建操作抽屉收起句柄。 */
 @Composable
-internal fun rememberOperationSheetState(busy: Boolean): OperationSheetState =
+internal fun rememberOperationSheetState(): OperationSheetState =
     remember { OperationSheetState() }
 
+/** 兼容旧签名重载。 */
+@Composable
+internal fun rememberOperationSheetState(busy: Boolean): OperationSheetState =
+    rememberOperationSheetState()
+
 /**
- * 文件操作抽屉的统一外壳（miuix OverlayBottomSheet）。
- *
- * @param busy 操作执行中：禁止下滑 / 返回键 / 点外部关闭（请求已发出、面板先消失会造成状态错乱），
- *   同时经 [LocalFileOperationBusy] 下发，行级点击可用它禁用
+ * 常驻型操作抽屉外壳（Miuix `OverlayBottomSheet` + `miuix-glass` `glassBottomSheetSurface`）：
+ * - 调用处保持常驻并由 [show] 驱动入/退场弹簧动画，不再因 `if (show)` 提前卸载丢失退场动画；
+ * - API 33+ 且存在页面 [backdrop] 时自动呈现玻璃模糊材质与辉光描边，否则无感回退不透明容器色；
+ * - [busy] 期间禁止下滑、返回键与点外部关闭，并经 [LocalFileOperationBusy] 下发给行级操作项。
+ */
+@Composable
+internal fun OperationSheet(
+    show: Boolean,
+    busy: Boolean = false,
+    onDismiss: () -> Unit,
+    onDismissFinished: (() -> Unit)? = null,
+    title: String? = null,
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    OverlayBottomSheet(
+        show = show,
+        title = title,
+        allowDismiss = !busy,
+        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissFinished = onDismissFinished,
+        surface = glassBottomSheetSurface(backdrop = backdrop),
+    ) {
+        CompositionLocalProvider(LocalFileOperationBusy provides busy) {
+            Column { content() }
+        }
+    }
+}
+
+/**
+ * 兼容既有条件挂载调用方的操作抽屉外壳（如 `ResolveFileActionSheet`）。
+ * 内部接入 [glassBottomSheetSurface]，并经 `onDismissFinished` 确保程序调用 [OperationSheetState.hide] 后完整收尾。
  */
 @Composable
 internal fun OperationSheet(
     busy: Boolean,
     onDismiss: () -> Unit,
-    sheetState: OperationSheetState = rememberOperationSheetState(busy),
-    content: @Composable ColumnScope.() -> Unit
+    sheetState: OperationSheetState = rememberOperationSheetState(),
+    backdrop: Backdrop? = LocalBlurBackdrop.current,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentBusy by rememberUpdatedState(busy)
     var visible by remember { mutableStateOf(true) }
@@ -75,7 +110,16 @@ internal fun OperationSheet(
     OverlayBottomSheet(
         show = visible,
         allowDismiss = !busy,
-        onDismissRequest = { if (!busy) onDismiss() }
+        onDismissRequest = {
+            if (!busy) {
+                visible = false
+                onDismiss()
+            }
+        },
+        onDismissFinished = {
+            if (!visible) onDismiss()
+        },
+        surface = glassBottomSheetSurface(backdrop = backdrop),
     ) {
         CompositionLocalProvider(LocalFileOperationBusy provides busy) {
             Column { content() }

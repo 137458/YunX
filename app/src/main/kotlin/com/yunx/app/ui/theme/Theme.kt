@@ -19,6 +19,8 @@
 package com.yunx.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -103,11 +105,103 @@ fun buildMiuixThemeController(
 }
 
 /**
+ * 从 Miuix 最终色板完整派生 Material 3 ColorScheme（纯函数，便于单测验证）：
+ * - 补齐 `CouiMaterial3Style.themeDefaults()` 实际读取的 `inversePrimary`、`surfaceBright`、`outlineVariant`；
+ * - 同步补齐 `surfaceContainer*`、`secondaryContainer`、`tertiaryContainer`、`errorContainer` 等角色，
+ *   避免 AMOLED 纯黑或自定义 Monet 种子色下回退到 Material3 默认紫色。
+ */
+fun buildMd3ColorScheme(colors: Colors, isDark: Boolean): ColorScheme {
+    val primary = colors.primary
+    val onPrimary = colors.onPrimary
+    val surface = colors.surface
+    val onSurface = colors.onSurface
+    val background = colors.background
+    val onBackground = colors.onBackground
+    val surfaceVariant = colors.surfaceVariant
+    val onSurfaceVariant = colors.onSurfaceSecondary
+    val outline = colors.outline
+    val outlineVariant = colors.dividerLine
+    val surfaceBright = if (isDark) colors.surfaceContainerHigh else colors.surfaceContainer
+    val inversePrimary = if (isDark) colors.primaryVariant else colors.primaryContainer
+
+    return if (isDark) {
+        darkColorScheme(
+            primary = primary,
+            onPrimary = onPrimary,
+            primaryContainer = colors.primaryContainer,
+            onPrimaryContainer = colors.onPrimaryContainer,
+            inversePrimary = inversePrimary,
+            secondary = colors.secondary,
+            onSecondary = colors.onSecondary,
+            secondaryContainer = colors.secondaryContainer,
+            onSecondaryContainer = colors.onSecondaryContainer,
+            tertiary = colors.tertiaryContainer,
+            onTertiary = colors.onTertiaryContainer,
+            tertiaryContainer = colors.tertiaryContainer,
+            onTertiaryContainer = colors.onTertiaryContainer,
+            background = background,
+            onBackground = onBackground,
+            surface = surface,
+            onSurface = onSurface,
+            surfaceVariant = surfaceVariant,
+            onSurfaceVariant = onSurfaceVariant,
+            surfaceBright = surfaceBright,
+            surfaceContainerLowest = background,
+            surfaceContainerLow = surface,
+            surfaceContainer = colors.surfaceContainer,
+            surfaceContainerHigh = colors.surfaceContainerHigh,
+            surfaceContainerHighest = colors.surfaceContainerHighest,
+            outline = outline,
+            outlineVariant = outlineVariant,
+            error = colors.error,
+            onError = colors.onError,
+            errorContainer = colors.errorContainer,
+            onErrorContainer = colors.onErrorContainer,
+        )
+    } else {
+        lightColorScheme(
+            primary = primary,
+            onPrimary = onPrimary,
+            primaryContainer = colors.primaryContainer,
+            onPrimaryContainer = colors.onPrimaryContainer,
+            inversePrimary = inversePrimary,
+            secondary = colors.secondary,
+            onSecondary = colors.onSecondary,
+            secondaryContainer = colors.secondaryContainer,
+            onSecondaryContainer = colors.onSecondaryContainer,
+            tertiary = colors.tertiaryContainer,
+            onTertiary = colors.onTertiaryContainer,
+            tertiaryContainer = colors.tertiaryContainer,
+            onTertiaryContainer = colors.onTertiaryContainer,
+            background = background,
+            onBackground = onBackground,
+            surface = surface,
+            onSurface = onSurface,
+            surfaceVariant = surfaceVariant,
+            onSurfaceVariant = onSurfaceVariant,
+            surfaceBright = surfaceBright,
+            surfaceContainerLowest = surface,
+            surfaceContainerLow = colors.surfaceVariant,
+            surfaceContainer = colors.surfaceContainer,
+            surfaceContainerHigh = colors.surfaceContainerHigh,
+            surfaceContainerHighest = colors.surfaceContainerHighest,
+            outline = outline,
+            outlineVariant = outlineVariant,
+            error = colors.error,
+            onError = colors.onError,
+            errorContainer = colors.errorContainer,
+            onErrorContainer = colors.onErrorContainer,
+        )
+    }
+}
+
+/**
  * 应用全局主题入口：
  * - 以 MiuixTheme 为核心主题根节点；
- * - 动态映射构建 Material 3 ColorScheme，保证残留 MD3 组件与 Miuix 色彩严格一致；
+ * - 动态映射构建 Material 3 ColorScheme，保证 COUI-Material3 适配与 Expressive 组件与 Miuix 色彩严格一致；
  * - 响应 AppThemeManager 状态（明暗模式、色彩模式、自定义种子色、AMOLED 纯黑）。
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ComposeEmptyActivityTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -164,55 +258,7 @@ fun ComposeEmptyActivityTheme(
     }
 
     val md3Colors = remember(colors, isDark) {
-        val primary = colors.primary
-        val onPrimary = colors.onPrimary
-        val surface = colors.surface
-        val onSurface = colors.onSurface
-        val background = colors.background
-        val onBackground = colors.onBackground
-        val surfaceVariant = colors.surfaceVariant
-        val onSurfaceVariant = colors.onSurfaceSecondary
-        val outline = colors.dividerLine
-        val error = colors.error
-        val onError = colors.onError
-
-        if (isDark) {
-            darkColorScheme(
-                primary = primary,
-                onPrimary = onPrimary,
-                primaryContainer = colors.primaryContainer,
-                onPrimaryContainer = colors.onPrimaryContainer,
-                secondary = primary,
-                onSecondary = onPrimary,
-                surface = surface,
-                onSurface = onSurface,
-                surfaceVariant = surfaceVariant,
-                onSurfaceVariant = onSurfaceVariant,
-                background = background,
-                onBackground = onBackground,
-                outline = outline,
-                error = error,
-                onError = onError
-            )
-        } else {
-            lightColorScheme(
-                primary = primary,
-                onPrimary = onPrimary,
-                primaryContainer = colors.primaryContainer,
-                onPrimaryContainer = colors.onPrimaryContainer,
-                secondary = primary,
-                onSecondary = onPrimary,
-                surface = surface,
-                onSurface = onSurface,
-                surfaceVariant = surfaceVariant,
-                onSurfaceVariant = onSurfaceVariant,
-                background = background,
-                onBackground = onBackground,
-                outline = outline,
-                error = error,
-                onError = onError
-            )
-        }
+        buildMd3ColorScheme(colors = colors, isDark = isDark)
     }
 
     // 3. 将 MiuixTheme 作为唯一全局主题根节点，单根传递最终 colors，彻底消除双层嵌套
@@ -225,6 +271,7 @@ fun ComposeEmptyActivityTheme(
         val themedContent: @Composable () -> Unit = {
             MaterialTheme(
                 colorScheme = md3Colors,
+                motionScheme = AppMotionScheme,
                 typography = Typography,
                 content = {
                     // 只提供宿主的明暗状态与平滑圆角总开关，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；

@@ -32,25 +32,55 @@ import top.yukonga.miuix.kmp.squircle.addSquircleRect
 
 /**
  * Miuix 风格平滑连续曲率仿超椭圆形状（Squircle Shape）。
- * 替代标准的 RoundedCornerShape，提供更平滑柔和的圆角视觉。
+ * 支持统一半径与四角独立半径（自动响应 RTL 镜像），替代标准 RoundedCornerShape。
  */
 class SquircleShape(
-    val corner: Dp,
-    val squircleEnabled: Boolean = true
+    val topStart: Dp,
+    val topEnd: Dp,
+    val bottomEnd: Dp,
+    val bottomStart: Dp,
+    val squircleEnabled: Boolean = true,
 ) : Shape {
+    constructor(
+        corner: Dp,
+        squircleEnabled: Boolean = true,
+    ) : this(
+        topStart = corner,
+        topEnd = corner,
+        bottomEnd = corner,
+        bottomStart = corner,
+        squircleEnabled = squircleEnabled,
+    )
+
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
-        density: Density
+        density: Density,
     ): Outline {
-        val cornerPx = with(density) { corner.toPx() }
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        val tl = with(density) { (if (isRtl) topEnd else topStart).toPx() }
+        val tr = with(density) { (if (isRtl) topStart else topEnd).toPx() }
+        val br = with(density) { (if (isRtl) bottomStart else bottomEnd).toPx() }
+        val bl = with(density) { (if (isRtl) bottomEnd else bottomStart).toPx() }
         val path = Path().apply {
-            addSquircleRect(
-                width = size.width,
-                height = size.height,
-                cornerRadius = cornerPx,
-                squircleEnabled = squircleEnabled
-            )
+            if (tl == tr && tr == br && br == bl) {
+                addSquircleRect(
+                    width = size.width,
+                    height = size.height,
+                    cornerRadius = tl,
+                    squircleEnabled = squircleEnabled,
+                )
+            } else {
+                addSquircleRect(
+                    width = size.width,
+                    height = size.height,
+                    topLeft = tl,
+                    topRight = tr,
+                    bottomRight = br,
+                    bottomLeft = bl,
+                    squircleEnabled = squircleEnabled,
+                )
+            }
         }
         return Outline.Generic(path)
     }
@@ -58,21 +88,27 @@ class SquircleShape(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is SquircleShape) return false
-        return corner == other.corner && squircleEnabled == other.squircleEnabled
+        return topStart == other.topStart &&
+            topEnd == other.topEnd &&
+            bottomEnd == other.bottomEnd &&
+            bottomStart == other.bottomStart &&
+            squircleEnabled == other.squircleEnabled
     }
 
     override fun hashCode(): Int {
-        var result = corner.hashCode()
+        var result = topStart.hashCode()
+        result = 31 * result + topEnd.hashCode()
+        result = 31 * result + bottomEnd.hashCode()
+        result = 31 * result + bottomStart.hashCode()
         result = 31 * result + squircleEnabled.hashCode()
         return result
     }
 
-    override fun toString(): String = "SquircleShape(corner=$corner, squircleEnabled=$squircleEnabled)"
+    override fun toString(): String =
+        "SquircleShape(topStart=$topStart, topEnd=$topEnd, bottomEnd=$bottomEnd, bottomStart=$bottomStart, squircleEnabled=$squircleEnabled)"
 }
 
-/**
- * 响应全局 LocalSquircleEnabled 的 SquircleShape 记忆工厂
- */
+/** 响应全局 [LocalSquircleEnabled] 的统一半径平滑圆角记忆工厂。 */
 @Composable
 fun rememberSquircleShape(corner: Dp): SquircleShape {
     val enabled = LocalSquircleEnabled.current
@@ -81,3 +117,22 @@ fun rememberSquircleShape(corner: Dp): SquircleShape {
     }
 }
 
+/** 响应全局 [LocalSquircleEnabled] 的四角独立半径平滑圆角记忆工厂。 */
+@Composable
+fun rememberSquircleShape(
+    topStart: Dp,
+    topEnd: Dp,
+    bottomEnd: Dp,
+    bottomStart: Dp,
+): SquircleShape {
+    val enabled = LocalSquircleEnabled.current
+    return remember(topStart, topEnd, bottomEnd, bottomStart, enabled) {
+        SquircleShape(
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            squircleEnabled = enabled,
+        )
+    }
+}

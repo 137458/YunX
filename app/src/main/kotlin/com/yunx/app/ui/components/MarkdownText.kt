@@ -161,12 +161,12 @@ fun MarkdownText(
                 }
 
                 is MarkdownBlock.Divider -> {
-                    Box(
+                    top.yukonga.miuix.kmp.basic.HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .height(0.5.dp)
-                            .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.2f)),
+                            .padding(vertical = 4.dp),
+                        thickness = 0.5.dp,
+                        color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.2f),
                     )
                 }
             }
