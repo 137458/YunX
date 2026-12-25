@@ -198,6 +198,10 @@ fun SettingsScreen(
     var maxConcurrent by remember { mutableStateOf(settingsRepo.maxConcurrentDownloads) }
     var speedLimitBps by remember { mutableStateOf(settingsRepo.downloadSpeedLimit) }
     var retryCount by remember { mutableStateOf(settingsRepo.downloadRetryCount) }
+    var baiduDownloadMode by remember { mutableStateOf(settingsRepo.baiduDownloadMode) }
+    var showBaiduModeDialog by remember { mutableStateOf(false) }
+    var batchFolder by remember { mutableStateOf(settingsRepo.batchDownloadFolderEnabled) }
+    var detailedNaming by remember { mutableStateOf(settingsRepo.mediaNamingDetailed) }
     // 用户体验与系统适配：锁屏保持下载 / 通知栏速度
     var keepLocked by remember { mutableStateOf(settingsRepo.keepDownloadWhenLocked) }
     var showSpeed by remember { mutableStateOf(settingsRepo.notificationShowSpeed) }
@@ -386,6 +390,47 @@ fun SettingsScreen(
                     showSpeed -> AppStrings.get(R.string.settings_notification_progress_desc_on)
                     else -> AppStrings.get(R.string.settings_notification_progress_desc_simple)
                 },
+            )
+            CouiSettingsDivider()
+            CouiSettingsNavigationRow(
+                title = AppStrings.get(R.string.settings_baidu_download),
+                summary = if (baiduDownloadMode == SettingsRepository.BAIDU_DOWNLOAD_MODE_P2P) {
+                    AppStrings.get(
+                        R.string.settings_baidu_download_desc_p2p,
+                        settingsRepo.baiduP2pWorkers,
+                        settingsRepo.baiduP2pSlowKbps,
+                        settingsRepo.baiduP2pSlowSeconds
+                    )
+                } else {
+                    AppStrings.get(R.string.settings_baidu_download_desc_cdn)
+                },
+                onClick = { showBaiduModeDialog = true },
+            )
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
+                checked = batchFolder,
+                onCheckedChange = { checked ->
+                    batchFolder = checked
+                    settingsRepo.batchDownloadFolderEnabled = checked
+                },
+                title = AppStrings.get(R.string.settings_batch_folder),
+                summary = AppStrings.get(
+                    if (batchFolder) R.string.settings_batch_folder_desc_on
+                    else R.string.settings_batch_folder_desc_off
+                ),
+            )
+            CouiSettingsDivider()
+            CouiSettingsSwitchRow(
+                checked = detailedNaming,
+                onCheckedChange = { checked ->
+                    detailedNaming = checked
+                    settingsRepo.mediaNamingDetailed = checked
+                },
+                title = AppStrings.get(R.string.settings_media_naming),
+                summary = AppStrings.get(
+                    if (detailedNaming) R.string.settings_media_naming_desc_on
+                    else R.string.settings_media_naming_desc_off
+                ),
             )
             CouiSettingsDivider()
             // 多账号下载（实验性）：这里只做入口，两个开关在独立页面里改（开启前有二次风险确认）
@@ -726,6 +771,37 @@ fun SettingsScreen(
             )
         }
     }
+
+    // 百度网盘下载方式选择（CDN 直连 / P2P 加速）
+    CouiAdaptiveSingleChoiceDialog(
+        visible = showBaiduModeDialog,
+        title = AppStrings.get(R.string.settings_baidu_download),
+        items = listOf(
+            CouiSingleChoiceItem(
+                value = SettingsRepository.BAIDU_DOWNLOAD_MODE_CDN,
+                text = AppStrings.get(R.string.settings_baidu_mode_cdn),
+            ),
+            CouiSingleChoiceItem(
+                value = SettingsRepository.BAIDU_DOWNLOAD_MODE_P2P,
+                text = AppStrings.get(R.string.settings_baidu_mode_p2p),
+            ),
+        ),
+        selectedValue = baiduDownloadMode,
+        onItemSelected = { mode ->
+            baiduDownloadMode = mode
+            settingsRepo.baiduDownloadMode = mode
+            showBaiduModeDialog = false
+        },
+        onDismissRequest = { showBaiduModeDialog = false },
+        actionRows = listOf(
+            listOf(
+                CouiDialogAction(
+                    text = AppStrings.get(R.string.em_log_disabled),
+                    onClick = { showBaiduModeDialog = false },
+                )
+            )
+        ),
+    )
 
     // 关闭「下载调试」的二次确认：COUI 自适应 Dialog（API 33+ 自动模糊材质 + 大屏居中）
     val destructiveColor = CouiDialogDefaults.themeColors().destructive

@@ -927,11 +927,14 @@ private fun DeleteBookmarkDialog(
     }
 }
 
-/** 平台枚举名 → 展示名（统一经 SharePlatform 枚举映射，覆盖全部网盘与 GitHub） */
+/** 平台枚举名 → 展示名（统一经 SharePlatform / VideoPlatform 枚举映射，覆盖全部网盘、GitHub 与视频平台） */
 internal fun bookmarkPlatformLabel(platform: String): String =
     SharePlatform.entries
         .firstOrNull { it.name.equals(platform, ignoreCase = true) }
         ?.displayName
+        ?: com.yunx.app.data.network.video.VideoPlatform.entries
+            .firstOrNull { it.name.equals(platform, ignoreCase = true) }
+            ?.displayName
         ?: AppStrings.get(R.string.rs_platform_generic)
 
 private fun copyToClipboard(context: Context, text: String) {

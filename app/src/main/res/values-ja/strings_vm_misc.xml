@@ -272,4 +272,5 @@
     <string name="vm_update_install">更新をインストール</string>
     <string name="vm_update_download_now">今すぐダウンロード</string>
     <string name="vm_update_background_download">バックグラウンドでダウンロード</string>
+    <string name="vm_video_platform_wechat_mp">WeChat 記事</string>
 </resources>

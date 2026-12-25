@@ -249,4 +249,15 @@
     <string name="rs_onboarding_feature_privacy_desc">Credentials stay on this device and are never uploaded</string>
     <string name="rs_onboarding_free_hint">No ads, no in-app purchases — all features are free forever</string>
     <string name="rs_onboarding_disclaimer">Disclaimer: this app is for personal study and technical exchange only; do not use it commercially. Downloaded content remains the copyright of its authors — delete it within 24 hours. You are solely responsible for any consequences of using this app.</string>
+    <string name="rs_platform_quark">Quark Drive</string>
+    <string name="rs_platform_uc">UC Drive</string>
+    <string name="rs_platform_xunlei">Xunlei Drive</string>
+    <string name="rs_platform_baidu">Baidu Drive</string>
+    <string name="rs_platform_139">139 Drive</string>
+    <string name="rs_platform_123">123 Drive</string>
+    <string name="rs_platform_115">115 Drive</string>
+    <string name="rs_platform_guangya">Guangya Drive</string>
+    <string name="rs_platform_ilanzou">Lanczou Youxiang</string>
+    <string name="rs_platform_lanzou">Lanczou Drive</string>
+    <string name="rs_platform_magnet">Magnet Link</string>
 </resources>

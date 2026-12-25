@@ -325,4 +325,7 @@
     <string name="theme_preview_container_high">高コンテナ</string>
     <string name="theme_preview_container_highest">最高コンテナ</string>
     <string name="theme_custom_color_title">テーマ色をカスタム</string>
+    <string name="section_image_display">画像表示</string>
+    <string name="image_scroll_title">画像一覧の連続スクロール</string>
+    <string name="image_scroll_desc">オフ：10 枚ごとのページ送り。オン：連続スクロールで表示。</string>
 </resources>

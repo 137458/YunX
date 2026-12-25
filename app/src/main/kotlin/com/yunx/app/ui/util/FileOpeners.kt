@@ -36,8 +36,8 @@ import java.io.File
  * FileProvider 转换与未知来源权限检查，避免两处实现分叉。
  */
 
-/** 用系统应用打开已保存的文件（下载目录为空则忽略） */
-internal fun openSavedFile(context: Context, savePath: String) {
+/** 用系统应用打开已保存的文件（下载目录为空则忽略；按真实 MIME 直连打开，无处理者再退回选择器） */
+internal fun openSavedFile(context: Context, savePath: String, fileName: String = "") {
     if (savePath.isBlank()) return
     val uri = if (savePath.startsWith("content://")) {
         Uri.parse(savePath)
@@ -45,10 +45,18 @@ internal fun openSavedFile(context: Context, savePath: String) {
         // Android 7.0+ 禁止暴露 file:// URI，必须经 FileProvider 转 content://
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(savePath))
     }
+    // 必须按真实 MIME 打开：固定 "*/*" 时部分图库收到 content:// 会立即关闭；给精确类型可直接由相册/播放器接管
+    val guessed = com.yunx.app.data.download.DownloadSaver.mimeOf(
+        fileName.ifBlank { uri.lastPathSegment.orEmpty() }
+    )
+    val mime = guessed.takeIf { it != "application/octet-stream" } ?: "*/*"
     val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "*/*")
+        setDataAndType(uri, mime)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    // 先直连（相册/播放器等默认处理者），没有可用处理者再退回选择器
+    val direct = runCatching { context.startActivity(intent); true }.getOrElse { false }
+    if (direct) return
     runCatching {
         context.startActivity(Intent.createChooser(intent, AppStrings.get(R.string.dl_chooser_open_file)))
     }.onFailure {

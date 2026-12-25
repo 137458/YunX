@@ -97,4 +97,8 @@
     <string name="er_account_network_error">Network error. Please try again.</string>
     <string name="er_xunlei_download_url_empty">Failed to get download link: Xunlei did not return a download address for this file (membership may be required for large files)</string>
     <string name="er_share_link_unrecognized_platform">Unrecognized %1$s share link</string>
+    <string name="er_wechat_sph_unsupported">Due to WeChat restrictions, videos cannot be retrieved from a share link</string>
+    <string name="er_wechat_no_media">No downloadable images or videos in this article</string>
+    <string name="er_wechat_direct_image_title">WeChat image link</string>
+    <string name="er_wechat_direct_video_title">WeChat video link</string>
 </resources>

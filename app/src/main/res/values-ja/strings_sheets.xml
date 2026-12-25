@@ -116,4 +116,6 @@
     <string name="sh_start_download">ダウンロード開始</string>
     <string name="sh_close">閉じる</string>
     <string name="sh_undo">元に戻す</string>
+    <string name="sh_baidu_p2p_task_generated">Baidu P2P タスクを作成しました（ダウンロードのみ、シードなし）</string>
+    <string name="sh_baidu_p2p_task_description">このタスクは Seed / POP / TPDATA でチャンクを取得するため、コピー可能な HTTP 直リンクではありません。この端末はダウンロード要求のみを送信し、ポート待受やアップロードの受け付けは行いません。</string>
 </resources>

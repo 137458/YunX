@@ -223,4 +223,5 @@
     <!-- 藍奏分享預設標題 -->
     <string name="e2_lanzou_default_share_title">藍奏分享</string>
     <string name="e2_lanzou_cloud_default_share_title">藍奏雲分享</string>
+    <string name="e2_kouling_service_unavailable">口令服務暫時不可用，請稍後重試</string>
 </resources>

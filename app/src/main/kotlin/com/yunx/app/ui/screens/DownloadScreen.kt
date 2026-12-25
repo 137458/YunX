@@ -75,8 +75,10 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.db.DownloadTaskEntity
+import com.yunx.app.data.download.DownloadSaver
 import com.yunx.app.data.download.DownloadStats
 import com.yunx.app.data.download.MagnetLink
+import com.yunx.app.data.network.BaiduP2pSpec
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.FileNameText
@@ -137,6 +139,35 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 /**
  * 下载页：任务列表（分片多线程下载 / 断点续传）、进度展示、暂停/继续/删除/打开。
  */
+/** 下载页混排条目：单文件（folder = null）或一个「文件夹组」 */
+private data class DownloadListEntry(
+    val key: String,
+    val sortTime: Long,
+    val folder: String?,
+    val tasks: List<DownloadTaskEntity>
+)
+
+/**
+ * 把任务摊成「单文件 + 文件夹组」并统一按创建时间倒序。
+ * 组的时间取组内最新一条；时间相同用 key 兜底，保证顺序稳定。
+ */
+private fun buildDownloadEntries(tasks: List<DownloadTaskEntity>): List<DownloadListEntry> {
+    val singles = tasks.filter { !it.fileName.contains('/') }
+        .map { DownloadListEntry("task_${it.id}", it.createTime, null, listOf(it)) }
+    val groups = tasks.filter { it.fileName.contains('/') }
+        .groupBy { it.fileName.substringBefore('/') }
+        .map { (folder, list) ->
+            DownloadListEntry(
+                key = "folder_$folder",
+                sortTime = list.maxOf { it.createTime },
+                folder = folder,
+                tasks = list
+            )
+        }
+    return (singles + groups)
+        .sortedWith(compareByDescending<DownloadListEntry> { it.sortTime }.thenBy { it.key })
+}
+
 @Composable
 fun DownloadScreen(
     scrollBehavior: ScrollBehavior,
@@ -155,12 +186,8 @@ fun DownloadScreen(
     val layoutDirection = LocalLayoutDirection.current
     val tasks by viewModel.tasks.collectAsState()
     val stats by viewModel.stats.collectAsState()
-    // 任务分组只随任务列表变化重算。LazyListScope 内不能调用 remember，
-    // 而速度统计每 250ms 刷新一次——放在列表 lambda 里会让每次重组都全量 filter + groupBy。
-    val rootTasks = remember(tasks) { tasks.filter { !it.fileName.contains('/') } }
-    val folderGroups = remember(tasks) {
-        tasks.filter { it.fileName.contains('/') }.groupBy { it.fileName.substringBefore('/') }
-    }
+    // 单文件任务与「文件夹组」混排，统一按创建时间倒序（只在任务列表变化时重算，避免 250ms 速度刷新重复分组）
+    val entries = remember(tasks) { buildDownloadEntries(tasks) }
     var showAddDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<DownloadTaskEntity?>(null) }
     var lastDeleteTask by remember { mutableStateOf<DownloadTaskEntity?>(null) }
@@ -263,26 +290,30 @@ fun DownloadScreen(
                             )
                         }
 
-                        // 根目录任务（无相对路径）单独显示；文件夹任务按「顶级目录」分组（整个文件夹归为一组）
-                        items(rootTasks, key = { it.id }, contentType = { "download_task" }) { task ->
-                            DownloadTaskRow(
-                                task = task,
-                                stats = stats[task.id],
-                                density = TaskRowDensity.Regular,
-                                onPause = { viewModel.pause(task.id) },
-                                onResume = { viewModel.resume(task.id) },
-                                onRemove = { pendingDelete = task },
-                                onRedownload = { viewModel.redownload(task) },
-                                downloadDebug = downloadDebug,
-                                onOpenDebug = { debugTaskId = it }
-                            )
-                        }
-
-                        folderGroups.forEach { (folder, groupTasks) ->
-                            item(key = "folder_$folder", contentType = "download_folder") {
+                        // 单文件任务与「文件夹组」混排，统一按创建时间倒序
+                        items(
+                            items = entries,
+                            key = { it.key },
+                            contentType = { if (it.folder == null) "download_task" else "download_folder" }
+                        ) { entry ->
+                            val folder = entry.folder
+                            if (folder == null) {
+                                val task = entry.tasks.first()
+                                DownloadTaskRow(
+                                    task = task,
+                                    stats = stats[task.id],
+                                    density = TaskRowDensity.Regular,
+                                    onPause = { viewModel.pause(task.id) },
+                                    onResume = { viewModel.resume(task.id) },
+                                    onRemove = { pendingDelete = task },
+                                    onRedownload = { viewModel.redownload(task) },
+                                    downloadDebug = downloadDebug,
+                                    onOpenDebug = { debugTaskId = it }
+                                )
+                            } else {
                                 FolderDownloadGroup(
                                     folder = folder,
-                                    tasks = groupTasks,
+                                    tasks = entry.tasks,
                                     stats = stats,
                                     onPause = { viewModel.pause(it) },
                                     onResume = { viewModel.resume(it) },
@@ -352,10 +383,8 @@ fun DownloadScreen(
             }
         )
 
-        // 常驻：删除全部任务二次确认（可选同时删除本地文件）
-        val hasCompletedFile = tasks.any {
-            it.status == DownloadTaskEntity.STATUS_COMPLETED && it.savePath.isNotBlank()
-        }
+        // 常驻：删除全部任务二次确认（只要库里记着已保存的文件路径就给「同时删除」选项，兼容遗留 PAUSED 任务）
+        val hasCompletedFile = tasks.any { it.savePath.isNotBlank() }
         GlassOverlayDialog(
             show = showDeleteAllConfirm,
             onDismissRequest = { showDeleteAllConfirm = false },
@@ -482,7 +511,7 @@ private fun DeleteConfirmDialog(
         if (show) deleteLocal = false
     }
     val activeTask = task ?: return
-    val hasLocalFile = activeTask.status == DownloadTaskEntity.STATUS_COMPLETED && activeTask.savePath.isNotBlank()
+    val hasLocalFile = activeTask.savePath.isNotBlank()
 
     GlassOverlayDialog(
         show = show,
@@ -586,12 +615,16 @@ private fun FolderDownloadGroup(
     var expanded by rememberSaveable { mutableStateOf(true) }
     val completed = tasks.count { it.status == DownloadTaskEntity.STATUS_COMPLETED }
     val totalSize = tasks.sumOf { it.totalSize }
-    // 聚合显示钳制：任何单项竞态残留都不会让"已下载 > 总大小"
-    val downloaded = minOf(tasks.sumOf { it.downloadedSize }, totalSize)
+    // 聚合显示钳制：总大小未知（=0）时不钳成 0，保留已下载量
+    val rawDownloaded = tasks.sumOf { it.downloadedSize }
+    val downloaded = if (totalSize > 0) minOf(rawDownloaded, totalSize) else rawDownloaded
     val fraction = if (totalSize > 0) {
         (downloaded.toFloat() / totalSize).coerceIn(0f, 1f)
     } else 0f
     val done = completed == tasks.size
+    val unknownTotal = !done && totalSize <= 0L && tasks.any {
+        it.status == DownloadTaskEntity.STATUS_DOWNLOADING || it.status == DownloadTaskEntity.STATUS_PENDING
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -630,13 +663,17 @@ private fun FolderDownloadGroup(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = AppStrings.get(
-                            R.string.dl_folder_count,
-                            completed,
-                            tasks.size,
-                            formatSize(downloaded),
-                            formatSize(totalSize)
-                        ),
+                        text = if (unknownTotal) {
+                            "$completed/${tasks.size}${AppStrings.get(R.string.dl_separator)}${formatSize(downloaded)}"
+                        } else {
+                            AppStrings.get(
+                                R.string.dl_folder_count,
+                                completed,
+                                tasks.size,
+                                formatSize(downloaded),
+                                formatSize(totalSize)
+                            )
+                        },
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceSecondary
                     )
@@ -658,7 +695,7 @@ private fun FolderDownloadGroup(
                     Text(
                         text = when {
                             done -> AppStrings.get(R.string.dl_status_done)
-                            // 分组内存在大小未知的任务时不报假的 0%
+                            unknownTotal -> AppStrings.get(R.string.dl_unknown_progress)
                             totalSize <= 0 -> AppStrings.get(R.string.dl_in_progress)
                             else -> "${(fraction * 100).toInt()}%"
                         },
@@ -686,10 +723,10 @@ private fun FolderDownloadGroup(
                 exit = fadeOut(tween(150)) + shrinkVertically(tween(150), shrinkTowards = Alignment.Top)
             ) {
                 Column {
-                    // 总体进度条（已完成或大小未知时隐藏，避免显示 0% 的假进度）
-                    if (!done && totalSize > 0) {
+                    // 总体进度条（已完成时隐藏；大小未知时用不确定态）
+                    if (!done && (totalSize > 0 || unknownTotal)) {
                         LinearProgressIndicator(
-                            progress = fraction,
+                            progress = if (unknownTotal) null else fraction,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp),
@@ -892,7 +929,7 @@ private fun DownloadTaskRow(
                         // APK 文件额外给「安装」入口，两种密度一致
                         if (task.fileName.endsWith(".apk", true)) {
                             IconButton(
-                                onClick = { installApk(context, task.savePath) },
+                                onClick = { installApk(context, DownloadSaver.primaryPath(task.savePath)) },
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
@@ -904,7 +941,7 @@ private fun DownloadTaskRow(
                             }
                         }
                         IconButton(
-                            onClick = { openSavedFile(context, task.savePath) },
+                            onClick = { openSavedFile(context, DownloadSaver.primaryPath(task.savePath), task.fileName) },
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
@@ -931,14 +968,15 @@ private fun DownloadTaskRow(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            // 进度条：完成态或大小未知时折叠（带高度过渡动画，不残留空白）
+            // 进度条：完成态折叠；下载中但大小未知走不确定态
+            val unknownTotal = task.status == DownloadTaskEntity.STATUS_DOWNLOADING && task.totalSize <= 0L
             AnimatedVisibility(
-                visible = task.status != DownloadTaskEntity.STATUS_COMPLETED && task.totalSize > 0,
+                visible = task.status != DownloadTaskEntity.STATUS_COMPLETED && (task.totalSize > 0 || unknownTotal),
                 enter = expandVertically(tween(200)) + fadeIn(tween(200)),
                 exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
             ) {
                 LinearProgressIndicator(
-                    progress = fraction,
+                    progress = if (unknownTotal) null else fraction,
                     modifier = Modifier.fillMaxWidth(),
                     height = density.progressHeight,
                     colors = ProgressIndicatorDefaults.progressIndicatorColors(
@@ -968,6 +1006,18 @@ private fun DownloadTaskRow(
                             )
                         } else {
                             formatSize(task.totalSize)
+                        }
+                    } else if (task.totalSize <= 0) {
+                        buildString {
+                            val sep = AppStrings.get(R.string.dl_separator)
+                            append(DownloadTaskEntity.statusText(task.status))
+                            append(sep)
+                            append(formatSize(task.downloadedSize))
+                            val speed = stats?.takeIf { task.status == DownloadTaskEntity.STATUS_DOWNLOADING }?.speed ?: 0L
+                            if (speed > 0) {
+                                append(sep)
+                                append(formatSpeed(speed))
+                            }
                         }
                     } else {
                         progressText(task)
@@ -1026,17 +1076,20 @@ private fun TaskRowActionMenu(
                 .fillMaxWidth()
                 .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 28.dp),
         ) {
-            CloudActionItem(
-                icon = copyIcon,
-                title = AppStrings.get(R.string.dl_copy_url),
-                desc = task.url,
-                tint = MiuixTheme.colorScheme.primary,
-                onClick = {
-                    onDismiss()
-                    copyToClipboard(context, task.url)
-                    SnackbarController.show(AppStrings.get(R.string.dl_url_copied))
-                },
-            )
+            // 百度 P2P 快照不是可复制直链：与 DownloadLinkDialog 一致隐藏复制入口
+            if (!BaiduP2pSpec.isP2p(task.url)) {
+                CloudActionItem(
+                    icon = copyIcon,
+                    title = AppStrings.get(R.string.dl_copy_url),
+                    desc = task.url,
+                    tint = MiuixTheme.colorScheme.primary,
+                    onClick = {
+                        onDismiss()
+                        copyToClipboard(context, task.url)
+                        SnackbarController.show(AppStrings.get(R.string.dl_url_copied))
+                    },
+                )
+            }
             CloudActionItem(
                 icon = refreshIcon,
                 title = AppStrings.get(R.string.dl_redownload),

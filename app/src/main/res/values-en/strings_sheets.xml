@@ -116,4 +116,6 @@
     <string name="sh_start_download">Start download</string>
     <string name="sh_close">Close</string>
     <string name="sh_undo">Undo</string>
+    <string name="sh_baidu_p2p_task_generated">Baidu P2P task created (download only, no seeding)</string>
+    <string name="sh_baidu_p2p_task_description">This task fetches chunks through Seed / POP / TPDATA and is not an HTTP direct link you can copy. This device only sends download requests; it does not listen on ports or accept uploads.</string>
 </resources>

@@ -326,4 +326,7 @@
     <string name="theme_preview_container_high">High container</string>
     <string name="theme_preview_container_highest">Highest container</string>
     <string name="theme_custom_color_title">Custom theme color</string>
+    <string name="section_image_display">Image display</string>
+    <string name="image_scroll_title">Continuous scrolling for image sets</string>
+    <string name="image_scroll_desc">Off: 10 images per page with pager controls. On: one continuous scroll.</string>
 </resources>

@@ -87,6 +87,7 @@ import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.screens.AboutScreen
 import com.yunx.app.ui.screens.AnnouncementScreen
 import com.yunx.app.ui.screens.BookmarkScreen
+import com.yunx.app.ui.screens.HistoryScreen
 import com.yunx.app.ui.screens.LanguageScreen
 import com.yunx.app.ui.screens.LinkOpenScreen
 import com.yunx.app.ui.screens.MultiAccountDownloadScreen
@@ -106,6 +107,7 @@ import com.yunx.app.ui.viewmodel.BaiduAccountViewModel
 import com.yunx.app.ui.viewmodel.BookmarkViewModel
 import com.yunx.app.ui.viewmodel.C139AccountViewModel
 import com.yunx.app.ui.viewmodel.GuangYaAccountViewModel
+import com.yunx.app.ui.viewmodel.HistoryViewModel
 import com.yunx.app.ui.viewmodel.ILanzouAccountViewModel
 import com.yunx.app.ui.viewmodel.LanzouAccountViewModel
 import com.yunx.app.ui.viewmodel.Pan115AccountViewModel
@@ -328,6 +330,30 @@ fun AppNavHost(
                         onBack = { navController.popBackStack() },
                         onResolve = { link, pwd ->
                             PendingResolve.request(link, pwd)
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable<HistoryRoute>(
+                    enterTransition = OverlayEnter,
+                    popExitTransition = OverlayExit
+                ) { entry ->
+                    val mainEntry = remember(entry) { navController.getBackStackEntry<MainRoute>() }
+                    val historyVm: HistoryViewModel = viewModel(
+                        viewModelStoreOwner = mainEntry,
+                        factory = HistoryViewModel.Factory(graph.db.historyDao())
+                    )
+                    val bookmarkVm: BookmarkViewModel = viewModel(
+                        viewModelStoreOwner = mainEntry,
+                        factory = BookmarkViewModel.Factory(graph.db.bookmarkDao())
+                    )
+                    HistoryScreen(
+                        viewModel = historyVm,
+                        bookmarkViewModel = bookmarkVm,
+                        onBack = { navController.popBackStack() },
+                        onResolve = { item ->
+                            PendingResolve.request(item.link, item.pwd)
                             navController.popBackStack()
                         }
                     )

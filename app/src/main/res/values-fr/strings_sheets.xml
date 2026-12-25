@@ -116,4 +116,6 @@
     <string name="sh_start_download">Démarrer le téléchargement</string>
     <string name="sh_close">Fermer</string>
     <string name="sh_undo">Annuler</string>
+    <string name="sh_baidu_p2p_task_generated">Tâche P2P Baidu créée (téléchargement uniquement, sans seeding)</string>
+    <string name="sh_baidu_p2p_task_description">Cette tâche récupère les segments via Seed / POP / TPDATA ; ce n\'est pas un lien direct HTTP copiable. Cet appareil envoie uniquement des requêtes de téléchargement, sans écouter de ports ni accepter d\'envois.</string>
 </resources>

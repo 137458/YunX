@@ -249,4 +249,15 @@
     <string name="rs_onboarding_feature_privacy_desc">登录凭证仅存本机，不上传任何服务器</string>
     <string name="rs_onboarding_free_hint">无广告、无内购，所有功能永久免费</string>
     <string name="rs_onboarding_disclaimer">免责声明：本应用仅供个人学习与技术交流，请勿用于商业用途。下载内容版权归原作者所有，请于下载后 24 小时内删除。使用本应用产生的任何后果由使用者自行承担。</string>
+    <string name="rs_platform_quark">夸克网盘</string>
+    <string name="rs_platform_uc">UC 网盘</string>
+    <string name="rs_platform_xunlei">迅雷网盘</string>
+    <string name="rs_platform_baidu">百度网盘</string>
+    <string name="rs_platform_139">139 网盘</string>
+    <string name="rs_platform_123">123云盘</string>
+    <string name="rs_platform_115">115网盘</string>
+    <string name="rs_platform_guangya">光鸭云盘</string>
+    <string name="rs_platform_ilanzou">蓝奏云优享版</string>
+    <string name="rs_platform_lanzou">蓝奏云</string>
+    <string name="rs_platform_magnet">磁力链接</string>
 </resources>

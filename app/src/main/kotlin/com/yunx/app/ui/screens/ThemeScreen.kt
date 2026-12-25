@@ -169,6 +169,7 @@ fun ThemeScreen(
 
     val settingsRepo = remember { SettingsRepository(context) }
     var appIconVariant by remember { mutableStateOf(settingsRepo.appIconVariant) }
+    var imageScroll by remember { mutableStateOf(settingsRepo.videoImageInfiniteScroll) }
     val switchAppIcon: (Int) -> Unit = { variant ->
         val pm = context.packageManager
         val main = ComponentName(context, "com.yunx.app.MainActivity")
@@ -391,6 +392,23 @@ fun ThemeScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+
+        // ---------- 图片展示 ----------
+        CouiSettingsGroup(
+            title = AppStrings.get(R.string.section_image_display),
+            modifier = Modifier.padding(bottom = 12.dp),
+        ) {
+            CouiSettingsSwitchRow(
+                checked = imageScroll,
+                onCheckedChange = {
+                    imageScroll = it
+                    settingsRepo.videoImageInfiniteScroll = it
+                },
+                title = AppStrings.get(R.string.image_scroll_title),
+                summary = AppStrings.get(R.string.image_scroll_desc),
+                position = CouiRowPosition.Single,
+            )
         }
 
         // ---------- 桌面图标 ----------

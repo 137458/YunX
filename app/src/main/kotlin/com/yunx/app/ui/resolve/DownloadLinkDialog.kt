@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunx.app.R
+import com.yunx.app.data.network.BaiduP2pSpec
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.FileNameText
@@ -80,6 +81,7 @@ fun DownloadLinkDialog(
 ) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
+    val isP2p = BaiduP2pSpec.isP2p(link.downloadUrl)
 
     GlassOverlayDialog(
         show = show,
@@ -109,52 +111,64 @@ fun DownloadLinkDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = AppStrings.get(R.string.sh_direct_link_generated),
+                    text = if (isP2p) {
+                        AppStrings.get(R.string.sh_baidu_p2p_task_generated)
+                    } else {
+                        AppStrings.get(R.string.sh_direct_link_generated)
+                    },
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = link.downloadUrl,
-                            modifier = Modifier
-                                .weight(1f)
-                                // 长按复制保留为快捷方式，但不再是唯一入口
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClickLabel = AppStrings.get(R.string.sh_copy_download_link),
-                                    onLongClick = {
-                                        haptics.tick()
-                                        copyToClipboard(context, link.downloadUrl)
-                                        SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
-                                    }
+                if (isP2p) {
+                    Text(
+                        text = AppStrings.get(R.string.sh_baidu_p2p_task_description),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                } else {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                text = link.downloadUrl,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    // 长按复制保留为快捷方式，但不再是唯一入口
+                                    .combinedClickable(
+                                        onClick = {},
+                                        onLongClickLabel = AppStrings.get(R.string.sh_copy_download_link),
+                                        onLongClick = {
+                                            haptics.tick()
+                                            copyToClipboard(context, link.downloadUrl)
+                                            SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
+                                        }
+                                    ),
+                                style = MiuixTheme.textStyles.body2.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp
                                 ),
-                            style = MiuixTheme.textStyles.body2.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp
-                            ),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        // 显式复制按钮：保证 TalkBack 用户也能复制（长按手势对读屏不可达）
-                        IconButton(
-                            onClick = {
-                                haptics.tick()
-                                copyToClipboard(context, link.downloadUrl)
-                                SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
-                                contentDescription = AppStrings.get(R.string.sh_copy_download_link),
-                                tint = MiuixTheme.colorScheme.primary
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            // 显式复制按钮：保证 TalkBack 用户也能复制（长按手势对读屏不可达）
+                            IconButton(
+                                onClick = {
+                                    haptics.tick()
+                                    copyToClipboard(context, link.downloadUrl)
+                                    SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
+                                },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
+                                    contentDescription = AppStrings.get(R.string.sh_copy_download_link),
+                                    tint = MiuixTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }

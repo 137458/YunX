@@ -117,4 +117,6 @@
     <string name="sh_start_download">开始下载</string>
     <string name="sh_close">关闭</string>
     <string name="sh_undo">撤销</string>
+    <string name="sh_baidu_p2p_task_generated">百度 P2P 任务已生成（只下载、不上传做种）</string>
+    <string name="sh_baidu_p2p_task_description">该任务使用 Seed / POP / TPDATA 取分片，不是可直接复制的 HTTP 直链。本机只发起下载请求，不监听端口、不接受上传。</string>
 </resources>

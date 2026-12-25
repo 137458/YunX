@@ -249,4 +249,15 @@
     <string name="rs_onboarding_feature_privacy_desc">ログイン情報は端末内にのみ保存され、サーバーへ送信されません</string>
     <string name="rs_onboarding_free_hint">広告なし・課金なし、すべての機能が永久無料</string>
     <string name="rs_onboarding_disclaimer">免責事項：本アプリは個人の学習と技術交流のみを目的とし、商用利用は禁止です。ダウンロードしたコンテンツの著作権は原作者に帰属します。ダウンロード後 24 時間以内に削除してください。本アプリの使用により生じる結果は利用者の責任です。</string>
+    <string name="rs_platform_quark">クォークドライブ</string>
+    <string name="rs_platform_uc">UCドライブ</string>
+    <string name="rs_platform_xunlei">迅雷ドライブ</string>
+    <string name="rs_platform_baidu">百度ドライブ</string>
+    <string name="rs_platform_139">139ドライブ</string>
+    <string name="rs_platform_123">123ドライブ</string>
+    <string name="rs_platform_115">115ドライブ</string>
+    <string name="rs_platform_guangya">光鴨ドライブ</string>
+    <string name="rs_platform_ilanzou">藍奏雲優享版</string>
+    <string name="rs_platform_lanzou">藍奏雲ドライブ</string>
+    <string name="rs_platform_magnet">マグネットリンク</string>
 </resources>

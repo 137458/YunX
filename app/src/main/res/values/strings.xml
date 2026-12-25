@@ -361,4 +361,7 @@
     <string name="theme_preview_container_high">高容器</string>
     <string name="theme_preview_container_highest">最高容器</string>
     <string name="theme_custom_color_title">自定义主题色</string>
+    <string name="section_image_display">图片展示</string>
+    <string name="image_scroll_title">图集连续滚动</string>
+    <string name="image_scroll_desc">关闭时每 10 张一页、用分页条翻页；开启后一屏到底滚动</string>
 </resources>

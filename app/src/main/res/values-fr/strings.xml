@@ -327,4 +327,7 @@
     <string name="theme_preview_container_high">Conteneur élevé</string>
     <string name="theme_preview_container_highest">Conteneur le plus élevé</string>
     <string name="theme_custom_color_title">Couleur de thème personnalisée</string>
+    <string name="section_image_display">Affichage des images</string>
+    <string name="image_scroll_title">Défilement continu des séries d\'images</string>
+    <string name="image_scroll_desc">Désactivé : 10 images par page avec pagination. Activé : un défilement continu.</string>
 </resources>

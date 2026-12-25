@@ -223,4 +223,5 @@
     <!-- 藍奏共有の既定タイトル -->
     <string name="e2_lanzou_default_share_title">藍奏の共有</string>
     <string name="e2_lanzou_cloud_default_share_title">藍奏雲の共有</string>
+    <string name="e2_kouling_service_unavailable">コマンドサービスが一時的に利用できません。しばらくしてから再試行してください</string>
 </resources>

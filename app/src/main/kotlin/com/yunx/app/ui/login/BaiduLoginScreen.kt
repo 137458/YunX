@@ -113,14 +113,19 @@ fun BaiduLoginScreen(
         onBack()
     }
 
-    // 自动登录检测：网页内登录完成（BDUSS 出现并通过接口校验）即自动保存登录；右上角「保存」保留作手动兜底
+    // 自动登录检测：BDUSS + Pan 域 STOKEN 连续稳定出现并通过接口校验后自动保存；右上角「保存」保留作手动兜底
     rememberWebLoginAutoDetect(
-        sampleCredential = { CookieManager.getInstance().getCookie(BaiduConstants.COOKIE_DOMAIN).orEmpty() },
+        sampleCredential = { readBaiduCookies() },
         isPlausible = { BaiduConstants.isValidCookie(it) },
         validateAndSave = { loginSaveResult { viewModel.saveBaiduAccount(it) } == SaveResult.Success },
-        isPaused = { isSaving || isSavingManual || showCookieDialog || controller.isRendererGone },
+        isPaused = { isSaving || isSavingManual || showCookieDialog || controller.isLoading || controller.isRendererGone },
         onInFlightChange = { isSaving = it },
-        onAutoSaved = onSaved
+        onAutoSaved = {
+            // 校验通过后再持久化 WebView Cookie；此时登录跳转已稳定，不会把中间态写盘
+            CookieManager.getInstance().flush()
+            onSaved()
+        },
+        requiredStableSamples = 2
     )
 
     // 系统返回键：优先回退网页历史（登录流程多跳转），无历史才退出登录页
@@ -163,9 +168,7 @@ fun BaiduLoginScreen(
                                     scope.launch {
                                         isSaving = true
                                         try {
-                                            val cookie = CookieManager.getInstance()
-                                                .getCookie(BaiduConstants.COOKIE_DOMAIN)
-                                                .orEmpty()
+                                            val cookie = readBaiduCookies(flush = true)
                                             // 三态：成功才关闭登录页；凭证无效提示检查；网络失败保留输入、留在本页
                                             when (val result = loginSaveResult { viewModel.saveBaiduAccount(cookie) }) {
                                                 SaveResult.Success -> {
@@ -173,7 +176,7 @@ fun BaiduLoginScreen(
                                                     onSaved()
                                                 }
                                                 SaveResult.InvalidCredential ->
-                                                    SnackbarController.show(AppStrings.get(R.string.lg_no_login_state_save))
+                                                    SnackbarController.show(AppStrings.get(R.string.lg_baidu_cookie_invalid))
                                                 is SaveResult.NetworkError -> SnackbarController.show(result.message)
                                             }
                                         } finally {
@@ -397,4 +400,18 @@ fun BaiduLoginScreen(
         }
     }
     }
+}
+
+/**
+ * 读取百度登录 Cookie。
+ *
+ * 不能只读 `https://pan.baidu.com` 的单次结果就落库：登录跳转期间 WebView 会分步写入
+ * BDUSS 与 Pan 域 STOKEN，且中间态会出现裸 `undefined`。这里交给
+ * [BaiduConstants.extractCookies] 合并 Pan 域与根域、清洗无效项；
+ * 调用方再通过稳定采样与 `gettemplatevariable` 校验决定是否保存。
+ */
+private fun readBaiduCookies(flush: Boolean = false): String {
+    val manager = CookieManager.getInstance()
+    if (flush) manager.flush()
+    return BaiduConstants.extractCookies { manager.getCookie(it) }
 }

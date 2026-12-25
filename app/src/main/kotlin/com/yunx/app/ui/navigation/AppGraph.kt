@@ -21,8 +21,8 @@ package com.yunx.app.ui.navigation
 import android.content.Context
 import com.yunx.app.data.backup.AuthBackupManager
 import com.yunx.app.data.db.AppDatabase
-import com.yunx.app.data.download.ChunkDownloader
 import com.yunx.app.data.download.DownloadManager
+import com.yunx.app.data.download.DownloadManagerHolder
 import com.yunx.app.data.network.BaiduApi
 import com.yunx.app.data.network.C139Api
 import com.yunx.app.data.network.C139DeviceInfo
@@ -64,7 +64,7 @@ class AppGraph(context: Context) {
     val api = QuarkApi()
     val ucApi = UCApi()
     val xunleiApi = XunleiApi()
-    val baiduApi = BaiduApi()
+    val baiduApi = BaiduApi(downloadModeProvider = { settings.baiduDownloadMode })
     // 139 的口令 XML 接口要带 x-DeviceInfo / x-yun-user-agent 两枚设备头，字段由系统 API 与
     // 本机安装 ID 动态生成（不读 IMEI / ANDROID_ID，见 C139DeviceInfo KDoc）；不注入就会退化成占位值。
     val c139Api = C139Api(deviceInfoProvider = { C139DeviceInfo.from(appContext) })
@@ -99,24 +99,8 @@ class AppGraph(context: Context) {
         db.videoAccountDao()
     )
 
-    // 下载管理器：OkHttp 分片下载器 + Room 任务持久化 + 可配置线程数（设置页动态生效）
-    // 下载客户端由全局 HttpClients 统一管理（大 Dispatcher 保障分片并发，不锁死 CDN host；
-    // 并支持隐藏菜单「忽略 SSL 证书」开关，抓包调试时即时生效，无需重启）
-    val downloadManager = DownloadManager(
-        context = appContext,
-        dao = db.downloadTaskDao(),
-        downloader = ChunkDownloader({ HttpClients.downloadClient() }),
-        threadProvider = { platform -> settings.downloadThreadsFor(platform) },
-        // 自定义下载保存目录（SAF tree Uri），设置页可选，动态生效
-        saveDirProvider = { settings.downloadDirUri },
-        // 网络与下载策略（设置页可调，动态生效）：并发任务数 / 全局限速 / 失败重试
-        concurrencyProvider = { settings.maxConcurrentDownloads },
-        speedLimitProvider = { settings.downloadSpeedLimit },
-        retryCountProvider = { settings.downloadRetryCount },
-        // 锁屏保持下载 / 通知栏速度开关
-        keepWhenLockedProvider = { settings.keepDownloadWhenLocked },
-        showSpeedProvider = { settings.notificationShowSpeed }
-    )
+    // 下载管理器：全局单例，保证主界面与控制中心快捷悬浮窗共享同一套调度池
+    val downloadManager: DownloadManager = DownloadManagerHolder.get(appContext)
 
     init {
         // 光鸭云盘设备标识：业务 API 的 did 头要同步取值，故由仓库缓存、API 惰性读取

@@ -72,6 +72,10 @@ data object MultiAccountDownloadRoute : AppRoute
 @Serializable
 data object BookmarkRoute : AppRoute
 
+/** 解析历史记录。 */
+@Serializable
+data object HistoryRoute : AppRoute
+
 /** 应用内公告整页；[initialDetailId] 非空时直接打开详情，否则先看列表。 */
 @Serializable
 data class AnnouncementRoute(val initialDetailId: String? = null) : AppRoute

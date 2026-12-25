@@ -98,4 +98,8 @@
     <string name="er_account_network_error">网络异常，请重试</string>
     <string name="er_xunlei_download_url_empty">获取下载链接失败：迅雷未返回该文件的下载地址（大文件可能需要会员）</string>
     <string name="er_share_link_unrecognized_platform">无法识别%1$s分享链接</string>
+    <string name="er_wechat_sph_unsupported">由于微信限制，无法使用视频分享链接获取内容</string>
+    <string name="er_wechat_no_media">该文章没有可下载的图片或视频</string>
+    <string name="er_wechat_direct_image_title">微信图片直链</string>
+    <string name="er_wechat_direct_video_title">微信视频直链</string>
 </resources>

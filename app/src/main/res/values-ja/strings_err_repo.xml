@@ -97,4 +97,8 @@
     <string name="er_account_network_error">ネットワークエラーです。もう一度お試しください</string>
     <string name="er_xunlei_download_url_empty">ダウンロードリンクの取得に失敗しました：迅雷がこのファイルのダウンロードアドレスを返しませんでした（大きなファイルは会員が必要な場合があります）</string>
     <string name="er_share_link_unrecognized_platform">%1$s の共有リンクを認識できません</string>
+    <string name="er_wechat_sph_unsupported">WeChat の制限により、共有リンクから動画を取得できません</string>
+    <string name="er_wechat_no_media">この記事にダウンロード可能な画像・動画がありません</string>
+    <string name="er_wechat_direct_image_title">WeChat 画像直リンク</string>
+    <string name="er_wechat_direct_video_title">WeChat 動画直リンク</string>
 </resources>

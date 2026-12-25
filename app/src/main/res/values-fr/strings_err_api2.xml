@@ -223,4 +223,5 @@
     <!-- Titres par défaut des partages Lanzou -->
     <string name="e2_lanzou_default_share_title">Partage Lanzou</string>
     <string name="e2_lanzou_cloud_default_share_title">Partage Lanzou Cloud</string>
+    <string name="e2_kouling_service_unavailable">Le service de commandes est temporairement indisponible. Veuillez réessayer plus tard.</string>
 </resources>

@@ -30,6 +30,7 @@ import com.yunx.app.util.AppStrings
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -114,26 +115,38 @@ class BaiduAccountRepository(
     private val api: BaiduApi
 ) {
 
-    fun observeAccount(): Flow<BaiduAccountEntity?> = dao.observeAccount()
+    /**
+     * 当前可用账号：跳过旧版本落库的缺 STOKEN 半成品 Cookie，按主账号优先回退到下一个有效账号。
+     *
+     * 这样升级后坏账号会重新显示为「未登录」，用户再走一次登录即可由
+     * [saveBaiduAccount] 原地覆盖（`newAccount = false` 时仍以数据库里的原始主账号行为准）。
+     */
+    fun observeAccount(): Flow<BaiduAccountEntity?> =
+        dao.observeAccounts().map { accounts ->
+            accounts.firstOrNull { BaiduConstants.isValidCookie(it.cookie) }
+        }
 
-    suspend fun getAccount(): BaiduAccountEntity? = dao.getAccount()
+    suspend fun getAccount(): BaiduAccountEntity? =
+        dao.getAccounts().firstOrNull { BaiduConstants.isValidCookie(it.cookie) }
 
     /**
-     * 该平台全部账号的 Cookie（主账号在前）：多账号下载（实验性 C1）轮换取链用。
-     * 百度没有会话刷新接口，直接取各行已存的 Cookie。
+     * 该平台全部有效账号的 Cookie（主账号在前）：多账号下载（实验性 C1）轮换取链用。
+     * 百度没有会话刷新接口，直接取各行已存的 Cookie；形态不完整的旧记录不参与轮询。
      */
     suspend fun allCredentials(): List<String> =
-        dao.getAccounts().map { it.cookie }.filter { it.isNotBlank() }
+        dao.getAccounts()
+            .map { BaiduConstants.sanitizeCookie(it.cookie) }
+            .filter { BaiduConstants.isValidCookie(it) }
 
     /**
-     * 校验 Cookie 有效性（需含 BDUSS）并落库，返回三态结果。
-     * 旧实现把「服务端校验失败」也当成登录成功（拿不到昵称就回退默认昵称并返回 true），
-     * 会写入无效登录态；现在服务端没返回昵称即视为未通过校验，并区分网络失败。
+     * 校验 Cookie 有效性（需含 BDUSS + Pan 域 STOKEN）并落库，返回三态结果。
+     * 服务端没返回昵称即视为未通过校验，并区分网络失败。
      * @param newAccount true = 网盘页「添加账号」进来的，落成新的一行；false = 覆盖当前主账号那一行
      */
     suspend fun saveBaiduAccountResult(cookie: String, newAccount: Boolean = false): SaveResult {
-        if (!BaiduConstants.isValidCookie(cookie)) return SaveResult.InvalidCredential
-        val nickname = api.fetchNickname(cookie)
+        val cleaned = BaiduConstants.sanitizeCookie(cookie)
+        if (!BaiduConstants.isValidCookie(cleaned)) return SaveResult.InvalidCredential
+        val nickname = api.fetchNickname(cleaned)
         if (nickname == null) {
             // 服务端没给昵称：链路可达说明是服务端拒绝凭证，链路不可达才是网络失败
             return SaveResultPolicy.of(
@@ -142,12 +155,14 @@ class BaiduAccountRepository(
                 transportReachable = probeTransportReachable(BAIDU_PROBE_URL, BaiduConstants.UA_WEB)
             )
         }
+        // 这里刻意读原始主账号（不经过 getAccount 的完整性过滤）：坏账号重新登录时才能覆盖同一行，
+        // 而不是新增一个非主账号后继续使用旧的半成品 Cookie。
         val slot = resolveAccountSlot(DownloadPlatform.BAIDU, dao.getAccount(), newAccount)
         dao.upsert(
             BaiduAccountEntity(
                 id = slot.id,
-                cookie = cookie,
-                nickname = nickname,
+                cookie = cleaned,
+                nickname = nickname.ifBlank { AppStrings.get(R.string.er_baidu_default_nickname) },
                 isPrimary = slot.isPrimary,
                 remark = slot.remark
             )

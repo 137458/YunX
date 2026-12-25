@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
     /** 深链接 / 分享 / 选中文本拿到的待解析文本（分享链接、中文口令、带链接的文案都行） */
     private val pendingLink = mutableStateOf<String?>(null)
 
-    /** 深链接拿到的直链 / 磁力：交给下载页「添加下载任务」预填（磁力只有 Gopeed 引擎能下） */
+    /** 直链 / 磁力：交给下载页「添加下载任务」预填（磁力只有 Gopeed 引擎能下） */
     private val pendingAddUrl = mutableStateOf<String?>(null)
 
     /**

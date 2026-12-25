@@ -272,4 +272,5 @@
     <string name="vm_update_install">安裝更新</string>
     <string name="vm_update_download_now">立即下載</string>
     <string name="vm_update_background_download">背景下載</string>
+    <string name="vm_video_platform_wechat_mp">微信公眾號</string>
 </resources>

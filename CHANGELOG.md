@@ -3,6 +3,11 @@
 ## [未发布]
 
 ### 新增
+- 同步上游 `CYQawa/YunX` 至 `ae85eb03`（合入 28 个上游提交），保留本地 Miuix Glass + COUI-Kit 双组件库与 NavHost 路由架构：
+  - 新增百度网盘 P2P 加速下载与 `locatedownload` 链路重构，在 COUI 设置页新增百度下载方式（CDN / P2P）切换，并在直链弹窗与下载任务菜单中隐藏 P2P 快照复制入口。
+  - 新增解析历史记录（Room v25/v26 `resolve_history` 迁移、`HistoryRoute` 导航路由、顶栏「历史」入口与历史一键收藏/重解析）。
+  - 新增控制中心快捷磁贴与轻量悬浮解析窗（`DownloadTileService` / `FloatResolveActivity`），接入 `DownloadManagerHolder` 全局下载单例与 `AppThemeManager` 主题初始化。
+  - 新增微信公众号文章与媒体直链解析、B 站多 P 视频逐 P 解析、小红书全码流清晰度选择，以及「批量下载新建文件夹」「详细文件命名」「图集连续滚动」三个设置开关。
 - 主题页解锁 Miuix 0.9.5-rc06 完整色彩引擎：支持全部 10 种调色板风格（`ThemePaletteStyle`）、Material Spec 2021 / Spec 2025 色彩规范切换，以及全局平滑圆角（`LocalSquircleEnabled`）开关（全仓 22 个 UI 文件统一响应开关）。
 - 接入 COUI-Kit 17.0.3-alpha2 新组件：`Chip`（`CouiSettingsChip` + `CouiTextKind.Chip`，用于调色板风格与收藏分类弹窗）与 `Footer`（`CouiSettingsGroup.footer`，用于通用设置分组底部说明）。
 - 接入 COUI-Kit 17.0.2：初始化 `coui-material3` 宿主适配，COUI 设置分组、开关、跳转行和主题色桥接正式用于通用设置页。

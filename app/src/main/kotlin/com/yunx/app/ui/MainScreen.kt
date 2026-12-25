@@ -169,6 +169,7 @@ import com.yunx.app.ui.navigation.AccountLoginRoute
 import com.yunx.app.ui.navigation.AnnouncementRoute
 import com.yunx.app.ui.navigation.AppGraph
 import com.yunx.app.ui.navigation.BookmarkRoute
+import com.yunx.app.ui.navigation.HistoryRoute
 import com.yunx.app.ui.navigation.LanguageRoute
 import com.yunx.app.ui.navigation.LinkOpenRoute
 import com.yunx.app.ui.navigation.MainTab
@@ -614,9 +615,9 @@ fun MainScreen(
     val lanzouResolveRepository = remember {
         LanzouResolveRepository(lanzouApi)
     }
-    // 视频解析仓库：账号表 + 各平台解析器（抖音/小红书/快手/微博/AcFun/B站/Pixiv）
+    // 视频解析仓库：账号表 + 各平台解析器（抖音/小红书/快手/微博/AcFun/B站/Pixiv/微信）
     val videoParseRepository = remember {
-        VideoParseRepository(VideoAccountRepository(db.videoAccountDao()))
+        VideoParseRepository(VideoAccountRepository(db.videoAccountDao()), settings)
     }
     val resolveViewModel: ResolveViewModel = viewModel(
         factory = ResolveViewModel.Factory(
@@ -643,10 +644,17 @@ fun MainScreen(
             downloadManager,
             db.bookmarkDao(),
             githubApi,
+            mirrorPrefixProvider = {
+                settings.githubMirrorPrefix?.takeIf { it.isNotBlank() }
+                    ?: com.yunx.app.data.update.UpdateChecker.MIRROR_PREFIX
+            },
             noSaveDownloadProvider = { settings.quarkNoSaveDownload },
             multiAccountDownloadProvider = { settings.multiAccountDownload },
             multiSourceDownloadProvider = { settings.multiSourceActive() },
-            videoParseRepository = videoParseRepository
+            detailedNamingProvider = { settings.mediaNamingDetailed },
+            batchFolderProvider = { settings.batchDownloadFolderEnabled },
+            videoParseRepository = videoParseRepository,
+            historyDao = db.historyDao()
         )
     )
     val downloadViewModel: DownloadViewModel = viewModel(
@@ -753,18 +761,16 @@ fun MainScreen(
             }
         }
     }
-    // 收藏页「解析」：收藏页只发请求并回退，解析链路仍在主框架里（与迁移前一致）
+    // 从历史页 / 收藏页选中链接后，复用解析页已有的「填入并自动解析」入口
+    var pendingHistoryLink by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingHistoryPwd by rememberSaveable { mutableStateOf<String?>(null) }
+    // 收藏页 / 历史页「解析」：子页面只发请求并回退，解析链路仍在主框架里
     LaunchedEffect(Unit) {
         PendingResolve.request.collect { request ->
             if (request == null) return@collect
             currentTab = MainTab.Resolve
-            // GitHub 收藏（仓库链接）走 GitHub 解析入口，与主页快捷方式一致
-            val github = GitHubLinkParser.parse(request.link)
-            if (github != null) {
-                resolveViewModel.startGitHubResolve(github)
-            } else {
-                resolveViewModel.startResolve(request.link, request.pwd)
-            }
+            pendingHistoryLink = request.link
+            pendingHistoryPwd = request.pwd.takeIf { it.isNotBlank() }
             PendingResolve.consume()
         }
     }
@@ -846,6 +852,13 @@ fun MainScreen(
                 }
                 if (currentTab == MainTab.Resolve) {
                     TextButton(
+                        text = AppStrings.get(R.string.rs_history_title),
+                        onClick = {
+                            haptics.tick()
+                            navController.navigate(HistoryRoute)
+                        }
+                    )
+                    TextButton(
                         text = AppStrings.get(R.string.rs_bookmark),
                         onClick = {
                             haptics.tick()
@@ -897,9 +910,17 @@ fun MainScreen(
                         guangyaCloudViewModel,
                         bookmarkViewModel = bookmarkViewModel,
                         onOpenBookmarks = { navController.navigate(BookmarkRoute) },
-                        // 深链接 / 分享进来的链接：解析页填进输入框并自动发起解析
-                        incomingLink = incomingLink,
-                        onIncomingLinkConsumed = onIncomingLinkConsumed
+                        // 深链接 / 分享进来的链接，或从历史/收藏页选中的链接：填入解析页并自动解析
+                        incomingLink = pendingHistoryLink ?: incomingLink,
+                        incomingPwd = pendingHistoryPwd,
+                        onIncomingLinkConsumed = {
+                            if (pendingHistoryLink != null) {
+                                pendingHistoryLink = null
+                                pendingHistoryPwd = null
+                            } else {
+                                onIncomingLinkConsumed()
+                            }
+                        }
                     )
                     MainTab.Drive -> DriveScreen(
                         scrollBehavior = scrollBehavior,

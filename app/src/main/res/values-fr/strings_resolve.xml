@@ -249,4 +249,15 @@
     <string name="rs_onboarding_feature_privacy_desc">Les identifiants restent sur l\'appareil et ne sont jamais envoyés</string>
     <string name="rs_onboarding_free_hint">Sans publicité ni achat intégré, toutes les fonctions sont gratuites à vie</string>
     <string name="rs_onboarding_disclaimer">Avertissement : cette application est destinée à un usage personnel d\'étude et d\'échange technique, sans usage commercial. Le contenu téléchargé reste la propriété de ses auteurs — supprimez-le sous 24 heures. Vous assumez l\'entière responsabilité des conséquences de son utilisation.</string>
+    <string name="rs_platform_quark">Quark Drive</string>
+    <string name="rs_platform_uc">UC Drive</string>
+    <string name="rs_platform_xunlei">Xunlei Drive</string>
+    <string name="rs_platform_baidu">Baidu Drive</string>
+    <string name="rs_platform_139">139 Drive</string>
+    <string name="rs_platform_123">123 Drive</string>
+    <string name="rs_platform_115">115 Drive</string>
+    <string name="rs_platform_guangya">Guangya Drive</string>
+    <string name="rs_platform_ilanzou">Lanczou Youxiang</string>
+    <string name="rs_platform_lanzou">Lanczou Drive</string>
+    <string name="rs_platform_magnet">Lien Magnet</string>
 </resources>
