@@ -2,6 +2,7 @@
     YunX - English (en)
 -->
 <resources>
+    <string name="app_name">YunX</string>
     <string name="process_text_action">Parse with YunX</string>
 
     <string name="language_follow_system">Follow system</string>

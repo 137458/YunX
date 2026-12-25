@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
@@ -56,10 +57,17 @@ internal class SnackbarEventQueue {
         message: String,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null
-    ) = synchronized(lock) {
+    ): Long = synchronized(lock) {
+        val seq = ++sequence
         state.value = state.value.copy(
-            events = state.value.events + Event(++sequence, message, actionLabel.takeIf { onAction != null }, onAction)
+            events = state.value.events + Event(seq, message, actionLabel.takeIf { onAction != null }, onAction)
         )
+        seq
+    }
+
+    suspend fun showAndAwait(message: String) {
+        val seq = show(message)
+        state.first { snapshot -> snapshot.events.none { it.seq == seq } }
     }
 
     fun register(host: Any) = synchronized(lock) {
@@ -94,6 +102,11 @@ object SnackbarController {
      */
     fun show(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
         queue.show(message, actionLabel, onAction)
+    }
+
+    /** 等待提示条被宿主展示并消费后返回。 */
+    suspend fun showAndAwait(message: String) {
+        queue.showAndAwait(message)
     }
 }
 

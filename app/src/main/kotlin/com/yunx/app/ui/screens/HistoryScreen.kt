@@ -33,7 +33,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,32 +50,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.disabled
 import com.yunx.app.ui.AppSnackbarHost
+import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.GlassOverlayDialog
+import com.yunx.app.ui.components.LocalBlurBackdrop
+import com.yunx.app.ui.components.SyncedTextField
+import com.yunx.app.ui.components.blurBackdropSource
+import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.ui.theme.rememberSquircleShape
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddBookmark
 import top.yukonga.miuix.kmp.icon.symbol.Back
@@ -93,6 +80,22 @@ import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -116,8 +119,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,7 +186,6 @@ fun HistoryScreen(
 }
 
 /** 列表交互与数据写入分开，便于验证搜索、分组、长按、取消多选及收藏弹窗。 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HistoryContent(
     history: List<HistoryEntity>?,
@@ -273,222 +277,246 @@ internal fun HistoryContent(
     // 仅在多选或搜索展开时拦截系统返回，正常退出全屏页交给 NavHost 预测性返回（AGENTS §3.3）
     BackHandler(enabled = multiSelectMode || searchOpen) { back() }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (multiSelectMode) {
+    val backdrop = rememberBlurBackdrop()
+    CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            topBar = {
+                BlurredBar(backdrop = backdrop) {
+                    TopAppBar(
+                        title = if (multiSelectMode) {
                             stringResource(R.string.rs_selected_count, selected.size)
                         } else {
                             stringResource(R.string.rs_history_title)
                         },
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                        navigationIcon = {
+                            val description = when {
+                                multiSelectMode -> stringResource(R.string.rs_cancel_selection)
+                                searchOpen -> stringResource(R.string.rs_history_search_close)
+                                else -> stringResource(R.string.rs_back)
+                            }
+                            IconButton(onClick = { back() }, enabled = !deletingSelection) {
+                                Icon(rememberSymbolVector(MiuixIcons.Symbol.Back), contentDescription = description)
+                            }
+                        },
+                        actions = {
+                            if (multiSelectMode) {
+                                TextButton(
+                                    text = stringResource(if (allSelected) R.string.rs_deselect_all else R.string.rs_select_all),
+                                    enabled = !deletingSelection,
+                                    onClick = {
+                                        selectedIds = if (allSelected) emptyList() else filtered.map { it.id }
+                                    }
+                                )
+                                IconButton(
+                                    enabled = selected.isNotEmpty() && !deletingSelection,
+                                    onClick = { pendingDeleteIds = selected.toSet() }
+                                ) {
+                                    Icon(rememberSymbolVector(MiuixIcons.Symbol.Delete), contentDescription = stringResource(R.string.rs_delete))
+                                }
+                            } else if (!history.isNullOrEmpty() && !loadFailed) {
+                                IconButton(
+                                    enabled = !deletingSelection,
+                                    onClick = {
+                                        if (searchOpen) closeSearch() else searchOpen = true
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = rememberSymbolVector(if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search),
+                                        contentDescription = stringResource(
+                                            if (searchOpen) R.string.rs_history_search_close else R.string.rs_history_search
+                                        )
+                                    )
+                                }
+                                IconButton(
+                                    enabled = !deletingSelection,
+                                    onClick = { showClearConfirm = true }
+                                ) {
+                                    Icon(
+                                        rememberSymbolVector(MiuixIcons.Symbol.Delete),
+                                        contentDescription = stringResource(R.string.rs_history_clear)
+                                    )
+                                }
+                            }
+                        }
                     )
-                },
-                navigationIcon = {
-                    val backIcon = rememberSymbolVector(MiuixIcons.Symbol.Back)
-                    val description = when {
-                        multiSelectMode -> stringResource(R.string.rs_cancel_selection)
-                        searchOpen -> stringResource(R.string.rs_history_search_close)
-                        else -> stringResource(R.string.rs_back)
-                    }
-                    IconButton(onClick = { back() }, enabled = !deletingSelection) {
-                        Icon(backIcon, contentDescription = description)
-                    }
-                },
-                actions = {
-                    if (multiSelectMode) {
-                        TextButton(
-                            enabled = !deletingSelection,
-                            onClick = {
-                                selectedIds = if (allSelected) emptyList() else filtered.map { it.id }
-                            }
-                        ) {
-                            Text(stringResource(if (allSelected) R.string.rs_deselect_all else R.string.rs_select_all))
-                        }
-                        IconButton(
-                            enabled = selected.isNotEmpty() && !deletingSelection,
-                            onClick = { pendingDeleteIds = selected.toSet() }
-                        ) {
-                            Icon(rememberSymbolVector(MiuixIcons.Symbol.Delete), contentDescription = stringResource(R.string.rs_delete))
-                        }
-                    } else {
-                        if (!history.isNullOrEmpty() && !loadFailed) {
-                            IconButton(
-                                enabled = !deletingSelection,
-                                onClick = {
-                                    if (searchOpen) closeSearch() else searchOpen = true
-                                }
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+                    .blurBackdropSource(backdrop)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when {
+                        loadFailed -> HistoryError(onRetry = onRetry)
+                        history == null -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+                        entries.isEmpty() -> HistoryEmpty(onAction = onBack)
+                        else -> {
+                            AnimatedVisibility(
+                                visible = searchOpen,
+                                enter = expandVertically(animationSpec = tween(240)) + fadeIn(tween(240)),
+                                exit = shrinkVertically(animationSpec = tween(190)) + fadeOut(tween(190))
                             ) {
-                                Icon(
-                                    imageVector = rememberSymbolVector(if (searchOpen) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Search),
-                                    contentDescription = stringResource(
-                                        if (searchOpen) R.string.rs_history_search_close else R.string.rs_history_search
-                                    )
-                                )
-                            }
-                            IconButton(
-                                enabled = !deletingSelection,
-                                onClick = { showClearConfirm = true }
-                            ) {
-                                Icon(
-                                    rememberSymbolVector(MiuixIcons.Symbol.Delete),
-                                    contentDescription = stringResource(R.string.rs_history_clear)
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when {
-                loadFailed -> HistoryError(onRetry = onRetry)
-                history == null -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
-                entries.isEmpty() -> HistoryEmpty(onAction = onBack)
-                else -> {
-                    AnimatedVisibility(
-                        visible = searchOpen,
-                        enter = expandVertically(animationSpec = tween(240)) + fadeIn(tween(240)),
-                        exit = shrinkVertically(animationSpec = tween(190)) + fadeOut(tween(190))
-                    ) {
-                        HistorySearchField(
-                            query = query,
-                            onQueryChange = { query = it },
-                            onClear = { query = "" },
-                            focusRequester = focusRequester
-                        )
-                    }
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
-                    ) {
-                        item(key = "header") {
-                            Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
-                                HistoryHeader(entries)
-                            }
-                        }
-                        item(key = "filters") {
-                            HistoryFilterBar(
-                                filter = filter,
-                                enabled = !deletingSelection,
-                                onSelect = { option ->
-                                    if (filter != option) exitSelection()
-                                    filter = option
-                                }
-                            )
-                        }
-                        if (query.isNotBlank() && filtered.isNotEmpty()) {
-                            item(key = "search-summary") {
-                                Text(
-                                    text = stringResource(R.string.rs_history_search_summary, filtered.size),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 6.dp)
-                                )
-                            }
-                        }
-                        if (filtered.isEmpty()) {
-                            item(key = "no-results") {
-                                HistoryNoResults(
+                                HistorySearchField(
                                     query = query,
-                                    onClearSearch = { query = "" }
+                                    onQueryChange = { query = it },
+                                    onClear = { query = "" },
+                                    focusRequester = focusRequester
                                 )
                             }
-                        } else {
-                            sections.forEach { section ->
-                                item(key = "day-${section.dayStart}") {
-                                    HistoryDayHeader(section.label, section.items.size)
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
+                            ) {
+                                item(key = "header") {
+                                    Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+                                        HistoryHeader(entries)
+                                    }
                                 }
-                                items(section.items, key = { it.id }) { item ->
-                                    HistoryRow(
-                                        item = item,
-                                        multiSelectMode = multiSelectMode,
-                                        selected = item.id in selected,
+                                item(key = "filters") {
+                                    HistoryFilterBar(
+                                        filter = filter,
                                         enabled = !deletingSelection,
-                                        onClick = {
-                                            if (multiSelectMode) toggleSelection(item.id) else onResolve(item)
-                                        },
-                                        onLongClick = {
-                                            multiSelectMode = true
-                                            if (item.id !in selected) selectedIds = selectedIds + item.id
-                                        },
-                                        onMore = { actionItem = item }
+                                        onSelect = { option ->
+                                            if (filter != option) exitSelection()
+                                            filter = option
+                                        }
                                     )
+                                }
+                                if (query.isNotBlank() && filtered.isNotEmpty()) {
+                                    item(key = "search-summary") {
+                                        Text(
+                                            text = stringResource(R.string.rs_history_search_summary, filtered.size),
+                                            style = MiuixTheme.textStyles.body2,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 6.dp)
+                                        )
+                                    }
+                                }
+                                if (filtered.isEmpty()) {
+                                    item(key = "no-results") {
+                                        HistoryNoResults(
+                                            query = query,
+                                            onClearSearch = { query = "" }
+                                        )
+                                    }
+                                } else {
+                                    sections.forEach { section ->
+                                        item(key = "day-${section.dayStart}") {
+                                            HistoryDayHeader(section.label, section.items.size)
+                                        }
+                                        items(section.items, key = { it.id }) { item ->
+                                            HistoryRow(
+                                                item = item,
+                                                multiSelectMode = multiSelectMode,
+                                                selected = item.id in selected,
+                                                enabled = !deletingSelection,
+                                                onClick = {
+                                                    if (multiSelectMode) toggleSelection(item.id) else onResolve(item)
+                                                },
+                                                onLongClick = {
+                                                    multiSelectMode = true
+                                                    if (item.id !in selected) selectedIds = selectedIds + item.id
+                                                },
+                                                onMore = { actionItem = item }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                AppSnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp)
+                )
             }
         }
-    }
 
-    pendingDeleteIds?.let { ids ->
-        AlertDialog(
-            onDismissRequest = { if (!deletingSelection) pendingDeleteIds = null },
-            icon = { Icon(rememberSymbolVector(MiuixIcons.Symbol.Delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.rs_history_delete_selected_title)) },
-            text = { Text(stringResource(R.string.rs_history_delete_selected_message, ids.size)) },
-            confirmButton = {
-                TextButton(
-                    enabled = !deletingSelection,
-                    onClick = {
+    GlassOverlayDialog(
+        show = pendingDeleteIds != null,
+        onDismissRequest = { if (!deletingSelection) pendingDeleteIds = null },
+        title = stringResource(R.string.rs_history_delete_selected_title),
+        summary = stringResource(
+            R.string.rs_history_delete_selected_message,
+            pendingDeleteIds?.size ?: 0
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            GlassDialogButton(
+                onClick = { pendingDeleteIds = null },
+                role = GlassDialogButtonRole.Normal,
+                modifier = Modifier.weight(1f),
+                enabled = !deletingSelection
+            ) {
+                Text(stringResource(R.string.rs_cancel), style = MiuixTheme.textStyles.button)
+            }
+            GlassDialogButton(
+                onClick = {
+                    pendingDeleteIds?.let { ids ->
                         onDeleteSelected(ids) {
                             pendingDeleteIds = null
                             exitSelection()
                         }
                     }
-                ) { Text(stringResource(R.string.rs_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(
-                    enabled = !deletingSelection,
-                    onClick = { pendingDeleteIds = null }
-                ) { Text(stringResource(R.string.rs_cancel)) }
+                },
+                role = GlassDialogButtonRole.Destructive,
+                modifier = Modifier.weight(1f),
+                enabled = !deletingSelection
+            ) {
+                Text(stringResource(R.string.rs_delete), style = MiuixTheme.textStyles.button)
             }
-        )
+        }
     }
-    if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirm = false },
-            icon = { Icon(rememberSymbolVector(MiuixIcons.Symbol.Delete), contentDescription = null) },
-            title = { Text(stringResource(R.string.rs_history_clear_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.rs_history_clear_confirm_message,
-                        history?.size ?: 0
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !deletingSelection,
-                    onClick = {
-                        showClearConfirm = false
-                        onClear()
-                    }
-                ) { Text(stringResource(R.string.rs_history_clear_action), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(R.string.rs_cancel)) }
-            }
+    GlassOverlayDialog(
+        show = showClearConfirm,
+        onDismissRequest = { showClearConfirm = false },
+        title = stringResource(R.string.rs_history_clear_confirm_title),
+        summary = stringResource(
+            R.string.rs_history_clear_confirm_message,
+            history?.size ?: 0
         )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            GlassDialogButton(
+                onClick = { showClearConfirm = false },
+                role = GlassDialogButtonRole.Normal,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(R.string.rs_cancel), style = MiuixTheme.textStyles.button)
+            }
+            GlassDialogButton(
+                onClick = {
+                    showClearConfirm = false
+                    onClear()
+                },
+                role = GlassDialogButtonRole.Destructive,
+                modifier = Modifier.weight(1f),
+                enabled = !deletingSelection
+            ) {
+                Text(stringResource(R.string.rs_history_clear_action), style = MiuixTheme.textStyles.button)
+            }
+        }
     }
     addingBookmark?.let { item ->
         AddToBookmarkDialog(
@@ -538,14 +566,15 @@ internal fun HistoryContent(
             )
         }
     }
+    }
 }
 
 @Composable
 private fun HistoryHeader(history: List<HistoryEntity>) {
     val videoCount = history.count { it.sourceType == HistoryEntity.SOURCE_VIDEO }
     val driveCount = history.size - videoCount
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val shape = MaterialTheme.shapes.extraLarge
+    val foreground = MiuixTheme.colorScheme.onSurface
+    val shape = rememberSquircleShape(24.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -553,8 +582,8 @@ private fun HistoryHeader(history: List<HistoryEntity>) {
             .background(
                 Brush.linearGradient(
                     listOf(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.secondaryContainer
+                        MiuixTheme.colorScheme.primaryContainer,
+                        MiuixTheme.colorScheme.secondaryContainer
                     )
                 )
             )
@@ -593,7 +622,7 @@ private fun HistoryHeader(history: List<HistoryEntity>) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.rs_history_header_count, history.size),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MiuixTheme.textStyles.title3,
                         fontWeight = FontWeight.SemiBold,
                         color = foreground
                     )
@@ -602,7 +631,7 @@ private fun HistoryHeader(history: List<HistoryEntity>) {
                             R.string.rs_history_header_hint,
                             HistoryEntity.MAX_ENTRIES
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.body2,
                         color = foreground.copy(alpha = 0.72f)
                     )
                 }
@@ -650,20 +679,19 @@ private fun HistoryStat(
         Spacer(Modifier.width(7.dp))
         Text(
             text = count.toString(),
-            style = MaterialTheme.typography.titleLarge,
+            style = MiuixTheme.textStyles.title2,
             fontWeight = FontWeight.Bold,
             color = foreground
         )
         Spacer(Modifier.width(5.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MiuixTheme.textStyles.footnote1,
             color = foreground.copy(alpha = 0.75f)
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryFilterBar(
     filter: HistoryFilter,
@@ -678,20 +706,39 @@ private fun HistoryFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         HistoryFilter.entries.forEach { option ->
-            FilterChip(
-                selected = filter == option,
-                enabled = enabled,
-                onClick = { onSelect(option) },
-                label = {
-                    Text(
-                        when (option) {
-                            HistoryFilter.ALL -> stringResource(R.string.rs_all)
-                            HistoryFilter.DRIVE -> stringResource(R.string.rs_history_drive)
-                            HistoryFilter.VIDEO -> stringResource(R.string.rs_history_video)
-                        }
+            val selectedOption = filter == option
+            val label = when (option) {
+                HistoryFilter.ALL -> stringResource(R.string.rs_all)
+                HistoryFilter.DRIVE -> stringResource(R.string.rs_history_drive)
+                HistoryFilter.VIDEO -> stringResource(R.string.rs_history_video)
+            }
+            Surface(
+                modifier = Modifier
+                    .selectable(
+                        selected = selectedOption,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(option) }
                     )
+                    .semantics(mergeDescendants = true) {},
+                shape = CircleShape,
+                color = if (selectedOption) {
+                    MiuixTheme.colorScheme.primaryContainer
+                } else {
+                    MiuixTheme.colorScheme.surfaceContainerHigh
                 }
-            )
+            ) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (selectedOption) {
+                        MiuixTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MiuixTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
         }
     }
 }
@@ -703,19 +750,15 @@ private fun HistorySearchField(
     onClear: () -> Unit,
     focusRequester: FocusRequester
 ) {
-    TextField(
+    SyncedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
             .focusRequester(focusRequester),
-        placeholder = {
-            Text(
-                text = stringResource(R.string.rs_history_search_hint),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
+        label = stringResource(R.string.rs_history_search_hint),
+        useLabelAsPlaceholder = true,
         leadingIcon = {
             Icon(rememberSymbolVector(MiuixIcons.Symbol.Search), contentDescription = null, modifier = Modifier.size(20.dp))
         },
@@ -730,17 +773,7 @@ private fun HistorySearchField(
                 }
             }
         },
-        singleLine = true,
-        shape = MaterialTheme.shapes.large,
-        textStyle = MaterialTheme.typography.bodyMedium,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            cursorColor = MaterialTheme.colorScheme.primary
-        )
+        singleLine = true
     )
 }
 
@@ -754,15 +787,15 @@ private fun HistoryDayHeader(label: String, count: Int) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleSmall,
+            style = MiuixTheme.textStyles.title4,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(Modifier.weight(1f))
         Text(
             text = stringResource(R.string.rs_history_day_count, count),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
     }
 }
@@ -783,35 +816,37 @@ private fun HistoryRow(
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.lastResolvedAt))
     }
     val meta = historyMeta(item)
-    val longClickLabel = stringResource(R.string.rs_history_select)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(MaterialTheme.shapes.largeIncreased)
-            .semantics { if (multiSelectMode) this.selected = selected }
-            .combinedClickable(
-                enabled = enabled,
-                role = if (multiSelectMode) Role.Checkbox else Role.Button,
-                onLongClickLabel = longClickLabel,
-                onClick = onClick,
-                onLongClick = onLongClick
-            ),
-        shape = MaterialTheme.shapes.largeIncreased,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected && multiSelectMode) {
-                MaterialTheme.colorScheme.secondaryContainer
+            .clip(rememberSquircleShape(24.dp))
+            .semantics(mergeDescendants = true) {
+                role = if (multiSelectMode) Role.Checkbox else Role.Button
+                if (multiSelectMode) this.selected = selected
+                if (!enabled) disabled()
+            },
+        onClick = onClick.takeIf { enabled },
+        onLongPress = onLongClick.takeIf { enabled },
+        colors = CardDefaults.defaultColors(
+            color = if (selected && multiSelectMode) {
+                MiuixTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                MiuixTheme.colorScheme.surfaceContainer
             }
-        )
+        ),
+        insideMargin = PaddingValues(0.dp)
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
             verticalAlignment = Alignment.Top
         ) {
             if (multiSelectMode) {
-                Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
+                Checkbox(
+                    state = ToggleableState(selected),
+                    onClick = null,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(Modifier.width(2.dp))
             }
             HistoryThumbnail(item = item, platform = platform, modifier = Modifier.size(64.dp, 80.dp))
@@ -822,9 +857,9 @@ private fun HistoryRow(
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = platform.name,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MiuixTheme.textStyles.footnote2,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MiuixTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -833,14 +868,14 @@ private fun HistoryRow(
                             .padding(horizontal = 6.dp)
                             .size(3.dp)
                             .background(
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
                                 CircleShape
                             )
                     )
                     Text(
                         text = dateText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1
                     )
                     Spacer(Modifier.weight(1f))
@@ -857,7 +892,7 @@ private fun HistoryRow(
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = item.displayTitle(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.title3,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -874,14 +909,14 @@ private fun HistoryRow(
                                 }
                             ),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = meta,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -898,7 +933,7 @@ private fun HistoryThumbnail(
     platform: HistoryPlatform,
     modifier: Modifier = Modifier
 ) {
-    val shape = MaterialTheme.shapes.medium
+    val shape = rememberSquircleShape(12.dp)
     val isVideo = item.sourceType == HistoryEntity.SOURCE_VIDEO
     Box(
         modifier = modifier
@@ -906,8 +941,8 @@ private fun HistoryThumbnail(
             .background(
                 Brush.linearGradient(
                     listOf(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.secondaryContainer
+                        MiuixTheme.colorScheme.primaryContainer,
+                        MiuixTheme.colorScheme.secondaryContainer
                     )
                 )
             )
@@ -932,7 +967,7 @@ private fun HistoryThumbnail(
                         }
                     ),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.size(27.dp)
                 )
             }
@@ -967,13 +1002,13 @@ private fun HistoryThumbnail(
                     .align(Alignment.BottomEnd)
                     .padding(4.dp)
                     .size(18.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.82f), CircleShape),
+                    .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.82f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     rememberSymbolVector(MiuixIcons.Symbol.CloudFill),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(11.dp)
                 )
             }
@@ -994,13 +1029,13 @@ private fun HistoryPlatformMark(platform: HistoryPlatform, size: Int) {
             modifier = Modifier
                 .size(size.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(MiuixTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 rememberSymbolVector(MiuixIcons.Symbol.Link),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MiuixTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size((size * 0.65f).dp)
             )
         }
@@ -1023,8 +1058,8 @@ private fun HistoryEmpty(onAction: () -> Unit) {
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.secondaryContainer
+                            MiuixTheme.colorScheme.primaryContainer,
+                            MiuixTheme.colorScheme.secondaryContainer
                         )
                     )
                 ),
@@ -1034,23 +1069,23 @@ private fun HistoryEmpty(onAction: () -> Unit) {
                 rememberSymbolVector(MiuixIcons.Symbol.Refresh),
                 contentDescription = null,
                 modifier = Modifier.size(42.dp),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = MiuixTheme.colorScheme.onSurface
             )
         }
         Spacer(Modifier.height(20.dp))
         Text(
             stringResource(R.string.rs_history_empty),
-            style = MaterialTheme.typography.titleLarge
+            style = MiuixTheme.textStyles.title2
         )
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.rs_history_empty_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(20.dp))
-        FilledTonalButton(onClick = onAction) {
+        Button(onClick = onAction) {
             Icon(rememberSymbolVector(MiuixIcons.Symbol.Link), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.rs_history_empty_action))
@@ -1071,23 +1106,23 @@ private fun HistoryError(onRetry: () -> Unit) {
             rememberSymbolVector(MiuixIcons.Symbol.Error1),
             contentDescription = null,
             modifier = Modifier.size(44.dp),
-            tint = MaterialTheme.colorScheme.error
+            tint = MiuixTheme.colorScheme.error
         )
         Spacer(Modifier.height(12.dp))
         Text(
             stringResource(R.string.rs_history_error),
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.title3,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(R.string.rs_history_error_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(16.dp))
-        FilledTonalButton(onClick = onRetry) {
+        Button(onClick = onRetry) {
             Icon(rememberSymbolVector(MiuixIcons.Symbol.Refresh), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.rs_history_retry))
@@ -1108,30 +1143,29 @@ private fun HistoryNoResults(query: String, onClearSearch: () -> Unit) {
             imageVector = rememberSymbolVector(if (searching) MiuixIcons.Symbol.Search else MiuixIcons.Symbol.Close1),
             contentDescription = null,
             modifier = Modifier.size(34.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(Modifier.height(10.dp))
         Text(
             text = stringResource(
                 if (searching) R.string.rs_history_no_matches else R.string.rs_history_no_category
             ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         if (searching) {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.rs_history_no_matches_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onClearSearch) {
-                Icon(rememberSymbolVector(MiuixIcons.Symbol.Close1), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.rs_history_clear_search))
-            }
+            TextButton(
+                text = stringResource(R.string.rs_history_clear_search),
+                onClick = onClearSearch
+            )
         }
     }
 }
@@ -1162,7 +1196,7 @@ private fun HistoryActionSheet(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.displayTitle(),
-                style = MaterialTheme.typography.titleSmall,
+                style = MiuixTheme.textStyles.title4,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1170,14 +1204,14 @@ private fun HistoryActionSheet(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "${platform.name} · ${historyAbsoluteTime(item.lastResolvedAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.5f))
     HistoryActionRow(
         icon = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
         title = stringResource(R.string.rs_history_reparse),
@@ -1225,38 +1259,40 @@ private fun HistoryActionRow(
     onClick: () -> Unit
 ) {
     val color = when {
-        error -> MaterialTheme.colorScheme.error
-        muted -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.onSurface
+        error -> MiuixTheme.colorScheme.error
+        muted -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+        else -> MiuixTheme.colorScheme.onSurface
     }
-    ListItem(
-        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
-        leadingContent = {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (enabled) color else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
-            )
-        },
-        headlineContent = {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) color else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (enabled) color else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge
+                color = if (enabled) color else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = MiuixTheme.textStyles.body1
             )
-        },
-        supportingContent = {
             subtitle?.let {
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = it,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = MiuixTheme.textStyles.body2
                 )
             }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+        }
+    }
 }
 
 private fun buildHistoryDayGroups(items: List<HistoryEntity>): List<HistoryDayGroup> {

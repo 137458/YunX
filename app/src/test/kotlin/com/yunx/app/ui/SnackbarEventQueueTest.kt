@@ -94,6 +94,23 @@ class SnackbarEventQueueTest {
         assertEquals("第二条", queue.state.value.events.single().message)
     }
 
+    @Test fun showAndAwaitDoesNotCompleteUntilMessageIsConsumed() = runBlocking {
+        val queue = SnackbarEventQueue()
+        val host = Any()
+        queue.register(host)
+        var completed = false
+        val waiter = launch(start = CoroutineStart.UNDISPATCHED) {
+            queue.showAndAwait("下载已加入")
+            completed = true
+        }
+
+        assertFalse(completed)
+        val sequence = queue.state.value.events.single().seq
+        queue.consume(host, sequence)
+        waiter.join()
+        assertTrue(completed)
+    }
+
     @Test fun concurrentSendersLoseNoMessagesOrSequenceNumbers() {
         val queue = SnackbarEventQueue()
         val executor = Executors.newFixedThreadPool(4)

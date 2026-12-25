@@ -75,7 +75,7 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStroke
-import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.theme.LocalAppDarkTheme
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -225,7 +225,7 @@ fun FloatingBottomBar(
     onBarHeightChanged: ((Dp) -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val isDark = LocalCouiDarkTheme.current ?: (MiuixTheme.colorScheme.surface.luminance() < 0.5f)
+    val isDark = LocalAppDarkTheme.current
     val pillShape = remember { CircleShape }
     val actualMode = resolveFloatingBottomBarMode(
         requested = mode,

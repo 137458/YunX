@@ -18,6 +18,7 @@
 
 package com.yunx.app.ui.tile
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -103,6 +104,7 @@ class DownloadTileService : TileService() {
         }
     }
 
+    @SuppressLint("StartActivityAndCollapseDeprecated") // API 34 以下必须保留 Intent 重载
     private fun launchAndCollapse(intent: Intent): Boolean {
         return if (Build.VERSION.SDK_INT >= 34) {
             val pi = PendingIntent.getActivity(

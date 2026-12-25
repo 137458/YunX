@@ -48,7 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.theme.LocalAppDarkTheme
 import com.yunx.app.R
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
@@ -110,7 +110,7 @@ fun BoxScope.CustomFabMenu(
         label = "fabRotation"
     )
     val haptics = rememberHaptics()
-    val isDark = LocalCouiDarkTheme.current == true
+    val isDark = LocalAppDarkTheme.current
     val itemGlassShape = remember { GlassShape(16.dp) }
     val fabGlassShape = remember { GlassShape(18.dp) }
     val primaryGlassMaterial = GlassFloatingActionButtonDefaults.material()

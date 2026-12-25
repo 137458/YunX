@@ -22,7 +22,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -68,17 +67,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -87,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -130,6 +119,9 @@ import com.yunx.app.ui.screens.Pan123SaveSheet
 import com.yunx.app.ui.screens.SaveToCloudSheet
 import com.yunx.app.ui.screens.UCSaveSheet
 import com.yunx.app.ui.screens.XunleiSaveSheet
+import com.yunx.app.ui.GlobalSnackbarHost
+import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
 import com.yunx.app.ui.viewmodel.GuangYaCloudViewModel
@@ -144,9 +136,20 @@ import kotlinx.coroutines.flow.map
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.theme.ComposeEmptyActivityTheme
+import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.ResolveUiState
 import com.yunx.app.ui.viewmodel.ResolveViewModel
 import androidx.compose.ui.platform.LocalDensity
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 控制中心快捷磁贴唤起的轻量解析悬浮窗。
@@ -188,32 +191,31 @@ class FloatResolveActivity : ComponentActivity() {
                     factory = ResolveViewModel.Factory.createDefault(this)
                 )
 
-                // 监听下载入队事件：入队后弹轻提示并直接关闭退出悬浮窗
+                // 等待下载提示消费完再关闭，避免宿主退场后留下过期队列消息。
                 LaunchedEffect(viewModel.downloadStarted) {
                     if (viewModel.downloadStarted) {
                         viewModel.consumeDownloadStarted()
-                        Toast.makeText(
-                            this@FloatResolveActivity,
-                            getString(R.string.dl_snack_added),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        SnackbarController.showAndAwait(getString(R.string.dl_snack_added))
                         finish()
                     }
                 }
 
-                // 下载 / 转存的失败提示（游客转存拦截、取链失败、直链过期等）：浮窗用 Toast 轻提示
+                // 下载 / 转存的失败提示复用全局 Snackbar 队列。
                 LaunchedEffect(viewModel.downloadError) {
                     viewModel.downloadError?.let { error ->
                         viewModel.consumeDownloadError()
-                        Toast.makeText(this@FloatResolveActivity, error.resolve(), Toast.LENGTH_SHORT).show()
+                        SnackbarController.show(error.resolve())
                     }
                 }
 
-                FloatResolveScreen(
-                    viewModel = viewModel,
-                    focusTrigger = focusTrigger.value,
-                    onClose = { finish() }
-                )
+                Box(Modifier.fillMaxSize()) {
+                    FloatResolveScreen(
+                        viewModel = viewModel,
+                        focusTrigger = focusTrigger.value,
+                        onClose = { finish() }
+                    )
+                    GlobalSnackbarHost()
+                }
             }
         }
     }
@@ -326,14 +328,13 @@ fun FloatResolveScreen(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .heightIn(max = 580.dp)
+                .clip(rememberSquircleShape(24.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 ),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            color = MiuixTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -402,7 +403,7 @@ fun FloatResolveScreen(
                                         viewModel.fetchDownloadLink(file)
                                     }
                                 },
-                                // 仅支持转存的平台显示转存按钮（GitHub / 视频结果没有转存）；游客点击由 ViewModel 拦下并 Toast 提示
+                                // 仅支持转存的平台显示转存按钮（GitHub / 视频结果没有转存）；游客限制由全局 Snackbar 提示
                                 onSave = if (viewModel.canSave) {
                                     { file -> viewModel.requestSave(file) }
                                 } else {
@@ -467,22 +468,22 @@ private fun FloatInputContent(
             Column {
                 Text(
                     text = stringResource(R.string.tab_resolve),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MiuixTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.rs_input_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.Close1),
                     contentDescription = stringResource(R.string.action_cancel),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
         }
@@ -529,51 +530,47 @@ private fun FloatInputContent(
         }
 
         // 链接输入框
-        OutlinedTextField(
+        SyncedTextField(
             value = link,
             onValueChange = onLinkChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.rs_input_placeholder),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
+            label = stringResource(R.string.rs_input_placeholder),
+            useLabelAsPlaceholder = true,
             leadingIcon = {
                 Icon(
                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.Link),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             },
             minLines = 3,
             maxLines = 5,
-            shape = MaterialTheme.shapes.large
+            cornerRadius = 24.dp
         )
 
         // 提取码输入框
-        OutlinedTextField(
+        SyncedTextField(
             value = pwd,
             onValueChange = onPwdChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.rs_extract_code_optional)) },
+            label = stringResource(R.string.rs_extract_code_optional),
             leadingIcon = {
                 Icon(
                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.PrivacySecurity),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             },
             singleLine = true,
-            shape = MaterialTheme.shapes.large
+            cornerRadius = 24.dp
         )
 
         // 错误提示
         if (!errorMessage.isNullOrBlank()) {
             Text(
                 text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
@@ -583,13 +580,13 @@ private fun FloatInputContent(
             onClick = onStartResolve,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-            enabled = link.isNotBlank(),
-            shape = MaterialTheme.shapes.large
+                .height(50.dp)
+                .clip(rememberSquircleShape(24.dp)),
+            enabled = link.isNotBlank()
         ) {
             Text(
                 text = stringResource(R.string.rs_start_resolve),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -607,10 +604,11 @@ private fun FloatClipboardSuggestCard(
     onDismiss: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(rememberSquircleShape(24.dp)),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.primaryContainer
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -626,21 +624,21 @@ private fun FloatClipboardSuggestCard(
                     Icon(
                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Link),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = MiuixTheme.colorScheme.onPrimaryContainer
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
                         text = stringResource(R.string.rs_detected_share, platformName),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.title4,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MiuixTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
                         text = stringResource(R.string.rs_paste_and_resolve_q),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
@@ -649,12 +647,13 @@ private fun FloatClipboardSuggestCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onDismiss) {
-                    Text(
-                        text = stringResource(R.string.rs_ignore),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                TextButton(
+                    text = stringResource(R.string.rs_ignore),
+                    textStyle = MiuixTheme.textStyles.button.copy(
+                        color = MiuixTheme.colorScheme.onPrimaryContainer
+                    ),
+                    onClick = onDismiss
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(onClick = onPaste) {
                     Text(stringResource(R.string.rs_paste_and_resolve))
@@ -682,13 +681,14 @@ private fun FloatLoadingContent(
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.rs_collecting_files),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.height(20.dp))
-        TextButton(onClick = onCancel) {
-            Text(stringResource(R.string.action_cancel))
-        }
+        TextButton(
+            text = stringResource(R.string.action_cancel),
+            onClick = onCancel
+        )
     }
 }
 
@@ -724,7 +724,7 @@ private fun FloatDetailContent(
             }
             Text(
                 text = sessionTitle,
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -743,7 +743,7 @@ private fun FloatDetailContent(
             ) {
                 Text(
                     text = stringResource(R.string.rs_folder_empty),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
         } else {
@@ -771,14 +771,14 @@ private fun FloatDetailContent(
                             Icon(
                                 imageVector = rememberSymbolVector(if (file.isdir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Document),
                                 contentDescription = null,
-                                tint = if (file.isdir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (file.isdir) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.size(28.dp)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = file.fname,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MiuixTheme.textStyles.body1,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -786,8 +786,8 @@ private fun FloatDetailContent(
                                 if (!file.isdir) {
                                     Text(
                                         text = formatFileSize(context, file.fsize),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                     )
                                 }
                             }
@@ -801,7 +801,7 @@ private fun FloatDetailContent(
                                     Icon(
                                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Save),
                                         contentDescription = stringResource(R.string.sh_save_to_cloud),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MiuixTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -810,7 +810,7 @@ private fun FloatDetailContent(
                                     Icon(
                                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                                         contentDescription = stringResource(R.string.dl_start_download),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MiuixTheme.colorScheme.primary
                                     )
                                 }
                             }
@@ -827,7 +827,7 @@ private fun FloatDetailContent(
                                     .fillMaxWidth()
                                     .padding(start = 12.dp, end = 8.dp, bottom = 8.dp)
                                     .background(
-                                        MaterialTheme.colorScheme.surfaceContainerLow,
+                                        MiuixTheme.colorScheme.surfaceContainer,
                                         RoundedCornerShape(12.dp)
                                     )
                                     .padding(vertical = 4.dp)
@@ -845,13 +845,13 @@ private fun FloatDetailContent(
                                     Icon(
                                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MiuixTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = stringResource(R.string.dl_start_download),
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MiuixTheme.textStyles.body1
                                     )
                                 }
                                 if (onSave != null) {
@@ -868,13 +868,13 @@ private fun FloatDetailContent(
                                         Icon(
                                             imageVector = rememberSymbolVector(MiuixIcons.Symbol.Save),
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MiuixTheme.colorScheme.primary,
                                             modifier = Modifier.size(22.dp)
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Text(
                                             text = stringResource(R.string.sh_save_to_cloud),
-                                            style = MaterialTheme.typography.bodyMedium
+                                            style = MiuixTheme.textStyles.body1
                                         )
                                     }
                                 }
@@ -911,7 +911,7 @@ private fun FloatVideoContent(
             }
             Text(
                 text = title.ifBlank { stringResource(R.string.rs_online_preview) },
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -937,14 +937,14 @@ private fun FloatVideoContent(
                     Icon(
                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MiuixTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = media.fileName.ifBlank { media.url.substringAfterLast('/') },
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MiuixTheme.textStyles.body1,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -952,8 +952,8 @@ private fun FloatVideoContent(
                         if (media.size > 0) {
                             Text(
                                 text = formatFileSize(context, media.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
                     }
@@ -961,7 +961,7 @@ private fun FloatVideoContent(
                         Icon(
                             imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             contentDescription = stringResource(R.string.dl_start_download),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MiuixTheme.colorScheme.primary
                         )
                     }
                 }
@@ -1007,7 +1007,7 @@ private fun FloatSaveContent(
             }
             Text(
                 text = stringResource(R.string.sh_save_to_cloud),
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.title3,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

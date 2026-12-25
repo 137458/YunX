@@ -26,6 +26,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +47,9 @@ import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 private val AmoledSurfaceVariant = Color(0xFF121212)
 private val AmoledSurfaceContainerHigh = Color(0xFF1E1E1E)
 private val AmoledSurfaceContainerHighest = Color(0xFF2C2C2C)
+
+/** 应用明暗状态的唯一 UI 来源；组件库适配器在主题根节点读取该状态。 */
+val LocalAppDarkTheme = compositionLocalOf { false }
 
 /**
  * AMOLED 纯黑覆盖：把背景/表面压到纯黑，仅保留容器高层的灰阶用于区分分组。
@@ -276,6 +280,7 @@ fun ComposeEmptyActivityTheme(
                     // 只提供宿主的明暗状态与平滑圆角总开关，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；
                     // 不包一层固定 CouiTheme，避免覆盖 Miuix/Monet 的动态色。
                     CompositionLocalProvider(
+                        LocalAppDarkTheme provides isDark,
                         LocalCouiDarkTheme provides isDark,
                         LocalSquircleEnabled provides squircleEnabled,
                         content = content

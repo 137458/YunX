@@ -3,6 +3,7 @@
     ★ Android 字符串资源里撇号必须转义为 \'，否则 aapt2 会报错。
 -->
 <resources>
+    <string name="app_name">YunX</string>
     <string name="process_text_action">Analyser avec YunX</string>
 
     <string name="language_follow_system">Suivre le système</string>

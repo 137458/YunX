@@ -39,7 +39,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.theme.LocalAppDarkTheme
 import com.yunx.app.ui.components.BlurredBar
 import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.LocalBlurBackdrop
@@ -239,7 +239,7 @@ private fun MediaPager(
     val pagerState = rememberPagerState(
         initialPage = request.startIndex.coerceIn(0, media.lastIndex)
     ) { media.size }
-    val isDark = LocalCouiDarkTheme.current == true
+    val isDark = LocalAppDarkTheme.current
     val badgeGlassShape = remember { GlassShape(999.dp) }
 
     // 把「当前在看第几条」同步给上层：顶栏的「下载」要下的是这一条（翻页不同、下的也不同）

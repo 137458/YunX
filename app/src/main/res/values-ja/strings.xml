@@ -2,6 +2,7 @@
     YunX - 日本語 (ja)
 -->
 <resources>
+    <string name="app_name">YunX</string>
     <string name="process_text_action">YunX で解析</string>
 
     <string name="language_follow_system">システムに従う</string>

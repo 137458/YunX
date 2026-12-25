@@ -3,6 +3,7 @@
     ★ 僅供資源覆蓋，無需重複授權頭。
 -->
 <resources>
+    <string name="app_name">雲析</string>
     <string name="process_text_action">用雲析解析</string>
 
     <string name="language_follow_system">跟隨系統</string>

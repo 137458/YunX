@@ -44,7 +44,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.theme.LocalAppDarkTheme
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
@@ -335,7 +335,7 @@ fun OnboardingScreen(
                 ) {
                     if (backdrop != null) {
                         val surfaceColor = MiuixTheme.colorScheme.surface
-                        val isDark = LocalCouiDarkTheme.current == true
+                        val isDark = LocalAppDarkTheme.current
                         val blendAlpha = if (isDark) 0.34f else 0.52f
                         val blendEntries = remember(surfaceColor, blendAlpha) {
                             listOf(BlendColorEntry(color = surfaceColor.copy(alpha = blendAlpha)))
