@@ -52,19 +52,19 @@ import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.SkinGlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme
+import com.yunx.app.ui.skin.Text
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 下载直链弹窗（常驻型 Miuix GlassOverlayDialog）：
@@ -96,9 +96,9 @@ fun DownloadLinkDialog(
             FileNameText(
                 text = link.filename,
                 modifier = Modifier.fillMaxWidth(),
-                style = MiuixTheme.textStyles.title4,
+                style = SkinTheme.textStyles.title4,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = SkinTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Column(
@@ -116,14 +116,14 @@ fun DownloadLinkDialog(
                     } else {
                         AppStrings.get(R.string.sh_direct_link_generated)
                     },
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = SkinTheme.textStyles.body2,
+                    color = SkinTheme.colorScheme.onSurfaceVariantSummary
                 )
                 if (isP2p) {
                     Text(
                         text = AppStrings.get(R.string.sh_baidu_p2p_task_description),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = SkinTheme.textStyles.body2,
+                        color = SkinTheme.colorScheme.onSurfaceVariantSummary
                     )
                 } else {
                     Card(
@@ -145,12 +145,12 @@ fun DownloadLinkDialog(
                                             SnackbarController.show(AppStrings.get(R.string.sh_download_link_copied))
                                         }
                                     ),
-                                style = MiuixTheme.textStyles.body2.copy(
+                                style = SkinTheme.textStyles.body2.copy(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.sp,
                                     lineHeight = 15.sp
                                 ),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                color = SkinTheme.colorScheme.onSurfaceVariantSummary,
                                 maxLines = 4,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -166,7 +166,7 @@ fun DownloadLinkDialog(
                                 Icon(
                                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.Copy),
                                     contentDescription = AppStrings.get(R.string.sh_copy_download_link),
-                                    tint = MiuixTheme.colorScheme.primary
+                                    tint = SkinTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -174,8 +174,8 @@ fun DownloadLinkDialog(
                 }
                 Text(
                     text = AppStrings.get(R.string.dl_link_save_hint),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = SkinTheme.textStyles.body2,
+                    color = SkinTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
@@ -184,14 +184,14 @@ fun DownloadLinkDialog(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassDialogButton(
+                SkinGlassDialogButton(
                     onClick = onDismiss,
                     role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(AppStrings.get(R.string.em_log_disabled), style = MiuixTheme.textStyles.button)
+                    Text(AppStrings.get(R.string.em_log_disabled), style = SkinTheme.textStyles.button)
                 }
-                GlassDialogButton(
+                SkinGlassDialogButton(
                     onClick = {
                         haptics.tick()
                         onDownload()
@@ -203,10 +203,10 @@ fun DownloadLinkDialog(
                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Download),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MiuixTheme.colorScheme.onPrimary
+                        tint = SkinTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(AppStrings.get(R.string.dl_start_download), style = MiuixTheme.textStyles.button)
+                    Text(AppStrings.get(R.string.dl_start_download), style = SkinTheme.textStyles.button)
                 }
             }
         }

@@ -24,6 +24,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,25 +86,23 @@ import com.yunx.app.R
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.PermissionState
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 首次启动引导页（单页滚动）：介绍云析（免费）+ 功能特性 + 免责声明 + 权限准备 + 底部主操作。
- * Miuix 风格：渐变图标 + 功能列表 + 彩色免费卡 + 免责卡 + 权限准备区块（[PermissionSection]）。
+ * 功能列表 + 免费说明 + 免责说明 + 权限准备区块（[PermissionSection]），视觉跟随当前皮肤。
  *
  * ★ 权限申请统一收口在本页（AGENTS.md §3.17）：通知 / 后台运行可跳过；
  *   存储权限在 Android 9 及以下是必要权限（没它保存必失败），未授权时底部「开始使用」置灰禁用
@@ -174,7 +174,7 @@ fun OnboardingScreen(
                     Box(
                         modifier = Modifier
                             .size(96.dp)
-                            .squircleClip(26.dp)
+                            .clip(RoundedCornerShape(26.dp))
                             .background(
                                 brush = Brush.linearGradient(
                                     listOf(
@@ -190,7 +190,7 @@ fun OnboardingScreen(
                             contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
                             modifier = Modifier
                                 .size(96.dp)
-                                .squircleClip(26.dp),
+                                .clip(RoundedCornerShape(26.dp)),
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -254,9 +254,9 @@ fun OnboardingScreen(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .squircleBackground(
+                            .background(
                                 color = MiuixTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.12f),
-                                cornerRadius = 14.dp,
+                                shape = RoundedCornerShape(14.dp),
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -268,7 +268,7 @@ fun OnboardingScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(14.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = AppStrings.get(R.string.rs_fact_free),
                             style = MiuixTheme.textStyles.title3,
@@ -398,9 +398,9 @@ private fun OnboardingFeature(
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .squircleBackground(
+                .background(
                     color = MiuixTheme.colorScheme.primaryContainer,
-                    cornerRadius = 14.dp,
+                    shape = RoundedCornerShape(14.dp),
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -412,7 +412,7 @@ private fun OnboardingFeature(
             )
         }
         Spacer(modifier = Modifier.width(16.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.title4,
@@ -452,9 +452,9 @@ private fun GitHubCard(context: android.content.Context) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .squircleBackground(
+                    .background(
                         color = MiuixTheme.colorScheme.primaryContainer,
-                        cornerRadius = 14.dp,
+                        shape = RoundedCornerShape(14.dp),
                     ),
                 contentAlignment = Alignment.Center
             ) {

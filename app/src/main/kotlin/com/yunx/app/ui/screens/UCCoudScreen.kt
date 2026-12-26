@@ -34,7 +34,7 @@ import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.UCCloudUiState
 import com.yunx.app.ui.viewmodel.UCCoudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
 
 /** 平台差异：文案 + 有效期编码 + 提取码策略 */
 private fun ucDriveSpec() = DriveSpec(
@@ -52,9 +52,9 @@ private fun ucDriveSpec() = DriveSpec(
 )
 
 @Composable
-fun UCCoudScreen(
+internal fun UCCoudScreen(
     viewModel: UCCoudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit = {},
     modifier: Modifier = Modifier

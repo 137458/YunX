@@ -60,10 +60,10 @@ import com.yunx.app.util.AppStrings
 import com.yunx.app.util.LogRedactor
 import com.yunx.app.util.webview.destroyWebView
 import com.yunx.app.util.webview.handleRendererProcessGone
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 private const val TAG = "LoginWebView"
 

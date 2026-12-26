@@ -121,6 +121,7 @@ import com.yunx.app.ui.screens.UCSaveSheet
 import com.yunx.app.ui.screens.XunleiSaveSheet
 import com.yunx.app.ui.GlobalSnackbarHost
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
@@ -136,20 +137,19 @@ import kotlinx.coroutines.flow.map
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.ui.theme.ComposeEmptyActivityTheme
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CircularProgressIndicator
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.ui.viewmodel.ResolveUiState
 import com.yunx.app.ui.viewmodel.ResolveViewModel
 import androidx.compose.ui.platform.LocalDensity
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.CardDefaults
 
 /**
  * 控制中心快捷磁贴唤起的轻量解析悬浮窗。
@@ -328,13 +328,13 @@ fun FloatResolveScreen(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .heightIn(max = 580.dp)
-                .clip(rememberSquircleShape(24.dp))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 ),
-            color = MiuixTheme.colorScheme.surface
+            color = MiuixTheme.colorScheme.surface,
+            shape = RoundedCornerShape(24.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -580,9 +580,9 @@ private fun FloatInputContent(
             onClick = onStartResolve,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
-                .clip(rememberSquircleShape(24.dp)),
-            enabled = link.isNotBlank()
+                .height(50.dp),
+            enabled = link.isNotBlank(),
+            cornerRadius = 24.dp,
         ) {
             Text(
                 text = stringResource(R.string.rs_start_resolve),
@@ -604,9 +604,8 @@ private fun FloatClipboardSuggestCard(
     onDismiss: () -> Unit
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(rememberSquircleShape(24.dp)),
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24.dp,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.primaryContainer
         )
@@ -776,12 +775,10 @@ private fun FloatDetailContent(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                FileNameText(
                                     text = file.fname,
                                     style = MiuixTheme.textStyles.body1,
                                     fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (!file.isdir) {
                                     Text(
@@ -942,12 +939,10 @@ private fun FloatVideoContent(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        FileNameText(
                             text = media.fileName.ifBlank { media.url.substringAfterLast('/') },
                             style = MiuixTheme.textStyles.body1,
                             fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                         if (media.size > 0) {
                             Text(

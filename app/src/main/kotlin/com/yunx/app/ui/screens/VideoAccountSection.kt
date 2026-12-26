@@ -42,14 +42,14 @@ import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.R
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.SmallTitle
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
- * 账号页分组小标题：遵循 Miuix 规范使用 [SmallTitle]。
+ * 账号页分组小标题：由当前皮肤的 [SmallTitle] 统一排版。
  */
 @Composable
 internal fun AccountSectionLabel(text: String) {
@@ -84,7 +84,7 @@ internal fun VideoAccountSection(
     // 每个平台已登录的账号数：只有多账号时才需要在状态里补「共 N 个账号」
     val counts = remember(accounts) { accounts.groupingBy { it.platform }.eachCount() }
 
-    // ★ 一个平台一张卡片（与「网盘账号」区的 DriveAccountCard 同款：一样的 Miuix Card / 边距 / 字号）。
+    // 一个平台一张卡片，与网盘账号区共用皮肤卡片、边距和字号。
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         platforms.forEach { platform ->
             VideoPlatformCard(

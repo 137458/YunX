@@ -26,17 +26,16 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
-import com.yunx.app.ui.components.SymbolBackIcon
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,19 +46,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
+import com.yunx.app.ui.components.SymbolBackIcon
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.ShareFileRow
+import com.yunx.app.ui.skin.BreadcrumbBar
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.InfiniteProgressIndicator
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.BreadcrumbBar
-import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
+import com.yunx.app.ui.skin.SkinBreadcrumbItem as BreadcrumbItem
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 目录选择器统一度量。
@@ -157,10 +160,13 @@ fun DriveDirPicker(
             colors = ButtonDefaults.buttonColorsPrimary()
         ) {
             if (loading) {
-                InfiniteProgressIndicator(modifier = Modifier.size(20.dp))
+                InfiniteProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = MiuixTheme.colorScheme.onPrimary,
+                )
             } else {
                 Icon(
-                    imageVector = DriveIcons.move,
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.MoveFile),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(18.dp)

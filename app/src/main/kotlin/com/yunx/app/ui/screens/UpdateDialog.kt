@@ -22,7 +22,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
@@ -42,12 +42,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +64,15 @@ import com.yunx.app.data.update.UpdatePackageDigest
 import com.yunx.app.R
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.MarkdownText
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.SkinGlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.UiSkin
 import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.FileInputStream
@@ -71,18 +80,9 @@ import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 弹窗层的下载态：只认 Idle / Downloading / Done / Failed 四态。
@@ -245,7 +245,7 @@ private fun Modifier.verticalEdgeFade(top: Boolean, bottom: Boolean, fade: Dp): 
 }
 
 /**
- * 发现新版本弹窗（Miuix WindowDialog / HyperOS 规范）。
+ * 发现新版本弹窗，外观由当前皮肤提供。
  *
  * 结构固定为：标题 + 一行版本摘要 + 更新说明 + 按下载态推导的动作区。
  * 说明区是弹窗里唯一的滚动容器（12 行折叠、240dp 限高、上下 40dp 羽化）；
@@ -307,27 +307,27 @@ fun UpdateDialog(
             if (plan.showMirror && onDownloadMirror != null) {
                 DialogTextLink(
                     text = AppStrings.get(R.string.vm_update_mirror_download_cn),
-                    color = MiuixTheme.colorScheme.primary,
+                    color = SkinTheme.colorScheme.primary,
                     onClick = onDownloadMirror,
                 )
             }
             if (plan.showIgnore) {
                 DialogTextLink(
                     text = AppStrings.get(R.string.vm_update_ignore_version),
-                    color = MiuixTheme.colorScheme.error,
+                    color = SkinTheme.colorScheme.error,
                     onClick = onIgnore,
                 )
             }
             if (plan.showOpenDownloadPage) {
                 DialogTextLink(
                     text = AppStrings.get(R.string.vm_update_open_download_task),
-                    color = MiuixTheme.colorScheme.primary,
+                    color = SkinTheme.colorScheme.primary,
                     onClick = onOpenDownloadPage,
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            GlassDialogButton(
+            SkinGlassDialogButton(
                 onClick = when (plan.primaryAction) {
                     UpdatePrimaryAction.DOWNLOAD -> onDownload
                     UpdatePrimaryAction.INSTALL -> onInstall
@@ -337,7 +337,7 @@ fun UpdateDialog(
                 role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = plan.primaryText, style = MiuixTheme.textStyles.button)
+                Text(text = plan.primaryText, style = SkinTheme.textStyles.button)
             }
 
             if (plan.showCancelDownload) {
@@ -345,31 +345,31 @@ fun UpdateDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    GlassDialogButton(
+                    SkinGlassDialogButton(
                         onClick = onCancelDownload,
                         role = GlassDialogButtonRole.Destructive,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
                             text = AppStrings.get(R.string.vm_update_cancel_download),
-                            style = MiuixTheme.textStyles.button,
+                            style = SkinTheme.textStyles.button,
                         )
                     }
-                    GlassDialogButton(
+                    SkinGlassDialogButton(
                         onClick = onLater,
                         role = GlassDialogButtonRole.Normal,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(text = plan.dismissText, style = MiuixTheme.textStyles.button)
+                        Text(text = plan.dismissText, style = SkinTheme.textStyles.button)
                     }
                 }
             } else {
-                GlassDialogButton(
+                SkinGlassDialogButton(
                     onClick = onLater,
                     role = GlassDialogButtonRole.Normal,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 ) {
-                    Text(text = plan.dismissText, style = MiuixTheme.textStyles.button)
+                    Text(text = plan.dismissText, style = SkinTheme.textStyles.button)
                 }
             }
         }
@@ -379,12 +379,13 @@ fun UpdateDialog(
 /** 下载进度：明细行 + 进度条；总长未知时进度条退回不确定态，不伪造 0% */
 @Composable
 private fun DownloadProgress(plan: UpdateDialogPlan, state: UpdateDialogState) {
+    val shape = rememberUpdateDialogShape(12.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleBackground(
-                color = MiuixTheme.colorScheme.primary.copy(alpha = 0.08f),
-                cornerRadius = 12.dp,
+            .background(
+                color = SkinTheme.colorScheme.primary.copy(alpha = 0.08f),
+                shape = shape,
             )
             .padding(12.dp),
     ) {
@@ -394,22 +395,22 @@ private fun DownloadProgress(plan: UpdateDialogPlan, state: UpdateDialogState) {
             } else {
                 AppStrings.get(R.string.vm_update_downloading_package_unknown)
             },
-            style = MiuixTheme.textStyles.body2.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-            color = MiuixTheme.colorScheme.primary,
+            style = SkinTheme.textStyles.body2.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+            color = SkinTheme.colorScheme.primary,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = plan.progressDetail.orEmpty(),
-            style = MiuixTheme.textStyles.body2.copy(fontSize = 11.sp),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = SkinTheme.textStyles.body2.copy(fontSize = 11.sp),
+            color = SkinTheme.colorScheme.onSurfaceVariantSummary,
         )
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = plan.progressFraction,
             modifier = Modifier.fillMaxWidth(),
             colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = MiuixTheme.colorScheme.primary,
-                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                foregroundColor = SkinTheme.colorScheme.primary,
+                backgroundColor = SkinTheme.colorScheme.surfaceContainerHighest,
             ),
         )
     }
@@ -428,20 +429,22 @@ private fun NotesSection(
     onToggle: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val shape = rememberUpdateDialogShape(14.dp)
+    val miuixScroll = LocalUiSkin.current == UiSkin.MIUIX
     val hasContentAbove by remember { derivedStateOf { scrollState.value > 0 } }
     val hasContentBelow by remember { derivedStateOf { scrollState.maxValue > scrollState.value } }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleBackground(
-                color = MiuixTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
-                cornerRadius = 14.dp,
+            .background(
+                color = SkinTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
+                shape = shape,
             )
-            .squircleBorder(
+            .border(
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.25f),
-                cornerRadius = 14.dp,
+                color = SkinTheme.colorScheme.dividerLine.copy(alpha = 0.25f),
+                shape = shape,
             )
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
@@ -454,8 +457,7 @@ private fun NotesSection(
                     bottom = hasContentBelow,
                     fade = UpdateNotesFade,
                 )
-                .scrollEndHaptic()
-                .overScrollVertical()
+                .then(if (miuixScroll) Modifier.scrollEndHaptic().overScrollVertical() else Modifier)
                 .verticalScroll(scrollState),
         ) {
             MarkdownText(
@@ -474,18 +476,29 @@ private fun NotesSection(
     }
 }
 
-/** 说明下方的文字链：样式统一，避免每处各写一遍 clickable + 内边距 */
+@Composable
+private fun rememberUpdateDialogShape(cornerRadius: Dp): Shape =
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    } else {
+        rememberSquircleShape(cornerRadius)
+    }
+
+/** 说明下方的文字链，使用皮肤原生按钮保留触摸反馈与无障碍语义。 */
 @Composable
 private fun DialogTextLink(text: String, color: Color, onClick: () -> Unit) {
-    Text(
+    TextButton(
         text = text,
-        style = MiuixTheme.textStyles.body2.copy(fontSize = 12.sp),
-        color = color,
-        textAlign = TextAlign.Center,
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(
+            color = Color.Transparent,
+            disabledColor = Color.Transparent,
+            textColor = color,
+            disabledTextColor = color,
+        ),
+        textStyle = SkinTheme.textStyles.body2.copy(fontSize = 12.sp, textAlign = TextAlign.Center),
         modifier = Modifier
             .fillMaxWidth()
-            .squircleClip(6.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .heightIn(min = 48.dp),
     )
 }

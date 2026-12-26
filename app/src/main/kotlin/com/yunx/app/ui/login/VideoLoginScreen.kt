@@ -74,7 +74,7 @@ import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.rememberSkinShape
 import com.yunx.app.ui.viewmodel.VideoAccountViewModel
 import com.yunx.app.util.DiagnosticLog
 import com.yunx.app.util.webview.alignClientHintsWith
@@ -83,26 +83,26 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Paste
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 视频平台通用登录页：WebView 打开平台官网，登录完成后自动提取 Cookie 并保存。
@@ -393,7 +393,7 @@ fun VideoLoginScreen(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(28.dp),
-                        shape = rememberSquircleShape(16.dp),
+                        shape = rememberSkinShape(16.dp),
                         color = MiuixTheme.colorScheme.surfaceContainerHigh
                     ) {
                         Column(
@@ -611,7 +611,7 @@ private fun ManualCookieLoginScreen(
     // 系统返回键 → 返回上一页（保存中忽略返回：回调整体保持注册，避免事件穿透到 Activity 退出应用）
     BackHandler { if (!isSaving) onBack() }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
 
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
@@ -619,7 +619,7 @@ private fun ManualCookieLoginScreen(
         topBar = {
             BlurredBar(
                 backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
+                scrollBehavior = scrollBehavior.miuix,
             ) {
                 TopAppBar(
                     title = AppStrings.get(R.string.lg_platform_login_title, platform.displayName),

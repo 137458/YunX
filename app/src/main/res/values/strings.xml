@@ -335,6 +335,7 @@
     <string name="settings_github_repo_no_browser">未找到浏览器，链接已复制：%1$s</string>
     <string name="settings_diagnostic_path">详细日志写入 Android/data/%1$s/files/diagnostic_logs</string>
     <string name="settings_diag_zip_shared">诊断日志已打包分享（%1$s）</string>
+    <string name="theme_ui_skin_section">界面皮肤</string>
     <string name="theme_bottom_bar_section">底部导航栏</string>
     <string name="theme_bottom_bar_desc">选择底部导航栏样式</string>
     <string name="theme_bottom_bar_liquid">液态玻璃</string>

@@ -31,7 +31,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.VideoAccountEntity
@@ -53,17 +58,16 @@ import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.SmallTitle
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinGlassBottomSheet as GlassBottomSheet
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 已登录视频平台的账号弹窗：账号列表（设主账号 / 改备注 / 退出）+ 添加账号 + 退出全部账号。
@@ -99,6 +103,7 @@ internal fun VideoAccountSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(top = 4.dp, bottom = 32.dp)
         ) {
             // 头部：平台 Logo + 平台名 + 登录态
@@ -113,7 +118,7 @@ internal fun VideoAccountSheet(
                     contentScale = ContentScale.Fit
                 )
                 Spacer(modifier = Modifier.width(16.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = platform.displayName,
                         style = MiuixTheme.textStyles.title3,
@@ -156,8 +161,8 @@ internal fun VideoAccountSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .squircleClip(12.dp)
-                        .clickable(onClick = onAddAccount)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClick = onAddAccount)
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -178,8 +183,8 @@ internal fun VideoAccountSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .squircleClip(12.dp)
-                        .clickable { showRemoveAll = true }
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { showRemoveAll = true }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

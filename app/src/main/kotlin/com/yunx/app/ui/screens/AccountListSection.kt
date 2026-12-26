@@ -25,12 +25,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -43,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.db.MultiAccountEntity
@@ -52,19 +57,18 @@ import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.util.AccountNames
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.DropdownImpl
+import com.yunx.app.ui.skin.ListPopupColumn
+import com.yunx.app.ui.skin.SmallTitle
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.WindowListPopup
 
 /**
  * 账号列表（多账号）：同一平台的多个账号、设主账号 / 改备注 / 退出，以及「添加账号」。
@@ -106,8 +110,8 @@ internal fun AccountListSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleClip(12.dp)
-                .clickable(onClick = onAddAccount)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onAddAccount)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -155,11 +159,13 @@ internal fun AccountRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleClip(12.dp)
-            // 非主账号整行可点：点一下即设为主账号（主账号行点击无动作）
-            .clickable(enabled = !account.isPrimary) {
-                haptics.tick()
-                onSetPrimary(account.id)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .selectable(selected = account.isPrimary, role = Role.RadioButton) {
+                if (!account.isPrimary) {
+                    haptics.tick()
+                    onSetPrimary(account.id)
+                }
             }
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -193,7 +199,7 @@ internal fun AccountRow(
             )
         }
         Box {
-            IconButton(onClick = { menuExpanded = true }) {
+            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.More),
                     contentDescription = AppStrings.get(R.string.sh_account_actions),

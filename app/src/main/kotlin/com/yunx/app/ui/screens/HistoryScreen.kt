@@ -63,7 +63,7 @@ import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.rememberSkinShape
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddBookmark
 import top.yukonga.miuix.kmp.icon.symbol.Back
@@ -80,22 +80,23 @@ import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.Checkbox
+import com.yunx.app.ui.skin.CircularProgressIndicator
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -109,6 +110,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -278,11 +280,13 @@ internal fun HistoryContent(
     BackHandler(enabled = multiSelectMode || searchOpen) { back() }
 
     val backdrop = rememberBlurBackdrop()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
         Scaffold(
             modifier = modifier.fillMaxSize(),
+            scrollBehavior = scrollBehavior,
             topBar = {
-                BlurredBar(backdrop = backdrop) {
+                BlurredBar(backdrop = backdrop, scrollBehavior = scrollBehavior) {
                     TopAppBar(
                         title = if (multiSelectMode) {
                             stringResource(R.string.rs_selected_count, selected.size)
@@ -290,6 +294,7 @@ internal fun HistoryContent(
                             stringResource(R.string.rs_history_title)
                         },
                         color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
+                        scrollBehavior = scrollBehavior,
                         navigationIcon = {
                             val description = when {
                                 multiSelectMode -> stringResource(R.string.rs_cancel_selection)
@@ -376,7 +381,9 @@ internal fun HistoryContent(
                                 )
                             }
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                                 contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
                             ) {
                                 item(key = "header") {
@@ -574,7 +581,7 @@ private fun HistoryHeader(history: List<HistoryEntity>) {
     val videoCount = history.count { it.sourceType == HistoryEntity.SOURCE_VIDEO }
     val driveCount = history.size - videoCount
     val foreground = MiuixTheme.colorScheme.onSurface
-    val shape = rememberSquircleShape(24.dp)
+    val shape = rememberSkinShape(24.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -820,7 +827,7 @@ private fun HistoryRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(rememberSquircleShape(24.dp))
+            .clip(rememberSkinShape(24.dp))
             .semantics(mergeDescendants = true) {
                 role = if (multiSelectMode) Role.Checkbox else Role.Button
                 if (multiSelectMode) this.selected = selected
@@ -933,7 +940,7 @@ private fun HistoryThumbnail(
     platform: HistoryPlatform,
     modifier: Modifier = Modifier
 ) {
-    val shape = rememberSquircleShape(12.dp)
+    val shape = rememberSkinShape(12.dp)
     val isVideo = item.sourceType == HistoryEntity.SOURCE_VIDEO
     Box(
         modifier = modifier

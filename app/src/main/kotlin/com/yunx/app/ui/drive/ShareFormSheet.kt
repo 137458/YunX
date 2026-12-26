@@ -18,18 +18,20 @@
 
 package com.yunx.app.ui.drive
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,24 +39,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
 import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinTabRow as TabRow
+import com.yunx.app.ui.skin.SkinTabRowDefaults as TabRowDefaults
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 分享表单（提取码 + 有效期），供单文件分享与批量分享共用。
@@ -138,8 +141,8 @@ fun ShareFormSheet(
                         backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MiuixTheme.colorScheme.onSurface,
                         selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-                        selectedContentColor = MiuixTheme.colorScheme.onPrimary
-                    )
+                        selectedContentColor = MiuixTheme.colorScheme.onPrimary,
+                    ),
                 )
                 if (withPasscode) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -174,41 +177,48 @@ fun ShareFormSheet(
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Spacer(modifier = Modifier.height(8.dp))
-        // 遵守 AGENTS §3.20：档位行保持 FlowRow，纯 Miuix GPU SDF squircleSurface
+        // 遵守 AGENTS §3.20：档位行保持 FlowRow，并为各档位提供单选语义。
         FlowRow(
+            modifier = Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { option ->
                 val selected = expiry == option.value
-                Box(
+                val optionShape = RoundedCornerShape(10.dp)
+                Surface(
                     modifier = Modifier
-                        .squircleSurface(
-                            color = if (selected) {
-                                MiuixTheme.colorScheme.primary
-                            } else {
-                                MiuixTheme.colorScheme.surfaceContainerHigh
+                        .clip(optionShape)
+                        .selectable(
+                            selected = selected,
+                            role = Role.RadioButton,
+                            onClick = {
+                                haptics.tick()
+                                expiry = option.value
                             },
-                            cornerRadius = 10.dp
-                        )
-                        .squircleClip(10.dp)
-                        .clickable {
-                            haptics.tick()
-                            expiry = option.value
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        ),
+                    shape = optionShape,
+                    color = if (selected) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.surfaceContainerHigh
+                    },
                 ) {
-                    Text(
-                        text = option.label,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = if (selected) {
-                            MiuixTheme.colorScheme.onPrimary
-                        } else {
-                            MiuixTheme.colorScheme.onSurface
-                        },
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = if (selected) {
+                                MiuixTheme.colorScheme.onPrimary
+                            } else {
+                                MiuixTheme.colorScheme.onSurface
+                            },
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
                 }
             }
         }

@@ -35,7 +35,7 @@ import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.GuangYaCloudUiState
 import com.yunx.app.ui.viewmodel.GuangYaCloudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
 
 private fun guangyaDriveSpec() = DriveSpec(
     title = AppStrings.get(R.string.platform_guangya),
@@ -52,9 +52,9 @@ private fun guangyaDriveSpec() = DriveSpec(
 )
 
 @Composable
-fun GuangYaCloudScreen(
+internal fun GuangYaCloudScreen(
     viewModel: GuangYaCloudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit = {},
     modifier: Modifier = Modifier

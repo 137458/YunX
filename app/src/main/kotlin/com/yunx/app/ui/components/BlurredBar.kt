@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.yunx.app.ui.theme.LocalAppDarkTheme
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.UiSkin
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -58,7 +61,7 @@ val LocalBlurBackdrop = staticCompositionLocalOf<Backdrop?> { null }
  */
 @Composable
 fun rememberBlurBackdrop(enableBlur: Boolean = true): LayerBackdrop? {
-    if (!enableBlur || !isRuntimeShaderSupported()) return null
+    if (LocalUiSkin.current == UiSkin.COUI || !enableBlur || !isRuntimeShaderSupported()) return null
     val surfaceColor = MiuixTheme.colorScheme.surface
     return rememberLayerBackdrop(backgroundColor = surfaceColor)
 }
@@ -93,6 +96,11 @@ fun BlurredBar(
     scrollBehavior: ScrollBehavior? = null,
     content: @Composable () -> Unit,
 ) {
+    // COUI TopAppBar 自带原生采样表面，不能在外层再叠一层 Miuix 模糊。
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        Box(modifier = modifier) { content() }
+        return
+    }
     Box(modifier = modifier) {
         if (backdrop != null && blurEnabled) {
             val surfaceColor = MiuixTheme.colorScheme.surface
@@ -123,4 +131,22 @@ fun BlurredBar(
         }
         content()
     }
+}
+
+/** 共享页面使用双皮肤句柄，Miuix 专属页面仍可沿用原重载。 */
+@Composable
+internal fun BlurredBar(
+    backdrop: Backdrop? = null,
+    modifier: Modifier = Modifier,
+    blurEnabled: Boolean = true,
+    scrollBehavior: SkinChromeScrollBehavior,
+    content: @Composable () -> Unit,
+) {
+    BlurredBar(
+        backdrop = backdrop,
+        modifier = modifier,
+        blurEnabled = blurEnabled,
+        scrollBehavior = scrollBehavior.miuix,
+        content = content,
+    )
 }

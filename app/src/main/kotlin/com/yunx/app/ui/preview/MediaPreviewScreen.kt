@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.theme.LocalAppDarkTheme
@@ -91,18 +92,22 @@ import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.components.compactMarkdownTypography
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.GitHubMarkdownImageTransformer
-import com.yunx.app.ui.components.YunXWavyLoading
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.UiSkin
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.util.AppStrings
 import java.net.URI
 import kotlinx.coroutines.CancellationException
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -114,9 +119,8 @@ import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 全屏在线预览页：图片 / 视频 / 音频 / 文本。
@@ -158,6 +162,7 @@ fun MediaPreviewScreen(
                     BlurredBar(backdrop = backdrop) {
                         TopAppBar(
                             title = title,
+                            expandable = false,
                             color = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
                             navigationIcon = {
                                 IconButton(onClick = onClose) {
@@ -277,11 +282,27 @@ private fun MediaPager(
 
         // 页码「3 / 9」：悬浮玻璃胶囊（采样同级 HorizontalPager 图层，无 backdrop 时降级为 GPU SDF squircleSurface）
         if (media.size > 1) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = contentPadding.calculateBottomPadding() + 20.dp)
-                    .glassPanel(
+            val badgeModifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 20.dp)
+            val badgeContent: @Composable () -> Unit = {
+                Text(
+                    text = "${pagerState.currentPage + 1} / ${media.size}",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+            if (LocalUiSkin.current == UiSkin.COUI) {
+                Surface(
+                    modifier = badgeModifier,
+                    color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    shape = RoundedCornerShape(999.dp),
+                    content = badgeContent,
+                )
+            } else {
+                Box(
+                    modifier = badgeModifier.glassPanel(
                         backdrop = LocalBlurBackdrop.current,
                         shape = badgeGlassShape,
                         style = GlassDefaults.style(isDark),
@@ -293,15 +314,11 @@ private fun MediaPager(
                             color = MiuixTheme.colorScheme.surfaceContainerHighest,
                             cornerRadius = 999.dp,
                         ),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "${pagerState.currentPage + 1} / ${media.size}",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    badgeContent()
+                }
             }
         }
     }
@@ -385,7 +402,7 @@ private fun ZoomableImage(media: PreviewMedia, modifier: Modifier = Modifier) {
             }
         )
         if (loading) {
-            YunXWavyLoading(modifier = Modifier.width(140.dp))
+            LinearProgressIndicator(modifier = Modifier.width(140.dp))
         }
     }
 }
@@ -615,7 +632,7 @@ private fun TextPreviewPane(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                YunXWavyLoading(modifier = Modifier.width(160.dp))
+                LinearProgressIndicator(modifier = Modifier.width(160.dp))
                 Spacer(modifier = Modifier.size(12.dp))
                 Text(
                     text = AppStrings.get(R.string.rs_reading_prefix),

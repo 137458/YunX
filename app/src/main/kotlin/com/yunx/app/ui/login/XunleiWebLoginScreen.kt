@@ -65,18 +65,18 @@ import com.yunx.app.ui.viewmodel.XunleiAccountViewModel
 import com.yunx.app.util.DiagnosticLog
 import com.yunx.app.util.webview.destroyWebView
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Paste
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 迅雷网页登录页：在应用内打开 pan.xunlei.com，由官网页面完成登录（扫码 / 账号密码 / 验证码都由它自己处理）。

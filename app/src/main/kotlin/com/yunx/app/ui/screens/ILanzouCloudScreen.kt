@@ -33,7 +33,7 @@ import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.ILanzouCloudUiState
 import com.yunx.app.ui.viewmodel.ILanzouCloudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
 
 private fun ilanzouDriveSpec() = DriveSpec(
     title = AppStrings.get(R.string.platform_ilanzou),
@@ -45,9 +45,9 @@ private fun ilanzouDriveSpec() = DriveSpec(
 )
 
 @Composable
-fun ILanzouCloudScreen(
+internal fun ILanzouCloudScreen(
     viewModel: ILanzouCloudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit = {},
     modifier: Modifier = Modifier

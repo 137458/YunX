@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.yunx.app.ui.components.liquid.BottomBarStyle
 import com.yunx.app.ui.navigation.MainTab
+import com.yunx.app.ui.skin.LocalSkinPages
 import top.yukonga.miuix.kmp.blur.Backdrop
 
 /**
@@ -46,6 +47,16 @@ fun AppBottomBar(
     style: BottomBarStyle = BottomBarStyle.Default,
     backdrop: Backdrop? = null,
 ) {
+    LocalSkinPages.current?.let { skinPages ->
+        skinPages.bottomBar(
+            currentTab = currentTab,
+            onTabSelected = onTabSelected,
+            modifier = modifier,
+            style = style,
+        )
+        return
+    }
+
     if (style.isFloating) {
         AppFloatingBottomBar(
             currentTab = currentTab,

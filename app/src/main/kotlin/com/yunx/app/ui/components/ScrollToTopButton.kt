@@ -24,6 +24,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -33,6 +35,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.UiSkin
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
 import com.yunx.app.ui.theme.spatialDefault
@@ -45,13 +53,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.PageUp
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme as RawMiuixTheme
 
 /**
- * 返回顶部按钮（Miuix Glass 规范）：
+ * 返回顶部按钮（双皮肤原语）：
  * - 列表上滑离开顶部后，右下角淡入+缩放出现；
- * - 使用 `GlassFloatingActionButton`：默认自动读取 [LocalBlurBackdrop] 实时玻璃折射、原生按压缩放回弹与内置投影，
- *   无 [backdrop] 时自动回退主题主色填充；
+ * - MIUIX 使用 `GlassFloatingActionButton` 读取实时玻璃折射；COUI 使用基础按钮原语，避免在 COUI 路径触碰 Miuix 控件；
  * - 点击触发轻触感反馈并平滑滚回顶部。
  */
 @Composable
@@ -76,21 +83,42 @@ internal fun ScrollToTopButton(
         exit = fadeOut(effectsFast()) + scaleOut(spatialFast(), targetScale = 0.8f),
         modifier = modifier
     ) {
-        GlassFloatingActionButton(
-            onClick = {
-                haptics.tick()
-                coroutineScope.launch { listState.animateScrollToItem(0) }
-            },
-            backdrop = backdrop,
-            size = 52.dp,
-        ) {
-            Symbol(
-                symbol = MiuixIcons.Symbol.PageUp,
-                contentDescription = AppStrings.get(R.string.content_desc_scroll_to_top),
-                weight = SymbolWeights.Medium,
-                tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(bottom = 1.dp)
-            )
+        val scrollToTop: () -> Unit = {
+            haptics.tick()
+            coroutineScope.launch { listState.animateScrollToItem(0) }
+            Unit
+        }
+        if (LocalUiSkin.current == UiSkin.COUI) {
+            Button(
+                onClick = scrollToTop,
+                modifier = Modifier.size(52.dp),
+                minWidth = 52.dp,
+                minHeight = 52.dp,
+                cornerRadius = 26.dp,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                insideMargin = PaddingValues(0.dp),
+            ) {
+                Icon(
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.PageUp),
+                    contentDescription = AppStrings.get(R.string.content_desc_scroll_to_top),
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        } else {
+            GlassFloatingActionButton(
+                onClick = scrollToTop,
+                backdrop = backdrop,
+                size = 52.dp,
+            ) {
+                Symbol(
+                    symbol = MiuixIcons.Symbol.PageUp,
+                    contentDescription = AppStrings.get(R.string.content_desc_scroll_to_top),
+                    weight = SymbolWeights.Medium,
+                    tint = RawMiuixTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(bottom = 1.dp)
+                )
+            }
         }
     }
 }

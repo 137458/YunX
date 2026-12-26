@@ -70,6 +70,15 @@ import com.yunx.app.R
 import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.ui.viewmodel.DownloadViewModel
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.LogExporter
@@ -78,18 +87,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /** 调试页刷新间隔（毫秒）：拉取式快照，页面关掉即停 */
 private const val DEBUG_REFRESH_MS = 1000L
@@ -305,7 +304,6 @@ private fun DebugTaskCard(
     }
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +399,6 @@ private fun ResourcePanel(resources: DownloadResourceDebug?) {
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -444,7 +441,6 @@ private fun ChunkRow(chunk: ChunkDebug, onForceReconnect: () -> Unit) {
         chunk.received < chunk.size
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors()
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),

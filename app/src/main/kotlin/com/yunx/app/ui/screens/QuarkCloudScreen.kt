@@ -34,7 +34,7 @@ import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.QuarkCloudUiState
 import com.yunx.app.ui.viewmodel.QuarkCloudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
 
 /** 夸克网盘平台差异：文案 + 有效期编码 1/2/3/4 + 可选提取码 */
 private fun quarkDriveSpec() = DriveSpec(
@@ -59,9 +59,9 @@ private fun quarkDriveSpec() = DriveSpec(
  * 2. 把 ViewModel 操作绑定成 [DriveActions]。
  */
 @Composable
-fun QuarkCloudScreen(
+internal fun QuarkCloudScreen(
     viewModel: QuarkCloudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit = {},
     modifier: Modifier = Modifier

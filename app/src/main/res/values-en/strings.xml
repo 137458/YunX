@@ -301,6 +301,7 @@
     <string name="settings_github_repo_no_browser">No browser found; link copied: %1$s</string>
     <string name="settings_diagnostic_path">Detailed logs are written to Android/data/%1$s/files/diagnostic_logs</string>
     <string name="settings_diag_zip_shared">Diagnostic logs packaged and shared (%1$s)</string>
+    <string name="theme_ui_skin_section">Interface skin</string>
     <string name="theme_bottom_bar_section">Bottom navigation bar</string>
     <string name="theme_bottom_bar_desc">Choose the bottom bar style</string>
     <string name="theme_bottom_bar_liquid">Liquid glass</string>

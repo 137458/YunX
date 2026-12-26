@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yunx.app.ui.navigation.MainTab
+import com.yunx.app.ui.skin.MiuixMainTabIconAdapter
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 
@@ -52,7 +53,7 @@ fun AppStandardBottomBar(
                     haptics.tick()
                     onTabSelected(tab)
                 },
-                icon = tab.iconFor(isSelected),
+                icon = MiuixMainTabIconAdapter.imageVectorFor(tab.icon, isSelected),
                 label = stringResource(tab.titleRes)
             )
         }

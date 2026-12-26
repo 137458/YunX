@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.yunx.app.data.prefs.SettingsRepository
+import com.yunx.app.ui.skin.UiSkin
 
 /**
  * 应用本地主题与显示设置管理器（单例）：
@@ -35,6 +36,10 @@ object AppThemeManager {
 
     /** 深色模式：0=跟随系统，1=浅色，2=深色 */
     var darkMode by mutableStateOf(0)
+        private set
+
+    /** 当前界面皮肤；设置值越界时由 UiSkin 回退到 Miuix。 */
+    var uiSkin by mutableStateOf(UiSkin.MIUIX)
         private set
 
     /** 主题色模式：0=动态色彩，1=默认蓝色，2=自定义种子色 */
@@ -122,6 +127,7 @@ object AppThemeManager {
     /** 从仓储重新加载全部主题相关设置，并记录已同步的版本号 */
     private fun reload(s: SettingsRepository) {
         darkMode = s.darkMode
+        uiSkin = UiSkin.fromPersistedIndex(s.uiSkinIndex)
         colorMode = s.themeColorMode
         seedColor = s.themeSeedColor
         bottomBarStyle = s.bottomBarStyle
@@ -146,6 +152,13 @@ object AppThemeManager {
     fun setDarkMode(context: Context, value: Int) {
         darkMode = value.coerceIn(0, 2)
         repo(context).darkMode = darkMode
+        markSynced()
+    }
+
+    /** 设置界面皮肤并持久化；未知序号回退到 Miuix。 */
+    fun setUiSkin(context: Context, value: UiSkin) {
+        uiSkin = value
+        repo(context).uiSkinIndex = value.persistedIndex
         markSynced()
     }
 

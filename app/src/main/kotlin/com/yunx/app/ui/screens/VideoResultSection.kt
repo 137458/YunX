@@ -22,6 +22,7 @@ import android.content.ClipboardManager
 import android.content.ClipData
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
@@ -58,6 +60,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
@@ -85,23 +88,21 @@ import com.yunx.app.util.ByteFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.Checkbox
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
-import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.SkinGlassFloatingToolbar as GlassFloatingToolbar
+import com.yunx.app.ui.skin.SkinGlassFloatingToolbarDefaults as GlassFloatingToolbarDefaults
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 视频解析结果展示区（已全量适配 Miuix 规范）：
@@ -192,7 +193,7 @@ fun VideoResultSection(
     }
 }
 
-/** 列表布局：1 条视频内联播放器，或多条媒体统一由 Miuix Card 呈现 */
+/** 列表布局：1 条视频内联播放器，或多条媒体统一由当前皮肤卡片呈现。 */
 @Composable
 private fun VideoMediaListLayout(
     result: VideoParseResult,
@@ -517,14 +518,14 @@ private fun MediaGridCell(
     }
 }
 
-/** 缩略图角标（GPU SDF 平滑超椭圆胶囊） */
+/** 缩略图角标。 */
 @Composable
 private fun CellBadge(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .squircleBackground(
+            .background(
                 color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                cornerRadius = 999.dp,
+                shape = CircleShape,
             )
             .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
@@ -635,7 +636,7 @@ private fun InlineVideoPlayer(media: PreviewMedia, modifier: Modifier = Modifier
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .squircleClip(16.dp),
+            .clip(RoundedCornerShape(16.dp)),
         color = MiuixTheme.colorScheme.surfaceContainer
     ) {
         MediaPlayerPane(
@@ -648,7 +649,7 @@ private fun InlineVideoPlayer(media: PreviewMedia, modifier: Modifier = Modifier
     }
 }
 
-/** 单条媒体行：Miuix 原生 Row 布局（视频行额外给「仅下载音频」入口） */
+/** 单条媒体行，视频行额外提供「仅下载音频」入口。 */
 @Composable
 private fun VideoMediaRow(
     index: Int,

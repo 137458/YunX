@@ -31,12 +31,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /** 图标槽固定尺寸：各页面空态不再按 28 / 40 / 48 自由取值 */
 private val EmptyStateIconSize = 48.dp
@@ -83,10 +82,9 @@ fun EmptyState(
 ) {
     EmptyStateLayout(
         iconContent = {
-            Symbol(
-                symbol = symbol,
+            Icon(
+                imageVector = rememberSymbolVector(symbol, weight),
                 contentDescription = null,
-                weight = weight,
                 modifier = Modifier.size(EmptyStateIconSize),
                 tint = MiuixTheme.colorScheme.onSurfaceSecondary
             )

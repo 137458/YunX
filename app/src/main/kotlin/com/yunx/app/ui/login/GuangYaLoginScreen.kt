@@ -67,16 +67,16 @@ import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.viewmodel.GuangYaAccountViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
@@ -84,8 +84,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Phone
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
 
 /** 验证码重发倒计时（秒），与迅雷短信流程保持同一观感。 */
 private const val SMS_COUNTDOWN_SECONDS = 60
@@ -154,7 +154,7 @@ fun GuangYaLoginScreen(
         }
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
 
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
@@ -162,7 +162,7 @@ fun GuangYaLoginScreen(
         topBar = {
             BlurredBar(
                 backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
+                scrollBehavior = scrollBehavior.miuix,
             ) {
                 TopAppBar(
                     title = AppStrings.get(R.string.lg_guangya_title),

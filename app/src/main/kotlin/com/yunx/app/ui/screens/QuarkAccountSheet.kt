@@ -56,13 +56,13 @@ import com.yunx.app.data.db.QuarkAccountEntity
 import com.yunx.app.R
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.ui.components.LocalBlurBackdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinGlassBottomSheet as GlassBottomSheet
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 已登录夸克账号的底部弹窗：展示用户信息、登录信息、密钥（可展开 / 复制），

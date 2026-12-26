@@ -57,11 +57,11 @@ import com.yunx.app.util.AppStrings
 import com.yunx.app.data.network.XunleiConstants
 import com.yunx.app.util.webview.destroyWebView
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 private class XunleiJsBridge(
     private val onSuccess: (String) -> Unit,

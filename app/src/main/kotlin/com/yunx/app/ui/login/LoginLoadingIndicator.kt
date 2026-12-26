@@ -26,7 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.SkinLoading
+import com.yunx.app.ui.skin.UiSkin
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -48,13 +52,20 @@ fun LoginLoadingIndicator(
     text: String? = null
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(
+        SkinLoading.CircularProgressIndicator(
             modifier = Modifier.size(LoginLoadingSize),
             strokeWidth = LoginLoadingStroke
         )
         if (text != null) {
             Spacer(modifier = Modifier.width(LoginLoadingTextGap))
-            Text(text = text, style = MiuixTheme.textStyles.button)
+            if (LocalUiSkin.current == UiSkin.COUI) {
+                CouiText(
+                    text = text,
+                    kind = CouiTextKind.ItemTitle,
+                )
+            } else {
+                Text(text = text, style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

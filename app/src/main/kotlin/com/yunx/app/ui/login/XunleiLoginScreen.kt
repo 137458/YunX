@@ -64,23 +64,23 @@ import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.viewmodel.XunleiAccountViewModel
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.Phone
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
 
 /**
  * 迅雷网盘登录页：账号+密码登录，触发风控时切换短信验证码流程。
@@ -143,7 +143,7 @@ fun XunleiLoginScreen(
     // 返回由 NavHost 处理（本页已是 destination），系统预测性返回动画得以保留
 
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
 
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
@@ -151,7 +151,7 @@ fun XunleiLoginScreen(
         topBar = {
             BlurredBar(
                 backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
+                scrollBehavior = scrollBehavior.miuix,
             ) {
                 TopAppBar(
                     title = AppStrings.get(R.string.lg_xunlei_title),

@@ -52,20 +52,19 @@ import com.yunx.app.ui.components.rememberOperationSheetState
 import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.SkinTheme
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.rememberSkinShape
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 解析页文件操作弹窗内的步骤：主菜单 / 转存目录选择 */
 private enum class ResolveActionStep { MENU, SAVE }
@@ -150,7 +149,7 @@ internal fun ResolveFileActionSheet(
                             icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             title = AppStrings.get(R.string.csa_download_folder),
                             desc = AppStrings.get(R.string.csa_action_download_folder_desc),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = SkinTheme.colorScheme.primary,
                             onClick = { act(onDownloadFolder) }
                         )
                     } else {
@@ -158,7 +157,7 @@ internal fun ResolveFileActionSheet(
                             icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
                             title = AppStrings.get(R.string.csa_download),
                             desc = AppStrings.get(R.string.sh_download_desc),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = SkinTheme.colorScheme.primary,
                             onClick = { act(onDownload) }
                         )
                     }
@@ -169,7 +168,7 @@ internal fun ResolveFileActionSheet(
                             icon = rememberSymbolVector(MiuixIcons.Symbol.Show),
                             title = AppStrings.get(R.string.csa_online_preview),
                             desc = AppStrings.get(R.string.csa_action_preview_desc),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = SkinTheme.colorScheme.primary,
                             onClick = { act(onPreview) }
                         )
                     }
@@ -179,7 +178,7 @@ internal fun ResolveFileActionSheet(
                             icon = rememberSymbolVector(MiuixIcons.Symbol.Save),
                             title = AppStrings.get(R.string.rs_transfer),
                             desc = if (file.isdir) AppStrings.get(R.string.sh_save_folder_desc) else AppStrings.get(R.string.sh_save_file_desc),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = SkinTheme.colorScheme.primary,
                             // 不关弹窗：先准备转存状态，再切到转存步骤（内容淡入）
                             onClick = {
                                 onSave()
@@ -216,7 +215,7 @@ internal fun ActionItem(
     ) {
         Surface(
             modifier = Modifier.size(38.dp),
-            shape = rememberSquircleShape(10.dp),
+            shape = rememberSkinShape(10.dp),
             color = tint.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -225,11 +224,11 @@ internal fun ActionItem(
         }
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.Medium)
+            Text(text = title, style = SkinTheme.textStyles.body1, fontWeight = FontWeight.Medium)
             Text(
                 text = desc,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = SkinTheme.textStyles.footnote1,
+                color = SkinTheme.colorScheme.onSurfaceVariantSummary
             )
         }
     }
@@ -240,8 +239,8 @@ internal fun FileSheetHeader(file: ShareFile) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = rememberSquircleShape(12.dp),
-            color = MiuixTheme.colorScheme.primaryContainer
+            shape = rememberSkinShape(12.dp),
+            color = SkinTheme.colorScheme.primaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -249,7 +248,7 @@ internal fun FileSheetHeader(file: ShareFile) {
                         if (file.isdir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.Download
                     ),
                     contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onPrimaryContainer
+                    tint = SkinTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -257,13 +256,13 @@ internal fun FileSheetHeader(file: ShareFile) {
         Column(modifier = Modifier.weight(1f)) {
             FileNameText(
                 text = file.fname,
-                style = MiuixTheme.textStyles.body1,
+                style = SkinTheme.textStyles.body1,
                 fontWeight = FontWeight.Medium
             )
             Text(
                 text = if (file.isdir) AppStrings.get(R.string.csa_label_folder) else AppStrings.get(R.string.csa_label_file),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = SkinTheme.textStyles.body2,
+                color = SkinTheme.colorScheme.onSurfaceVariantSummary
             )
         }
     }

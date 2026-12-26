@@ -47,6 +47,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.yunx.app.ui.skin.CouiPasswordFieldState
+import com.yunx.app.ui.skin.CouiTextFieldState
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
+import com.yunx.app.ui.skin.couiTextFieldTextStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.basic.Text
@@ -96,24 +101,27 @@ fun rememberSyncedTextFieldState(
 }
 
 /**
- * Miuix 0.9.5 State-based `TextField` 的受控包装器。
- * 默认按既有行为支持单行/多行切换，消除全仓对已弃用 `TextField(value, onValueChange)` 的依赖。
+ * 双皮肤 State-based 输入框；分派前创建同步状态，两套组件不额外复制文本与光标。
  */
 @Composable
 fun SyncedTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    insideMargin: DpSize = TextFieldDefaults.InsideMargin,
-    colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
-    cornerRadius: Dp = TextFieldDefaults.CornerRadius,
+    insideMargin: DpSize? = null,
+    colors: TextFieldColors? = null,
+    cornerRadius: Dp? = null,
     label: String = "",
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
-    textStyle: TextStyle = MiuixTheme.textStyles.main,
+    textStyle: TextStyle = if (LocalUiSkin.current == UiSkin.COUI) {
+        couiTextFieldTextStyle()
+    } else {
+        MiuixTheme.textStyles.main
+    },
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -132,12 +140,32 @@ fun SyncedTextField(
             maxHeightInLines = maxLines.coerceAtLeast(minLines.coerceAtLeast(1)),
         )
     }
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiTextFieldState(
+            state = state,
+            modifier = modifier,
+            label = label,
+            useLabelAsPlaceholder = useLabelAsPlaceholder,
+            enabled = enabled,
+            readOnly = readOnly,
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = lineLimits,
+            leading = leadingIcon,
+            trailing = trailingIcon,
+            interactionSource = interactionSource,
+        )
+        return
+    }
     TextField(
         state = state,
         modifier = modifier,
-        insideMargin = insideMargin,
-        colors = colors,
-        cornerRadius = cornerRadius,
+        insideMargin = insideMargin ?: TextFieldDefaults.InsideMargin,
+        colors = colors ?: TextFieldDefaults.textFieldColors(),
+        cornerRadius = cornerRadius ?: TextFieldDefaults.CornerRadius,
         label = label,
         useLabelAsPlaceholder = useLabelAsPlaceholder,
         enabled = enabled,
@@ -155,24 +183,27 @@ fun SyncedTextField(
 }
 
 /**
- * 专为 `GlassDialog` / `GlassBottomSheet` 等玻璃浮层设计的 State-based 输入框：
- * 基于 Miuix 0.9.5-rc06 原生 `GlassTextField`，自带高对比度半透明色彩与平滑焦点边框。
+ * 浮层输入框：Miuix 使用 GlassTextField，COUI 使用原生 UnderlinedTextField。
  */
 @Composable
 fun SyncedGlassTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    insideMargin: DpSize = GlassTextFieldDefaults.InsideMargin,
-    colors: TextFieldColors = GlassTextFieldDefaults.textFieldColors(),
-    cornerRadius: Dp = GlassTextFieldDefaults.CornerRadius,
+    insideMargin: DpSize? = null,
+    colors: TextFieldColors? = null,
+    cornerRadius: Dp? = null,
     label: String = "",
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
-    textStyle: TextStyle = MiuixTheme.textStyles.main,
+    textStyle: TextStyle = if (LocalUiSkin.current == UiSkin.COUI) {
+        couiTextFieldTextStyle()
+    } else {
+        MiuixTheme.textStyles.main
+    },
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -191,12 +222,33 @@ fun SyncedGlassTextField(
             maxHeightInLines = maxLines.coerceAtLeast(minLines.coerceAtLeast(1)),
         )
     }
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiTextFieldState(
+            state = state,
+            modifier = modifier,
+            label = label,
+            useLabelAsPlaceholder = useLabelAsPlaceholder,
+            enabled = enabled,
+            readOnly = readOnly,
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = lineLimits,
+            leading = leadingIcon,
+            trailing = trailingIcon,
+            interactionSource = interactionSource,
+            underlined = true,
+        )
+        return
+    }
     GlassTextField(
         state = state,
         modifier = modifier,
-        insideMargin = insideMargin,
-        colors = colors,
-        cornerRadius = cornerRadius,
+        insideMargin = insideMargin ?: GlassTextFieldDefaults.InsideMargin,
+        colors = colors ?: GlassTextFieldDefaults.textFieldColors(),
+        cornerRadius = cornerRadius ?: GlassTextFieldDefaults.CornerRadius,
         label = label,
         useLabelAsPlaceholder = useLabelAsPlaceholder,
         enabled = enabled,
@@ -230,23 +282,39 @@ fun SyncedPasswordField(
     onKeyboardAction: KeyboardActionHandler? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    cornerRadius: Dp = TextFieldDefaults.CornerRadius,
-    colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
+    cornerRadius: Dp? = null,
+    colors: TextFieldColors? = null,
 ) {
     val state = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiPasswordFieldState(
+            state = state,
+            visible = visible,
+            modifier = modifier,
+            label = label,
+            enabled = enabled,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            leading = leadingIcon,
+            trailing = trailingIcon,
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val resolvedColors = colors ?: TextFieldDefaults.textFieldColors()
+    val resolvedCornerRadius = cornerRadius ?: TextFieldDefaults.CornerRadius
 
     // 使用 miuix-squircle 原生 GPU SDF 修饰符（API 33+ 着色器平滑抗锯齿，低版本与关闭时自动回退）
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .squircleBackground(color = colors.backgroundColor, cornerRadius = cornerRadius)
+            .squircleBackground(color = resolvedColors.backgroundColor, cornerRadius = resolvedCornerRadius)
             .then(
                 if (focused) Modifier.squircleBorder(
                     width = 1.5.dp,
-                    color = colors.borderColor,
-                    cornerRadius = cornerRadius,
+                    color = resolvedColors.borderColor,
+                    cornerRadius = resolvedCornerRadius,
                 ) else Modifier
             )
             .padding(
@@ -266,7 +334,7 @@ fun SyncedPasswordField(
                 Text(
                     text = label,
                     style = MiuixTheme.textStyles.main,
-                    color = colors.labelColor,
+                    color = resolvedColors.labelColor,
                     maxLines = 1,
                 )
             }
@@ -278,7 +346,7 @@ fun SyncedPasswordField(
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onKeyboardAction,
                 interactionSource = interactionSource,
-                cursorBrush = SolidColor(colors.borderColor),
+                cursorBrush = SolidColor(resolvedColors.borderColor),
                 modifier = Modifier.fillMaxWidth(),
             )
         }

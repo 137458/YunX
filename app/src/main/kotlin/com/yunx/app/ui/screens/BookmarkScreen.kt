@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.collectAsState
@@ -60,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -79,11 +81,11 @@ import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import com.yunx.app.ui.skin.SkinGlassIconButton as GlassIconButton
+import com.yunx.app.ui.skin.SkinGlassScrollableTabRow as GlassScrollableTabRow
+import com.yunx.app.ui.skin.SkinGlassTopAppBar as GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Bookmark
 import top.yukonga.miuix.kmp.icon.symbol.Copy
@@ -94,24 +96,22 @@ import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.viewmodel.BookmarkViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /** 「自定义分类」虚拟选项标识（不参与持久化，仅用于弹窗交互） */
 private const val CUSTOM_CATEGORY = "__custom__"
 
 /**
  * 收藏网盘链接页：分类筛选 + 收藏列表，支持新增 / 解析 / 复制 / 修改分类 / 删除。
- * Miuix 0.9.5-rc06 原生玻璃组件驱动：GlassTopAppBar、GlassScrollableTabRow、GlassOverlayDialog、SyncedGlassTextField、GlassDialogButton。
+ * 顶栏、分类栏、输入框与弹窗由当前皮肤的原生组件呈现。
  */
 @Composable
 fun BookmarkScreen(
@@ -138,7 +138,7 @@ fun BookmarkScreen(
         if (cat == null) bookmarks else bookmarks.filter { it.category == cat }
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
     val haptics = rememberHaptics()
     var lastEditingBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
@@ -153,6 +153,7 @@ fun BookmarkScreen(
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        scrollBehavior = scrollBehavior,
         topBar = {
             GlassTopAppBar(
                 title = AppStrings.get(R.string.rs_bookmarks_title),
@@ -317,7 +318,7 @@ fun BookmarkScreen(
 private fun categoryLabel(category: String): String =
     BookmarkEntity.presetLabelRes(category)?.let { AppStrings.get(it) } ?: category
 
-/** 分类筛选标签行：使用 Miuix 原生 GlassScrollableTabRow（采样页面玻璃背景 + 横向滚动胶囊 + 轻触感）。 */
+/** 分类筛选标签行，由当前皮肤提供横向分类控件。 */
 @Composable
 private fun CategoryFilterBar(
     categories: List<String>,
@@ -359,7 +360,7 @@ private fun CategoryFilterBar(
     )
 }
 
-/** 弹窗内分类选择标签：纯 Miuix GPU SDF squircleSurface + 轻触感反馈。 */
+/** 弹窗内分类选择标签。 */
 @Composable
 private fun CategoryChip(
     selected: Boolean,
@@ -379,7 +380,8 @@ private fun CategoryChip(
     }
     Box(
         modifier = Modifier
-            .squircleSurface(color = containerColor, cornerRadius = 10.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(containerColor)
             .clickable {
                 haptics.tick()
                 onClick()
@@ -417,9 +419,9 @@ private fun BookmarkRow(
                 if (bookmark.platform.isNotBlank()) {
                     Box(
                         modifier = Modifier
-                            .squircleBackground(
+                            .background(
                                 color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                cornerRadius = 6.dp,
+                                shape = RoundedCornerShape(6.dp),
                             )
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
@@ -435,9 +437,9 @@ private fun BookmarkRow(
                     // 分类名由用户自定义，必须限宽 + 单行省略，否则长分类名会撑破卡片行
                     modifier = Modifier
                         .widthIn(max = 120.dp)
-                        .squircleBackground(
+                        .background(
                             color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                            cornerRadius = 6.dp,
+                            shape = RoundedCornerShape(6.dp),
                         )
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {

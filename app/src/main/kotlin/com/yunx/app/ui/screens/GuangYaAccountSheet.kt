@@ -60,13 +60,13 @@ import com.yunx.app.util.AppStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.ui.components.LocalBlurBackdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinGlassBottomSheet as GlassBottomSheet
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 已登录光鸭账号的底部弹窗：展示用户信息、登录时间、access token（可展开/复制），并提供多账号管理（主账号 / 备注 / 退出该账号 / 添加账号）。

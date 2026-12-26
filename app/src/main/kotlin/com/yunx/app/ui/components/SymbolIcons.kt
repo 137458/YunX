@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.itos.coui.icon.Icon as CouiIcon
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.symbol.Symbol
@@ -39,7 +42,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun rememberSymbolVector(
     symbol: VariableSymbol,
     weight: Float = SymbolWeights.Regular,
-): ImageVector = remember(symbol, weight) { symbol.toImageVector(weight = weight) }
+): ImageVector = if (LocalUiSkin.current == UiSkin.COUI) {
+    couiVectorForSymbol(symbol)
+} else {
+    remember(symbol, weight) { symbol.toImageVector(weight = weight) }
+}
 
 /**
  * 统一的 Miuix `miuix-icons-symbol` 返回图标（可变字重，HyperOS 原生视觉）。
@@ -52,11 +59,20 @@ fun SymbolBackIcon(
     weight: Float = SymbolWeights.Medium,
     tint: Color = MiuixTheme.colorScheme.onBackground,
 ) {
-    Symbol(
-        symbol = MiuixIcons.Symbol.Back,
-        contentDescription = contentDescription,
-        weight = weight,
-        tint = tint,
-        modifier = modifier.size(size),
-    )
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiIcon(
+            imageVector = com.itos.coui.icons.CouiIcons.Outlined.Back,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = modifier.size(size),
+        )
+    } else {
+        Symbol(
+            symbol = MiuixIcons.Symbol.Back,
+            contentDescription = contentDescription,
+            weight = weight,
+            tint = tint,
+            modifier = modifier.size(size),
+        )
+    }
 }

@@ -19,7 +19,6 @@
 package com.yunx.app.ui.components
 
 import androidx.compose.foundation.basicMarquee
-import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yunx.app.ui.theme.AppThemeManager
+import com.yunx.app.ui.skin.Text
 
 /** 多行模式下文件名最多显示的行数（再多会把行撑得很高，反而更难扫读） */
 private const val FILE_NAME_MAX_LINES = 3

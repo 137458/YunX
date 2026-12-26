@@ -33,11 +33,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
+import com.yunx.app.ui.skin.SkinSnackbar
 
 /** 顺序保存提示；仅最上层仍在组合中的宿主有权显示和消费。 */
 internal class SnackbarEventQueue {
@@ -129,7 +129,7 @@ fun AppSnackbarHost(
         // 允许上滑关闭：长文案不必等到超时才消失
         canSwipeToDismiss = true
     ) { data ->
-        Snackbar(data = data)
+        SkinSnackbar(data = data)
     }
 }
 

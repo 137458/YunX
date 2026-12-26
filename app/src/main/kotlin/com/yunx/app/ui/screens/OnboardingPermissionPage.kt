@@ -54,12 +54,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.yunx.app.R
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.PermissionState
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /**
  * 引导页「权限准备」区块：全项目的权限申请统一收在这里（首次启动一次性过一遍），
@@ -213,13 +213,13 @@ private fun PermissionCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
+                    modifier = Modifier.weight(1f),
                     style = MiuixTheme.textStyles.title4,
                     fontWeight = FontWeight.SemiBold,
                     color = MiuixTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 if (granted) {
-                    Spacer(modifier = Modifier.weight(1f))
                     Icon(
                         imageVector = rememberSymbolVector(MiuixIcons.Symbol.Ok),
                         contentDescription = null,

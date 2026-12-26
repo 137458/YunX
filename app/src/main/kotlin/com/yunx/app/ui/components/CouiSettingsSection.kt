@@ -18,7 +18,6 @@
 
 package com.yunx.app.ui.components
 
-import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,7 +47,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -112,8 +110,6 @@ import com.itos.coui.slider.Slider
 import com.itos.coui.switch.Switch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
-import com.itos.coui.textfield.CouiTextFieldDefaults
-import com.itos.coui.textfield.UnderlinedTextField
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
@@ -121,22 +117,12 @@ import com.itos.coui.topappbar.LargeTopAppBar
 import com.itos.coui.topappbar.TopAppBar
 import com.itos.coui.topappbar.TopAppBarButton
 import com.yunx.app.R
+import com.yunx.app.ui.skin.CouiPasswordFieldState
 import com.yunx.app.ui.theme.isWideWindow
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Hide
-import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.symbol.Symbol
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import com.yunx.app.util.PermissionState
 
 private val GroupEdgeExtraPadding = 2.dp
-
-/** 密码掩码 OutputTransformation（零弃用 API，替代已弃用的 `PasswordVisualTransformation`）。 */
-private val BulletPasswordOutputTransformation = OutputTransformation {
-    for (i in 0 until length) {
-        replace(i, i + 1, "\u2022")
-    }
-}
 
 /**
  * COUI 多项分组内条目的位置：
@@ -201,7 +187,7 @@ fun CouiTopBarBackButton(
         haptics.tick()
         onBack()
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+    if (PermissionState.supportsCouiApi34Ui()) {
         TopAppBarButton(
             modifier = modifier,
             onClick = handleClick,
@@ -522,9 +508,9 @@ fun CouiAdaptiveLoadingDialog(
 }
 
 /**
- * COUI-Kit 弹窗/表单专用焦点下划线密码输入框：
- * 基于 `UnderlinedTextField(state)` + `OutputTransformation` 掩码，零弃用 API，
- * 支持可选清除按钮与尾部密码显隐开关，水平 padding 默认 0.dp 适配 `Dialog.content`（24.dp 外边距）。
+ * COUI-Kit 弹窗/表单专用安全密码输入框。
+ * 编辑内核统一复用 SkinInput 的 `BasicSecureTextField`，COUI 只负责下划线外壳，
+ * 避免使用 `OutputTransformation` 伪装密码而丢失安全编辑语义。
  */
 @Composable
 fun CouiUnderlinedPasswordField(
@@ -545,24 +531,16 @@ fun CouiUnderlinedPasswordField(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val state = rememberSyncedTextFieldState(value = value, onValueChange = onValueChange)
-    val dark = CouiTheme.isDark
     val haptics = rememberHaptics()
-    UnderlinedTextField(
-        modifier = modifier.fillMaxWidth(),
+    CouiPasswordFieldState(
         state = state,
+        visible = visible,
+        modifier = modifier,
+        label = title ?: placeholder.orEmpty(),
         enabled = enabled,
-        autoFocus = autoFocus,
-        clearable = true,
-        minLines = 1,
-        maxLines = 1,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         onKeyboardAction = onKeyboardAction,
-        outputTransformation = if (visible) null else BulletPasswordOutputTransformation,
-        dark = dark,
-        colors = CouiTextFieldDefaults.underlinedColors(dark),
-        contentPadding = contentPadding,
-        title = title,
-        placeholder = placeholder,
+        leading = null,
         trailing = {
             val toggleDesc = AppStrings.get(
                 if (visible) R.string.lg_hide_password else R.string.lg_show_password
@@ -577,10 +555,9 @@ fun CouiUnderlinedPasswordField(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Symbol(
-                    symbol = if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
+                Icon(
+                    imageVector = if (visible) CouiIcons.Filled.SquareEyeClosed else CouiIcons.Filled.Lock,
                     contentDescription = toggleDesc,
-                    weight = SymbolWeights.Regular,
                     tint = CouiTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )

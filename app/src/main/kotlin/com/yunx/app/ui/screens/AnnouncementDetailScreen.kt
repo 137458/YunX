@@ -42,6 +42,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,25 +72,24 @@ import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import com.yunx.app.ui.skin.SkinGlassIconButton as GlassIconButton
+import com.yunx.app.ui.skin.SkinGlassTopAppBar as GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.effectsDefault
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 公告详情页（共享元素的**目标**侧：从列表里被点的那一行"长"成整页，key 见 [announcementSharedKey]）。
@@ -122,13 +122,14 @@ fun AnnouncementDetailPage(
     modifier: Modifier = Modifier
 ) {
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
     val haptics = rememberHaptics()
 
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        scrollBehavior = scrollBehavior,
         topBar = {
             GlassTopAppBar(
                 title = AppStrings.get(R.string.vm_announcement_detail_title),
@@ -483,8 +484,7 @@ private fun AnnouncementGalleryImage(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Miuix 超椭圆平滑连续曲率：large = 16dp、medium = 12dp
-    val shape = if (hero) rememberSquircleShape(16.dp) else rememberSquircleShape(12.dp)
+    val shape = RoundedCornerShape(if (hero) 16.dp else 12.dp)
     Box(modifier = modifier) {
         AnimatedVisibility(
             visible = !open,

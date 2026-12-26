@@ -29,7 +29,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,26 +111,25 @@ import com.yunx.app.ui.viewmodel.XunleiCloudViewModel
 import com.yunx.app.util.AccountNames
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.PullToRefresh
+import com.yunx.app.ui.skin.rememberPullToRefreshState
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinGlassBottomSheet as GlassBottomSheet
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.SwitchPreference
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 网盘账号展示模型。
@@ -173,8 +171,8 @@ private fun sheetAction(enabled: Boolean, open: () -> Unit): (() -> Unit)? =
  * - 下半区「视频解析」：视频平台账号登录入口（见 [VideoAccountSection]）。
  */
 @Composable
-fun DriveScreen(
-    scrollBehavior: ScrollBehavior,
+internal fun DriveScreen(
+    scrollBehavior: SkinChromeScrollBehavior,
     quarkAccount: QuarkAccountEntity?,
     ucAccount: UCAccountEntity?,
     xunleiAccount: XunleiAccountEntity?,
@@ -637,7 +635,6 @@ fun DriveScreen(
                         state = accountListState,
                         modifier = modifier
                             .fillMaxSize()
-                            .overScrollVertical()
                             .scrollEndHaptic(),
                         contentPadding = PaddingValues(
                             start = scaffoldPadding.calculateStartPadding(layoutDirection),
@@ -1098,7 +1095,10 @@ private fun DriveAccountCardContent(
         }
 
         when {
-            account.isLoggedIn && onMoreClick != null -> IconButton(onClick = onMoreClick) {
+            account.isLoggedIn && onMoreClick != null -> IconButton(
+                onClick = onMoreClick,
+                modifier = Modifier.size(48.dp),
+            ) {
                 Icon(
                     imageVector = rememberSymbolVector(MiuixIcons.Symbol.More),
                     contentDescription = AppStrings.get(R.string.csb_drive_more),
@@ -1225,6 +1225,7 @@ private fun DriveSortDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .heightIn(max = 440.dp)
                     .verticalScroll(rememberScrollState())
             ) {
@@ -1264,6 +1265,7 @@ private fun DriveSortDialog(
                                 haptics.tick()
                                 onMove(index, index - 1)
                             },
+                            modifier = Modifier.size(48.dp),
                             enabled = canMoveUp
                         ) {
                             Icon(
@@ -1281,6 +1283,7 @@ private fun DriveSortDialog(
                                 haptics.tick()
                                 onMove(index, index + 1)
                             },
+                            modifier = Modifier.size(48.dp),
                             enabled = canMoveDown
                         ) {
                             Icon(

@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -62,6 +64,19 @@ import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.icon.Icon as CouiIcon
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.yunx.app.ui.components.couiVectorForSymbol
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
+import com.yunx.app.ui.skin.SkinTheme
 
 /**
  * 多选底部批量操作项。
@@ -95,6 +110,10 @@ internal fun MultiSelectBar(
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiMultiSelectBar(actions = actions, busy = busy, modifier = modifier)
+        return
+    }
     val haptics = rememberHaptics()
     Box(
         modifier = modifier
@@ -169,6 +188,56 @@ internal fun MultiSelectBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** COUI 皮肤的批量操作栏：保留同一动作列表，使用 COUI Button/Icon/Text。 */
+@Composable
+private fun CouiMultiSelectBar(
+    actions: List<MultiSelectAction>,
+    busy: Boolean,
+    modifier: Modifier,
+) {
+    if (actions.isEmpty()) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .horizontalScroll(rememberScrollState()),
+        // 动作较多时允许横向滚动，避免小屏把末尾操作裁掉；内容较少时仍保持居中。
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actions.forEach { action ->
+            val tint = if (action.destructive) SkinTheme.colorScheme.error else CouiTheme.colorScheme.controlAccent
+            CouiButton(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 52.dp, minHeight = 52.dp)
+                    .clip(CouiShape(16.dp))
+                    .alpha(if (busy) 0.38f else 1f),
+                onClick = action.onClick,
+                enabled = !busy,
+                style = CouiButtonStyle.Secondary,
+                colors = CouiButtonDefaults.secondaryColors(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            ) {
+                val symbol = action.symbol
+                val icon = if (symbol != null) couiVectorForSymbol(symbol) else action.icon ?: CouiIcons.Outlined.Info
+                CouiIcon(
+                    imageVector = icon,
+                    // 按钮内已有可访问文本，图标不再重复播报动作名称。
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.height(2.dp))
+                CouiText(
+                    text = action.label,
+                    kind = CouiTextKind.ItemSummary,
+                    color = tint,
+                )
             }
         }
     }

@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -106,6 +107,18 @@ import com.yunx.app.ui.screens.SaveToCloudSheet
 import com.yunx.app.ui.screens.UCSaveSheet
 import com.yunx.app.ui.screens.XunleiSaveSheet
 import com.yunx.app.ui.theme.AppThemeManager
+import com.yunx.app.ui.skin.BreadcrumbBar
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Checkbox
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.InfiniteProgressIndicator
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
 import com.yunx.app.ui.viewmodel.Pan123CloudViewModel
@@ -120,24 +133,11 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.CardDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /** 百度非会员限速阈值：>300MB 提示 */
 private const val BAIDU_LIMIT_BYTES = 300L * 1024 * 1024
@@ -146,7 +146,7 @@ private const val BAIDU_LIMIT_BYTES = 300L * 1024 * 1024
  * 分享详情页：展示分享标题与文件列表，支持进入文件夹、点击文件获取下载直链。
  */
 @Composable
-fun ShareDetailScreen(
+internal fun ShareDetailScreen(
     session: ShareSession,
     files: List<ShareFile>,
     viewModel: ResolveViewModel,
@@ -162,7 +162,7 @@ fun ShareDetailScreen(
     ucCloudViewModel: UCCoudViewModel,
     /** 123 云盘浏览 ViewModel（123 分享转存目录选择用） */
     pan123CloudViewModel: Pan123CloudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     /** 文件列表滚动状态（由上层持有，跨目录切换保留） */
     listState: LazyListState,
     /** 各目录滚动位置记忆（key = 目录路径；由上层持有，跨目录切换保留） */
@@ -632,35 +632,36 @@ fun ShareDetailScreen(
  */
 @Composable
 private fun GuestBrowseNotice(platform: SharePlatform) {
-    Row(
+    Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                cornerRadius = 12.dp,
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .fillMaxWidth(),
+        color = MiuixTheme.colorScheme.surfaceContainerHighest,
+        shape = RoundedCornerShape(12.dp),
     ) {
-        Icon(
-            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = when (platform) {
-                SharePlatform.QUARK ->
-                    AppStrings.get(R.string.rs_guest_notice_quark)
-                SharePlatform.UC ->
-                    AppStrings.get(R.string.rs_guest_notice_uc)
-                else ->
-                    AppStrings.get(R.string.rs_guest_notice_default)
-            },
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Info),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = when (platform) {
+                    SharePlatform.QUARK ->
+                        AppStrings.get(R.string.rs_guest_notice_quark)
+                    SharePlatform.UC ->
+                        AppStrings.get(R.string.rs_guest_notice_uc)
+                    else ->
+                        AppStrings.get(R.string.rs_guest_notice_default)
+                },
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            )
+        }
     }
 }
 
@@ -864,27 +865,25 @@ private fun FileLeadingIcon(file: ShareFile) {
             .httpHeaders(previewNetworkHeaders(thumbnail.headers))
             .build()
     }
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                cornerRadius = 9.dp,
-            ),
-        contentAlignment = Alignment.Center
+    Surface(
+        modifier = Modifier.size(40.dp),
+        color = MiuixTheme.colorScheme.surfaceContainerHighest,
+        shape = RoundedCornerShape(9.dp),
     ) {
-        Icon(
-            imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f)
-        )
-        AsyncImage(
-            model = request,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = rememberSymbolVector(MiuixIcons.Symbol.Document),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.4f)
+            )
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
     }
 }
 

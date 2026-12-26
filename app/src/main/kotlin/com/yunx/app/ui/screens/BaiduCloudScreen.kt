@@ -18,7 +18,6 @@
 
 package com.yunx.app.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,13 +50,17 @@ import com.yunx.app.ui.drive.PasscodePolicy
 import com.yunx.app.ui.viewmodel.BaiduCloudUiState
 import com.yunx.app.ui.viewmodel.BaiduCloudViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.Checkbox
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /** 百度非会员限速阈值：>300MB 提示 */
 private const val BAIDU_LIMIT_BYTES = 300L * 1024 * 1024
@@ -85,9 +88,9 @@ private fun baiduDriveSpec() = DriveSpec(
  * 2. 把 ViewModel 操作绑定成 [DriveActions]，并保留百度特有的 >300MB 限速拦截。
  */
 @Composable
-fun BaiduCloudScreen(
+internal fun BaiduCloudScreen(
     viewModel: BaiduCloudViewModel,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -192,18 +195,16 @@ fun BaiduCloudScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .squircleClip(10.dp)
-                    .clickable {
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .toggleable(value = neverShow, role = Role.Checkbox) {
                         haptics.tick()
-                        neverShow = !neverShow
+                        neverShow = it
                     }
             ) {
                 Checkbox(
                     state = ToggleableState(neverShow),
-                    onClick = {
-                        haptics.tick()
-                        neverShow = !neverShow
-                    }
+                    onClick = null
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(AppStrings.get(R.string.csa_do_not_show_again), style = MiuixTheme.textStyles.body2)

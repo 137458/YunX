@@ -394,6 +394,13 @@ class SettingsRepository internal constructor(
             write { putInt("dark_mode", value.coerceIn(0, 2)) }
         }
 
+    /** 界面皮肤：0=Miuix（默认），1=COUI。 */
+    var uiSkinIndex: Int
+        get() = normalizeUiSkinIndex(prefs.getInt("ui_skin", DEFAULT_UI_SKIN_INDEX))
+        set(value) {
+            write { putInt("ui_skin", normalizeUiSkinIndex(value)) }
+        }
+
     /**
      * 应用语言：空串=跟随系统；否则为 BCP47 标签（zh-Hans / zh-Hant / en / ja / fr）。
      * ★ 真正生效靠 [com.yunx.app.ui.theme.LocaleController.wrap] 在 Activity.attachBaseContext 里包 Context，
@@ -585,6 +592,16 @@ class SettingsRepository internal constructor(
 
         /** 默认主题色模式：1=默认蓝色（默认关闭动态色彩） */
         const val DEFAULT_THEME_COLOR_MODE = 1
+
+        /** 默认界面皮肤：0=Miuix。 */
+        const val DEFAULT_UI_SKIN_INDEX = 0
+
+        /** 界面皮肤数量：Miuix 与 COUI。 */
+        const val UI_SKIN_COUNT = 2
+
+        /** 只接受已登记的皮肤序号，未知持久化值统一回退到 Miuix。 */
+        private fun normalizeUiSkinIndex(value: Int): Int =
+            if (value in DEFAULT_UI_SKIN_INDEX until UI_SKIN_COUNT) value else DEFAULT_UI_SKIN_INDEX
 
         /** 默认调色板风格下标：0 = TonalSpot */
         const val DEFAULT_PALETTE_STYLE_INDEX = 0

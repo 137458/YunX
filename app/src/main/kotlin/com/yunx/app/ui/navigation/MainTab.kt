@@ -19,40 +19,31 @@
 package com.yunx.app.ui.navigation
 
 import androidx.annotation.StringRes
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.yunx.app.R
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.Profile
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.toImageVector
+
+/**
+ * 主导航图标的业务语义键。具体图形由对应皮肤 adapter 映射。
+ */
+enum class MainTabIcon {
+    Link,
+    Profile,
+    Download,
+    Settings;
+}
 
 /**
  * 主页底部导航的 4 个 Tab：解析 / 账号 / 下载 / 设置。
  *
- * 图标全面接入 `miuix-icons-symbol` 可变字重符号系统（`MiuixIcons.Symbol`）：
- * 选中态 `SymbolWeights.Demibold`（500f），未选中态 `SymbolWeights.Regular`（330f）。
+ * 导航模型只保存展示文案资源和 [MainTabIcon] 语义键；组件库映射由皮肤实现持有。
  * ★ [Drive] 的枚举名不改（承载云盘与视频平台账号入口），避免影响现有 `MainTab.Drive` 引用。
  * ★ 标题只存资源 id，由调用处在 Composable 中用 `stringResource` 解析，避免枚举初始化时固化语言。
  */
 enum class MainTab(
     @StringRes val titleRes: Int,
-    val symbol: VariableSymbol,
+    val icon: MainTabIcon,
 ) {
-    Resolve(R.string.tab_resolve, MiuixIcons.Symbol.Link),
-    Drive(R.string.tab_account, MiuixIcons.Symbol.Profile),
-    Download(R.string.tab_download, MiuixIcons.Symbol.Download),
-    Settings(R.string.tab_settings, MiuixIcons.Symbol.Settings);
-
-    /** 根据选中状态生成缓存的静态 ImageVector（供 `NavigationBarItem` / `NavigationRailItem` 使用）。 */
-    @Composable
-    fun iconFor(selected: Boolean): ImageVector {
-        val weight = if (selected) SymbolWeights.Demibold else SymbolWeights.Regular
-        return remember(symbol, weight) { symbol.toImageVector(weight = weight) }
-    }
+    Resolve(R.string.tab_resolve, MainTabIcon.Link),
+    Drive(R.string.tab_account, MainTabIcon.Profile),
+    Download(R.string.tab_download, MainTabIcon.Download),
+    Settings(R.string.tab_settings, MainTabIcon.Settings);
 }

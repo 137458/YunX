@@ -173,6 +173,7 @@ import com.yunx.app.ui.navigation.HistoryRoute
 import com.yunx.app.ui.navigation.LanguageRoute
 import com.yunx.app.ui.navigation.LinkOpenRoute
 import com.yunx.app.ui.navigation.MainTab
+import com.yunx.app.ui.skin.MiuixMainTabIconAdapter
 import com.yunx.app.ui.navigation.MultiAccountDownloadRoute
 import com.yunx.app.ui.navigation.PendingResolve
 import com.yunx.app.ui.navigation.PreviewRoute
@@ -182,6 +183,23 @@ import com.yunx.app.ui.navigation.VideoLoginRoute
 import com.yunx.app.ui.preview.MediaPreviewScreen
 import com.yunx.app.ui.preview.PreviewLauncher
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
+import com.yunx.app.ui.skin.LocalSkinPages
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
+import com.yunx.app.ui.skin.Icon as SkinIcon
+import com.yunx.app.ui.skin.IconButton as SkinIconButton
+import com.yunx.app.ui.skin.Surface as SkinSurface
+import com.yunx.app.ui.skin.Text as SkinText
+import com.yunx.app.ui.skin.TextButton as SkinTextButton
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.SkinTextFieldDefaults
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.CouiMainTopBar
+import com.yunx.app.ui.skin.CouiMainRailWidth
+import com.yunx.app.ui.skin.CouiNavigationRail
+import com.yunx.app.ui.skin.SkinMainScaffold
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SettingsHomeActions
 import com.yunx.app.ui.screens.AnnouncementPopupDialog
 import com.yunx.app.ui.screens.AnnouncementScreen
 import com.yunx.app.ui.screens.AnnouncementUnreadBadge
@@ -243,25 +261,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
-import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 主页框架（Miuix 架构）：
@@ -775,9 +783,14 @@ fun MainScreen(
         }
     }
     // 折叠标题状态提升到本层：跨页面共享，页面切换时折叠/展开状态保持不变
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val haptics = rememberHaptics()
-    val railState = rememberGlassNavigationRailState()
+    // COUI 使用独立的导航栏实现，不要在该分支初始化 Miuix 的玻璃侧栏状态。
+    val railState = if (LocalUiSkin.current == UiSkin.MIUIX) {
+        rememberGlassNavigationRailState()
+    } else {
+        null
+    }
 
     // 保留最近一次公告 / 更新 Release 供常驻 GlassOverlayDialog 渲染退场帧，避免关闭瞬间内容空闪
     var lastPopupAnnouncement by remember { mutableStateOf(popupAnnouncement) }
@@ -796,7 +809,7 @@ fun MainScreen(
     }
 
     // 显式 Surface 铺底（AGENTS §3.16），避免深色模式下 Scaffold 外的裸文本触发默认黑字
-    Surface(
+    SkinSurface(
         modifier = Modifier.fillMaxSize(),
         color = MiuixTheme.colorScheme.surface,
     ) {
@@ -812,16 +825,41 @@ fun MainScreen(
         .asPaddingValues()
         .calculateBottomPadding()
 
-    // 顶部玻璃大标题（Miuix 0.9.5-rc06 原生 GlassTopAppBar + progressiveBlur + GlassIconButton）
+    // 顶栏与根 Scaffold 使用同一皮肤、同一滚动状态。
     val topBarContent: @Composable () -> Unit = {
-        GlassTopAppBar(
+        if (LocalUiSkin.current == UiSkin.COUI) {
+            CouiMainTopBar(
+                currentTab = currentTab,
+                isWideScreen = isWideScreen,
+                scrollBehavior = requireNotNull(scrollBehavior.coui),
+                title = stringResource(currentTab.titleRes),
+                unreadAnnouncementCount = unreadAnnouncementCount,
+                showDriveSort = !driveSubPageOpen,
+                onAnnouncement = {
+                    haptics.tick()
+                    navController.navigate(AnnouncementRoute())
+                },
+                onHistory = {
+                    haptics.tick()
+                    navController.navigate(HistoryRoute)
+                },
+                onBookmarks = {
+                    haptics.tick()
+                    navController.navigate(BookmarkRoute)
+                },
+                onDriveSort = {
+                    haptics.tick()
+                    showDriveSort = true
+                },
+            )
+        } else GlassTopAppBar(
             title = stringResource(currentTab.titleRes),
             largeTitle = stringResource(currentTab.titleRes),
-            scrollBehavior = scrollBehavior,
+            scrollBehavior = requireNotNull(scrollBehavior.miuix),
             backdrop = blurBackdrop,
             progressiveBlur = blurBackdrop != null,
             // 宽屏侧栏收起成顶部居中玻璃药丸时同步淡出标题，避免重叠
-            titleAlpha = { if (showNavigationRail) railState.progress else 1f },
+            titleAlpha = { if (showNavigationRail) railState?.progress ?: 0f else 1f },
             actions = {
                 // 公告入口：所有 Tab 都显示，使用 Miuix 原生 BadgedBox + GlassIconButton
                 BadgedBox(
@@ -851,14 +889,14 @@ fun MainScreen(
                     }
                 }
                 if (currentTab == MainTab.Resolve) {
-                    TextButton(
+                    SkinTextButton(
                         text = AppStrings.get(R.string.rs_history_title),
                         onClick = {
                             haptics.tick()
                             navController.navigate(HistoryRoute)
                         }
                     )
-                    TextButton(
+                    SkinTextButton(
                         text = AppStrings.get(R.string.rs_bookmark),
                         onClick = {
                             haptics.tick()
@@ -867,7 +905,7 @@ fun MainScreen(
                     )
                 }
                 if (currentTab == MainTab.Drive && !driveSubPageOpen) {
-                    TextButton(
+                    SkinTextButton(
                         text = AppStrings.get(R.string.vm_main_sort),
                         onClick = {
                             haptics.tick()
@@ -1035,19 +1073,35 @@ fun MainScreen(
                         incomingAddUrl = incomingAddUrl,
                         onIncomingAddUrlConsumed = onIncomingAddUrlConsumed
                     )
-                    MainTab.Settings -> SettingsScreen(
-                        scrollBehavior = scrollBehavior,
-                        onThemeClick = { navController.navigate(ThemeRoute) },
-                        onLanguageClick = { navController.navigate(LanguageRoute) },
-                        onAboutClick = { navController.navigate(AboutRoute) },
-                        onSupportClick = { navController.navigate(SupportRoute) },
-                        onLinkOpenClick = { navController.navigate(LinkOpenRoute) },
-                        onMultiAccountDownloadClick = { navController.navigate(MultiAccountDownloadRoute) },
-                        backupManager = backupManager,
-                        // 检查更新统一由本页弹窗承载（含下载进度与安装入口）
-                        onCheckUpdate = { checkForUpdate(preview = false) },
-                        onPreviewUpdateDialog = { checkForUpdate(preview = true) }
-                    )
+                    MainTab.Settings -> {
+                        val settingsActions = SettingsHomeActions(
+                            onThemeClick = { navController.navigate(ThemeRoute) },
+                            onLanguageClick = { navController.navigate(LanguageRoute) },
+                            onAboutClick = { navController.navigate(AboutRoute) },
+                            onSupportClick = { navController.navigate(SupportRoute) },
+                            onLinkOpenClick = { navController.navigate(LinkOpenRoute) },
+                            onMultiAccountDownloadClick = { navController.navigate(MultiAccountDownloadRoute) },
+                            backupManager = backupManager,
+                            // 检查更新统一由本页弹窗承载（含下载进度与安装入口）
+                            onCheckUpdate = { checkForUpdate(preview = false) },
+                            onPreviewUpdateDialog = { checkForUpdate(preview = true) },
+                        )
+                        LocalSkinPages.current?.settingsHome(settingsActions)
+                            ?: SettingsScreen(
+                                scrollBehavior = requireNotNull(scrollBehavior.miuix),
+                                onThemeClick = settingsActions.onThemeClick,
+                                onLanguageClick = settingsActions.onLanguageClick,
+                                onAboutClick = settingsActions.onAboutClick,
+                                onSupportClick = settingsActions.onSupportClick,
+                                onLinkOpenClick = settingsActions.onLinkOpenClick,
+                                onMultiAccountDownloadClick = settingsActions.onMultiAccountDownloadClick,
+                                backupManager = settingsActions.backupManager,
+                                onCheckUpdate = settingsActions.onCheckUpdate,
+                                onPreviewUpdateDialog = settingsActions.onPreviewUpdateDialog,
+                                linkOpenRowModifier = settingsActions.linkOpenRowModifier,
+                                multiAccountRowModifier = settingsActions.multiAccountRowModifier,
+                            )
+                    }
                 }
             }
         }
@@ -1055,17 +1109,19 @@ fun MainScreen(
 
     // 提升 LocalBlurBackdrop 覆盖整个 Scaffold 及其内部全部常驻玻璃弹窗
     CompositionLocalProvider(LocalBlurBackdrop provides blurBackdrop) {
-        val railInsetStart = if (showNavigationRail) {
-            (GlassNavigationRailDefaults.ExpandedWidth + GlassNavigationRailDefaults.Margin) * railState.progress
-        } else {
-            0.dp
+        val railInsetStart = when {
+            !showNavigationRail -> 0.dp
+            LocalUiSkin.current == UiSkin.COUI -> CouiMainRailWidth
+            else -> (GlassNavigationRailDefaults.ExpandedWidth + GlassNavigationRailDefaults.Margin) * (railState?.progress ?: 0f)
         }
         Box(modifier = Modifier.fillMaxSize()) {
             // Scaffold 只保留 topBar 槽：底栏两种形态与 GlassNavigationRail 均为内容兄弟节点
-            Scaffold(
+            SkinMainScaffold(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(start = railInsetStart),
+                couiScrollBehavior = scrollBehavior.coui,
+                useLargeTitle = !isWideScreen,
                 topBar = { topBarContent() },
             ) { innerPadding ->
                 val layoutDirection = LocalLayoutDirection.current
@@ -1086,13 +1142,22 @@ fun MainScreen(
                             tabContent()
                         }
                         if (showBottomBar) {
-                            AppBottomBar(
-                                currentTab = currentTab,
-                                onTabSelected = { currentTab = it },
-                                style = bottomBarStyle,
-                                backdrop = blurBackdrop,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            )
+                            if (LocalUiSkin.current == UiSkin.COUI) {
+                                LocalSkinPages.current?.bottomBar(
+                                    currentTab = currentTab,
+                                    onTabSelected = { currentTab = it },
+                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                    style = bottomBarStyle,
+                                )
+                            } else {
+                                AppBottomBar(
+                                    currentTab = currentTab,
+                                    onTabSelected = { currentTab = it },
+                                    style = bottomBarStyle,
+                                    backdrop = blurBackdrop,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                         }
                     }
                 }
@@ -1122,22 +1187,22 @@ fun MainScreen(
                         modifier = Modifier.padding(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
+                        SkinText(
                             text = AppStrings.get(R.string.vm_github_token_usage),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
-                        Text(
+                        SkinText(
                             text = AppStrings.get(R.string.vm_github_token_howto_title),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurface
                         )
-                        Text(
+                        SkinText(
                             text = AppStrings.get(R.string.vm_github_token_howto_body),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
-                        TextButton(
+                        SkinTextButton(
                             text = AppStrings.get(R.string.vm_github_get_token),
                             onClick = {
                                 if (!AppLinks.openGitHubTokenPage(context)) {
@@ -1146,7 +1211,7 @@ fun MainScreen(
                                 }
                             }
                         )
-                        Text(
+                        SkinText(
                             text = AppStrings.get(R.string.vm_github_token_security_tip),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -1158,12 +1223,12 @@ fun MainScreen(
                                 tokenError = null
                             },
                             visible = passwordVisible,
-                            colors = GlassTextFieldDefaults.textFieldColors(),
+                            colors = SkinTextFieldDefaults.glassTextFieldColors(),
                             modifier = Modifier.fillMaxWidth(),
                             label = "Personal Access Token",
                             trailingIcon = {
-                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                    Icon(
+                                SkinIconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    SkinIcon(
                                         imageVector = rememberSymbolVector(
                                             if (passwordVisible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide
                                         ),
@@ -1173,7 +1238,7 @@ fun MainScreen(
                             }
                         )
                         tokenError?.let { message ->
-                            Text(
+                            SkinText(
                                 text = message,
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.error
@@ -1190,7 +1255,7 @@ fun MainScreen(
                             role = GlassDialogButtonRole.Normal,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                            SkinText(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
                         }
                         GlassDialogButton(
                             onClick = {
@@ -1221,7 +1286,7 @@ fun MainScreen(
                             role = GlassDialogButtonRole.Primary,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
+                            SkinText(AppStrings.get(R.string.lg_save), style = MiuixTheme.textStyles.button)
                         }
                     }
                 }
@@ -1233,7 +1298,7 @@ fun MainScreen(
                     onDismissRequest = { showGitHubClearConfirm = false },
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
+                        SkinText(
                             text = AppStrings.get(R.string.vm_github_clear_token_message),
                             style = MiuixTheme.textStyles.body1,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -1249,7 +1314,7 @@ fun MainScreen(
                                 role = GlassDialogButtonRole.Normal,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
+                                SkinText(AppStrings.get(R.string.csa_cancel), style = MiuixTheme.textStyles.button)
                             }
                             GlassDialogButton(
                                 onClick = {
@@ -1262,7 +1327,7 @@ fun MainScreen(
                                 role = GlassDialogButtonRole.Destructive,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(AppStrings.get(R.string.vm_clear), style = MiuixTheme.textStyles.button)
+                                SkinText(AppStrings.get(R.string.vm_clear), style = MiuixTheme.textStyles.button)
                             }
                         }
                     }
@@ -1314,12 +1379,20 @@ fun MainScreen(
 
             // 宽屏液态玻璃侧边栏：覆盖在 Scaffold 之外，采样正文 backdrop，展开/收起弹簧形变
             if (showNavigationRail) {
-                MainNavigationRail(
-                    currentTab = currentTab,
-                    onTabSelected = { currentTab = it },
-                    backdrop = blurBackdrop,
-                    state = railState,
-                )
+                if (LocalUiSkin.current == UiSkin.COUI) {
+                    CouiNavigationRail(
+                        currentTab = currentTab,
+                        onTabSelected = { currentTab = it },
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                } else {
+                    MainNavigationRail(
+                        currentTab = currentTab,
+                        onTabSelected = { currentTab = it },
+                        backdrop = blurBackdrop,
+                        state = checkNotNull(railState),
+                    )
+                }
             }
         }
     }
@@ -1355,7 +1428,7 @@ private fun MainNavigationRail(
             val label = stringResource(tab.titleRes)
             add(
                 GlassNavigationItem(
-                    icon = tab.iconFor(currentTab == tab),
+                    icon = MiuixMainTabIconAdapter.imageVectorFor(tab.icon, currentTab == tab),
                     label = label,
                     contentDescription = label,
                 )

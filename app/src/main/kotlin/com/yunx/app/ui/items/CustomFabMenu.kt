@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,6 +78,17 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.icon.Icon as CouiIcon
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.shape.CouiShape
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
 
 /**
  * 浮动操作菜单项：标签 + 图标 + 可选选中态。
@@ -103,6 +116,16 @@ fun BoxScope.CustomFabMenu(
     visible: Boolean = true,
     backdrop: Backdrop? = LocalBlurBackdrop.current,
 ) {
+    if (LocalUiSkin.current == UiSkin.COUI) {
+        CouiFabMenu(
+            expanded = expanded,
+            onCheckedChange = onCheckedChange,
+            items = items,
+            modifier = modifier,
+            visible = visible,
+        )
+        return
+    }
     // FAB 图标旋转：展开时 ＋ 平滑旋转 45° 变为 ✕，不中途切换图标避免跳帧
     val fabRotation by animateFloatAsState(
         targetValue = if (expanded) 45f else 0f,
@@ -218,6 +241,89 @@ fun BoxScope.CustomFabMenu(
                     modifier = Modifier
                         .size(24.dp)
                         .graphicsLayer { rotationZ = fabRotation }
+                )
+            }
+        }
+    }
+}
+
+/** COUI 皮肤的浮动菜单：使用 COUI Button 与 COUI 图标，保留同一组业务回调。 */
+@Composable
+private fun BoxScope.CouiFabMenu(
+    expanded: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    items: List<FabMenuItem>,
+    modifier: Modifier,
+    visible: Boolean,
+) {
+    if (expanded) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clearAndSetSemantics { }
+                .clickable { onCheckedChange(false) },
+        )
+    }
+    Column(
+        modifier = modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 16.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items.forEach { item ->
+                    CouiButton(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(CouiShape(16.dp)),
+                        onClick = {
+                            item.onClick()
+                            onCheckedChange(false)
+                        },
+                        style = if (item.isSelected) CouiButtonStyle.Primary else CouiButtonStyle.Secondary,
+                        colors = if (item.isSelected) {
+                            CouiButtonDefaults.primaryColors()
+                        } else {
+                            CouiButtonDefaults.secondaryColors()
+                        },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        CouiIcon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            tint = if (item.isSelected) CouiTheme.colorScheme.onAccent else CouiTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        CouiText(
+                            text = item.label,
+                            kind = CouiTextKind.ItemTitle,
+                            color = if (item.isSelected) CouiTheme.colorScheme.onAccent else CouiTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(visible = visible) {
+            CouiButton(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CouiShape(18.dp)),
+                onClick = { onCheckedChange(!expanded) },
+                style = CouiButtonStyle.Primary,
+                colors = CouiButtonDefaults.primaryColors(),
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                CouiIcon(
+                    imageVector = if (expanded) CouiIcons.Outlined.Close else CouiIcons.Outlined.Add,
+                    contentDescription = null,
+                    tint = CouiTheme.colorScheme.onAccent,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

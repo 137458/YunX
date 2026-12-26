@@ -34,6 +34,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.findViewTreeNavigationEventDispatcherOwner
 import com.itos.coui.theme.LocalCouiDarkTheme
+import com.yunx.app.ui.skin.CouiSkinHost
+import com.yunx.app.ui.skin.CouiSkinPages
+import com.yunx.app.ui.skin.LocalSkinPages
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.UiSkin
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
@@ -242,6 +247,7 @@ fun ComposeEmptyActivityTheme(
     val paletteStyleIndex = AppThemeManager.paletteStyleIndex
     val useSpec2025 = AppThemeManager.useSpec2025
     val squircleEnabled = AppThemeManager.squircleEnabled
+    val uiSkin = AppThemeManager.uiSkin
     val miuixController = remember(darkMode, colorMode, seedColor, isAmoled, paletteStyleIndex, useSpec2025) {
         buildMiuixThemeController(
             darkMode = darkMode,
@@ -277,14 +283,28 @@ fun ComposeEmptyActivityTheme(
                 motionScheme = AppMotionScheme,
                 typography = Typography,
                 content = {
-                    // 只提供宿主的明暗状态与平滑圆角总开关，让 COUI-Material3 适配继续读取当前 MaterialTheme 色板；
-                    // 不包一层固定 CouiTheme，避免覆盖 Miuix/Monet 的动态色。
+                    // 提供宿主的明暗状态、平滑圆角总开关和稳定的皮肤内容接缝。
+                    // COUI 宿主固定存在以保持组合树位置，实际页面接缝仍由当前皮肤值决定。
                     CompositionLocalProvider(
                         LocalAppDarkTheme provides isDark,
                         LocalCouiDarkTheme provides isDark,
                         LocalSquircleEnabled provides squircleEnabled,
-                        content = content
-                    )
+                        LocalUiSkin provides uiSkin,
+                        // 固定根内容的组合位置；切换皮肤只替换页面接缝的值，不再把业务内容
+                        // 放到两个不同的宿主分支中，避免 NavHost 与弹窗 remember 状态被销毁。
+                    ) {
+                        val skinPages = if (uiSkin == UiSkin.COUI) CouiSkinPages else null
+                        CouiSkinHost(
+                            dark = isDark,
+                            colors = colors,
+                            isAmoled = isAmoled,
+                        ) {
+                            CompositionLocalProvider(
+                                LocalSkinPages provides skinPages,
+                                content = content,
+                            )
+                        }
+                    }
                 }
             )
         }

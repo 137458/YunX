@@ -29,37 +29,29 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import com.yunx.app.ui.components.SymbolBackIcon
-import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.AddFolder
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -67,57 +59,65 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.R
+import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.ui.components.EmptyState
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.LocalScaffoldPadding
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.ScrollToTopButton
+import com.yunx.app.ui.components.SymbolBackIcon
 import com.yunx.app.ui.components.SyncedGlassTextField
 import com.yunx.app.ui.components.SyncedTextField
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
-import com.yunx.app.ui.drive.CloudStepHeader as CloudStepHeader
-import com.yunx.app.ui.drive.DrivePickerErrorPane as DrivePickerErrorPane
+import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.ui.items.MultiSelectAction
 import com.yunx.app.ui.items.MultiSelectBar
 import com.yunx.app.ui.resolve.BackToParentItem
 import com.yunx.app.ui.resolve.ShareFileRow
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.BreadcrumbBar
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.InfiniteProgressIndicator
+import com.yunx.app.ui.skin.PullToRefresh
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.rememberPullToRefreshState
 import com.yunx.app.util.AppStrings
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BreadcrumbBar
-import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AddFolder
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
+import com.yunx.app.ui.drive.CloudStepHeader as CloudStepHeader
+import com.yunx.app.ui.drive.DrivePickerErrorPane as DrivePickerErrorPane
+import com.yunx.app.ui.skin.SkinBreadcrumbItem as BreadcrumbItem
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 // CloudStepHeader / DrivePickerErrorPane 已下沉为 ui/drive 通用件；
 // 此处别名引入，保持同包调用点（CloudDriveScreen.kt）不变
 
@@ -139,7 +139,7 @@ internal fun CloudDriveScaffold(
     onRefresh: () -> Unit,
     multiSelectMode: Boolean,
     selectedFiles: Set<ShareFile>,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onBackToParent: () -> Unit,
     onNavigateToLevel: (Int) -> Unit,
@@ -409,7 +409,7 @@ internal fun CloudDriveScaffold(
             MultiSelectBar(actions = multiSelectActions, busy = multiSelectBusy, backdrop = listBackdrop)
         }
 
-        // 「+」菜单：常驻 OperationSheet（保留退场动画 + miuix-glass 玻璃抽屉材质）
+        // 「+」菜单：常驻双皮肤 OperationSheet，保留完整退场动画。
         OperationSheet(
             show = showAddMenu,
             onDismiss = { showAddMenu = false },
@@ -681,7 +681,7 @@ fun CloudDriveRenameDialog(
     }
 }
 
-/** 抽屉内通用操作项行（Squircle 圆角波纹裁切 + 轻触感反馈 + 图标底板 + 标题 + 副标题） */
+/** 抽屉内通用操作项行：圆角波纹裁切、轻触感反馈、图标底板及说明。 */
 @Composable
 fun CloudActionItem(
     icon: ImageVector,
@@ -694,7 +694,7 @@ fun CloudActionItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleClip(12.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable {
                 haptics.tick()
                 onClick()
@@ -704,7 +704,7 @@ fun CloudActionItem(
     ) {
         Surface(
             modifier = Modifier.size(38.dp),
-            shape = rememberSquircleShape(10.dp),
+            shape = RoundedCornerShape(10.dp),
             color = tint.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {

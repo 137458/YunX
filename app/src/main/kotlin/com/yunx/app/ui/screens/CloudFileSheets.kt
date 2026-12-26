@@ -18,20 +18,20 @@
 
 package com.yunx.app.ui.screens
 
-import android.content.ClipboardManager
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -43,23 +43,23 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yunx.app.R
 import com.yunx.app.data.network.model.ShareInfo
 import com.yunx.app.data.upload.UploadPhase
 import com.yunx.app.data.upload.UploadProgress
-import com.yunx.app.R
 import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.rememberHaptics
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.Text
 import com.yunx.app.util.AppStrings
 import com.yunx.app.util.ByteFormat
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /** 分享结果（常驻 GlassOverlayDialog）：链接 + 提取码 + 复制 */
 @Composable

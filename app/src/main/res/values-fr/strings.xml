@@ -302,6 +302,7 @@
     <string name="settings_github_repo_no_browser">Aucun navigateur trouvé ; lien copié : %1$s</string>
     <string name="settings_diagnostic_path">Les journaux détaillés sont écrits dans Android/data/%1$s/files/diagnostic_logs</string>
     <string name="settings_diag_zip_shared">Journaux de diagnostic empaquetés et partagés (%1$s)</string>
+    <string name="theme_ui_skin_section">Apparence de l’interface</string>
     <string name="theme_bottom_bar_section">Barre de navigation inférieure</string>
     <string name="theme_bottom_bar_desc">Choisir le style de la barre inférieure</string>
     <string name="theme_bottom_bar_liquid">Verre liquide</string>

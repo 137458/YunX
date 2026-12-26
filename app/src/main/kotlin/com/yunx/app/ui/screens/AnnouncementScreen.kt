@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yunx.app.ui.components.rememberSymbolVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -73,20 +74,18 @@ import com.yunx.app.data.announcement.relativeTime
 import com.yunx.app.R
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.RemoteImage
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import com.yunx.app.ui.theme.effectsDefault
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.Badge
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /** 公告的共享元素 key：列表项（源）与详情页容器（目标）必须用同一个 key，形变才会发生 */
 internal fun announcementSharedKey(id: String): String = "announcement-item-$id"
@@ -427,13 +426,12 @@ private const val ViewerDoubleTapScale = 2.5f
 /**
  * 顶栏公告入口的未读红点角标（>99 显示 `99+`）。
  *
- * 直接复用 miuix-ui 原生 [top.yukonga.miuix.kmp.basic.Badge]（配合调用处的 `BadgedBox`）：
- * 配色默认取 `error` / `onError`，锚点定位与最小尺寸由组件库统一维护。
+ * 配合调用处的 `BadgedBox`，锚点定位与最小尺寸由当前皮肤维护。
  */
 @Composable
 internal fun AnnouncementUnreadBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
-    top.yukonga.miuix.kmp.basic.Badge(modifier = modifier) {
+    Badge(modifier = modifier) {
         Text(
             text = if (count > 99) "99+" else count.toString(),
             fontSize = 10.sp,
@@ -448,7 +446,7 @@ internal fun AnnouncementUnreadBadge(count: Int, modifier: Modifier = Modifier) 
  * 启动弹窗：展示「未读的置顶公告」，没有置顶则展示「最新的一条未读」（候选逻辑见
  * `AnnouncementViewModel.pickPopupCandidate`）。
  *
- * 用居中弹窗（miuix `WindowDialog`）而不是底部弹窗：它需要被明确看到（置顶公告相当于官方通知），
+ * 用当前皮肤的居中弹窗而不是底部弹窗：它需要被明确看到（置顶公告相当于官方通知），
  * 脱离 Scaffold 作用域直接以原生 Window 居中弹出，保证在任何覆盖层之上都能正常展示。
  * 两个出口都算已读：点「查看详情」进详情页、点「知道了」/ 点空白关掉。
  */
@@ -486,7 +484,7 @@ fun AnnouncementPopupDialog(
                 RemoteImage(
                     url = cover,
                     contentDescription = null,
-                    shape = rememberSquircleShape(12.dp),
+                    shape = RoundedCornerShape(12.dp),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()

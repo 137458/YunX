@@ -73,16 +73,30 @@ import com.yunx.app.data.gopeed.GopeedEngine
 import com.yunx.app.data.gopeed.KernelProvisioner
 import com.yunx.app.data.prefs.SettingsRepository
 import com.yunx.app.ui.components.BlurredBar
+import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.components.LocalBlurBackdrop
 import com.yunx.app.ui.components.OperationSheet
-import com.yunx.app.ui.components.YunXWavyLoading
-import com.yunx.app.ui.components.YunXWavyProgress
 import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberSymbolVector
-import com.yunx.app.ui.theme.SquircleShape
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CircularProgressIndicator
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.SkinGlassDialogButton
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.SkinTopAppBar as TopAppBar
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.rememberSkinShape
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
 import com.yunx.app.util.ByteFormat
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
@@ -90,19 +104,6 @@ import com.yunx.app.util.PermissionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -111,9 +112,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.FolderFill
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 下载引擎页（设置 → 下载引擎）：一张卡片里上下两段，对应两套下载器（圆角图标块 + 标题 + 小标签 +
@@ -323,12 +323,13 @@ fun DownloadEngineScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         failure = GopeedEngine.lastError
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
 
     androidx.compose.runtime.CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        scrollBehavior = scrollBehavior,
         topBar = {
             BlurredBar(
                 backdrop = backdrop,
@@ -747,7 +748,7 @@ private fun KernelCloudSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.size(46.dp),
-                    shape = rememberSquircleShape(16.dp),
+                    shape = rememberSkinShape(16.dp),
                     color = MiuixTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -782,7 +783,7 @@ private fun KernelCloudSheet(
             Spacer(modifier = Modifier.height(18.dp))
 
             Surface(
-                shape = rememberSquircleShape(12.dp),
+                shape = rememberSkinShape(12.dp),
                 color = MiuixTheme.colorScheme.surfaceContainer
             ) {
                 Column(
@@ -791,7 +792,7 @@ private fun KernelCloudSheet(
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
+                    FileNameText(
                         text = release.assetName,
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurface
@@ -868,21 +869,21 @@ private fun KernelGithubDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            GlassDialogButton(
+            SkinGlassDialogButton(
                 onClick = onDirect,
                 role = GlassDialogButtonRole.Primary,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(AppStrings.get(R.string.dl_kernel_github_direct), style = MiuixTheme.textStyles.button)
             }
-            GlassDialogButton(
+            SkinGlassDialogButton(
                 onClick = onMirror,
                 role = GlassDialogButtonRole.Normal,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(AppStrings.get(R.string.dl_kernel_github_mirror), style = MiuixTheme.textStyles.button)
             }
-            GlassDialogButton(
+            SkinGlassDialogButton(
                 onClick = onDismiss,
                 role = GlassDialogButtonRole.Normal,
                 modifier = Modifier.fillMaxWidth()
@@ -959,14 +960,16 @@ private fun KernelProgressDialog(
                         0f
                     }
                     if (known) {
-                        YunXWavyProgress(
-                            progress = { fraction },
+                        LinearProgressIndicator(
+                            progress = fraction,
                             modifier = Modifier.fillMaxWidth(),
-                            color = MiuixTheme.colorScheme.primary,
-                            trackColor = MiuixTheme.colorScheme.surfaceContainerHighest
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = MiuixTheme.colorScheme.primary,
+                                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                            ),
                         )
                     } else {
-                        YunXWavyLoading(modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     Text(
                         text = buildString {
@@ -986,11 +989,13 @@ private fun KernelProgressDialog(
                     )
                 }
                 merging != null -> {
-                    YunXWavyProgress(
-                        progress = { (merging.percent / 100f).coerceIn(0f, 1f) },
+                    LinearProgressIndicator(
+                        progress = (merging.percent / 100f).coerceIn(0f, 1f),
                         modifier = Modifier.fillMaxWidth(),
-                        color = MiuixTheme.colorScheme.primary,
-                        trackColor = MiuixTheme.colorScheme.surfaceContainerHighest
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = MiuixTheme.colorScheme.primary,
+                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                        ),
                     )
                     Text(
                         text = AppStrings.get(R.string.dl_kernel_merging_percent, merging.percent),
@@ -999,10 +1004,10 @@ private fun KernelProgressDialog(
                     )
                 }
                 phase is KernelProvisioner.Phase.Importing -> {
-                    YunXWavyLoading(modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
                 !finished -> {
-                    YunXWavyLoading(modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
 
@@ -1019,7 +1024,7 @@ private fun KernelProgressDialog(
             }
 
             if (finished) {
-                GlassDialogButton(
+                SkinGlassDialogButton(
                     onClick = onDismiss,
                     role = GlassDialogButtonRole.Primary,
                     modifier = Modifier.fillMaxWidth(),
@@ -1027,7 +1032,7 @@ private fun KernelProgressDialog(
                     Text(AppStrings.get(R.string.em_log_disabled), style = MiuixTheme.textStyles.button)
                 }
             } else {
-                GlassDialogButton(
+                SkinGlassDialogButton(
                     onClick = onCancel,
                     role = GlassDialogButtonRole.Destructive,
                     modifier = Modifier.fillMaxWidth(),
@@ -1072,7 +1077,7 @@ private fun EngineSectionHeader(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(rememberSquircleShape(12.dp))
+                .clip(rememberSkinShape(12.dp))
                 .background(container),
             contentAlignment = Alignment.Center
         ) {
@@ -1089,7 +1094,7 @@ private fun EngineSectionHeader(
             Surface(
                 color = MiuixTheme.colorScheme.primaryContainer,
                 contentColor = MiuixTheme.colorScheme.onPrimaryContainer,
-                shape = rememberSquircleShape(6.dp)
+                shape = rememberSkinShape(6.dp)
             ) {
                 Text(
                     badge,

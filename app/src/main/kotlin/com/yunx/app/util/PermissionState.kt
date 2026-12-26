@@ -27,6 +27,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
@@ -45,6 +46,14 @@ import androidx.core.content.ContextCompat
  *   所以本文件只提供状态查询 + 跳系统设置页的工具方法。
  */
 object PermissionState {
+
+    /** COUI 公开进度/材质 API 的最低运行时能力（API 33）。 */
+    @ChecksSdkIntAtLeast(api = 33)
+    fun supportsCouiApi33Ui(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    /** COUI 34 级原生交互控件的运行时能力。 */
+    @ChecksSdkIntAtLeast(api = 34)
+    fun supportsCouiApi34Ui(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     /** 通知是否可用（13+ 需运行时授权且总开关未关；低版本只看总开关） */
     fun notificationsEnabled(context: Context): Boolean =

@@ -33,6 +33,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.Orientation
@@ -50,24 +51,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.icon.Icon
+import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
 import com.yunx.app.ui.components.CouiSettingsButton
 import com.yunx.app.ui.components.CouiSettingsGroup
 import com.yunx.app.ui.components.CouiSettingsScaffold
-import com.yunx.app.ui.components.rememberSymbolVector
 import com.yunx.app.util.PermissionState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.Gift
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.symbol.Symbol
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -79,9 +75,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
@@ -90,15 +87,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.yunx.app.R
 import com.yunx.app.ui.SnackbarController
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
 import java.io.File
 import java.io.FileOutputStream
@@ -109,10 +103,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 支持开发页（COUI-Kit 设置域统一体系 + 赞助码堆叠轮播卡片）。
@@ -152,12 +142,12 @@ fun SupportScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .squircleClip(24.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .background(
                         brush = Brush.linearGradient(
                             listOf(
                                 CouiTheme.colorScheme.controlAccent,
-                                MiuixTheme.colorScheme.surfaceContainerHigh
+                                CouiTheme.colorScheme.card
                             )
                         )
                     )
@@ -167,16 +157,15 @@ fun SupportScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .squircleBackground(
-                                color = MiuixTheme.colorScheme.surface.copy(alpha = 0.25f),
-                                cornerRadius = 14.dp,
+                            .background(
+                                color = CouiTheme.colorScheme.card.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(14.dp),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Symbol(
-                            symbol = MiuixIcons.Symbol.Gift,
+                        Icon(
+                            imageVector = CouiIcons.Filled.Favorite,
                             contentDescription = null,
-                            weight = SymbolWeights.Medium,
                             tint = CouiTheme.colorScheme.onAccent,
                             modifier = Modifier.size(26.dp)
                         )
@@ -217,10 +206,9 @@ fun SupportScreen(
                         .padding(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Symbol(
-                        symbol = MiuixIcons.Symbol.Gift,
+                    Icon(
+                        imageVector = CouiIcons.Filled.Favorite,
                         contentDescription = null,
-                        weight = SymbolWeights.Medium,
                         tint = CouiTheme.colorScheme.controlAccent,
                         modifier = Modifier.size(20.dp)
                     )
@@ -258,10 +246,9 @@ fun SupportScreen(
                     .padding(horizontal = 16.dp)
                     .height(48.dp),
                 leadingIcon = {
-                    Symbol(
-                        symbol = MiuixIcons.Symbol.Download,
+                    Icon(
+                        imageVector = CouiIcons.Filled.Transfer,
                         contentDescription = null,
-                        weight = SymbolWeights.Medium,
                         tint = CouiTheme.colorScheme.onAccent,
                         modifier = Modifier.size(18.dp),
                     )
@@ -605,20 +592,20 @@ private fun SponsorCardStack(
                             .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
                             .background(
                                 color = if (active) {
-                                    MiuixTheme.colorScheme.primary
+                                    CouiTheme.colorScheme.controlAccent
                                 } else {
-                                    MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.35f)
+                                    CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                                 },
                                 shape = CircleShape
                             )
                     )
                 }
             }
-            Text(
+            CouiText(
                 text = AppStrings.get(R.string.vm_support_swipe_hint),
                 modifier = Modifier.padding(top = 6.dp),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary.copy(alpha = 0.7f)
+                kind = CouiTextKind.GroupFooter,
+                color = CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         }
     }
@@ -631,8 +618,7 @@ private fun SponsorCardStack(
  * 三者一起变，用户才分得清「这是两张牌」。用插值而不是 `if (isFront)` 是因为：换牌瞬间若颜色
  * 硬切，卡片会闪一下（拖动过程中它也在从底变顶）。
  *
- * ★ Miuix 版实现：用 `Surface` 的 color / border / shadowElevation 承载「底色暗一档 + 描边 + 投影」
- *   （Miuix 的 Card 不支持自定义描边与投影），视觉语言仍是本项目的卡片/胶囊风格。
+ * 轮廓使用 `CouiShape`，颜色使用 COUI 色板；描边与投影随前后关系连续变化。
  */
 @Composable
 private fun SponsorCodeCard(
@@ -642,20 +628,28 @@ private fun SponsorCodeCard(
     modifier: Modifier = Modifier
 ) {
     val frontness = (1f - backness).coerceIn(0f, 1f)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = rememberSquircleShape(24.dp),
-        color = lerp(
-            MiuixTheme.colorScheme.surfaceContainerHighest,
-            MiuixTheme.colorScheme.surfaceContainer,
-            frontness
-        ),
-        contentColor = MiuixTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f * backness)
-        ),
-        shadowElevation = lerp(12.dp, 2.dp, frontness)
+    val cardShape = CouiShape(24.dp, 3f)
+    val tagShape = CouiShape(11.dp, 2.5f)
+    val qrShape = CouiShape(16.dp, 2.5f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(lerp(12.dp, 2.dp, frontness), cardShape)
+            .border(
+                BorderStroke(
+                    width = 1.dp,
+                    color = CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * backness)
+                ),
+                cardShape,
+            )
+            .background(
+                color = lerp(
+                    CouiTheme.colorScheme.card,
+                    CouiTheme.colorScheme.surface,
+                    frontness,
+                ),
+                shape = cardShape,
+            )
     ) {
         Column(
             modifier = Modifier
@@ -665,58 +659,66 @@ private fun SponsorCodeCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Favorites),
+                    imageVector = CouiIcons.Filled.Favorite,
                     contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
+                    tint = CouiTheme.colorScheme.controlAccent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                CouiText(
                     text = AppStrings.get(R.string.vm_support_wechat_donate),
-                    style = MiuixTheme.textStyles.subtitle,
-                    fontWeight = FontWeight.Medium
+                    kind = CouiTextKind.ItemTitle,
+                    color = CouiTheme.colorScheme.onSurface,
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
             // 角色标签：两张码靠它区分
-            Surface(
-                shape = rememberSquircleShape(11.dp),
-                color = MiuixTheme.colorScheme.primaryContainer
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = CouiTheme.colorScheme.controlAccent.copy(alpha = 0.14f),
+                        shape = tagShape,
+                    )
             ) {
-                Text(
+                CouiText(
                     text = stringResource(card.roleRes),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onPrimaryContainer
+                    kind = CouiTextKind.Chip,
+                    color = CouiTheme.colorScheme.controlAccent,
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
 
             // 二维码图片（纯白底圆角卡片内展示：二维码需高对比度才好扫）
-            Surface(
+            Box(
                 modifier = Modifier.size(240.dp),
-                shape = rememberSquircleShape(16.dp),
-                color = Color.White
+                contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    painter = painterResource(card.drawableRes),
-                    contentDescription = AppStrings.get(
-                        R.string.vm_support_qr_content_desc,
-                        stringResource(card.roleRes),
-                        contentDescriptionSuffix
-                    ),
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(10.dp),
-                    contentScale = ContentScale.Fit
-                )
+                        .background(Color.White, qrShape)
+                ) {
+                    Image(
+                        painter = painterResource(card.drawableRes),
+                        contentDescription = AppStrings.get(
+                            R.string.vm_support_qr_content_desc,
+                            stringResource(card.roleRes),
+                            contentDescriptionSuffix
+                        ),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(10.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
+            CouiText(
                 text = stringResource(card.hintRes),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                kind = CouiTextKind.ItemSummary,
+                color = CouiTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

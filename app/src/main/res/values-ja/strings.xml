@@ -300,6 +300,7 @@
     <string name="settings_github_repo_no_browser">ブラウザが見つかりません。リンクをコピーしました：%1$s</string>
     <string name="settings_diagnostic_path">詳細ログは Android/data/%1$s/files/diagnostic_logs に書き込みます</string>
     <string name="settings_diag_zip_shared">診断ログをまとめて共有しました（%1$s）</string>
+    <string name="theme_ui_skin_section">インターフェースのスキン</string>
     <string name="theme_bottom_bar_section">下部ナビゲーションバー</string>
     <string name="theme_bottom_bar_desc">下部ナビゲーションバーのスタイルを選択</string>
     <string name="theme_bottom_bar_liquid">リキッドグラス</string>

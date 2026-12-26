@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.yunx.app.ui.components.SymbolBackIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,8 +64,8 @@ import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import com.yunx.app.ui.skin.SkinGlassIconButton as GlassIconButton
+import com.yunx.app.ui.skin.SkinGlassTopAppBar as GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.MarkAllAsRead
@@ -72,26 +73,23 @@ import top.yukonga.miuix.kmp.icon.symbol.NotificationReminders
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import com.yunx.app.ui.theme.ListGroupGap
-import com.yunx.app.ui.theme.listGroupShape
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.CardDefaults
+import com.yunx.app.ui.skin.CircularProgressIndicator
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.PullToRefresh
+import com.yunx.app.ui.skin.rememberPullToRefreshState
+import com.yunx.app.ui.skin.rememberSkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinScaffold as Scaffold
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 公告列表页（全屏叠加页，从顶栏公告图标做容器变换进来）。
@@ -119,13 +117,14 @@ fun AnnouncementListPage(
     modifier: Modifier = Modifier
 ) {
 
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberSkinChromeScrollBehavior()
     val backdrop = rememberBlurBackdrop()
     val haptics = rememberHaptics()
 
     CompositionLocalProvider(LocalBlurBackdrop provides backdrop) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        scrollBehavior = scrollBehavior,
         topBar = {
             GlassTopAppBar(
                 title = AppStrings.get(R.string.vm_announcements_title),
@@ -206,7 +205,14 @@ fun AnnouncementListPage(
                         verticalArrangement = Arrangement.spacedBy(ListGroupGap)
                     ) {
                         itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
-                            val rowShape = listGroupShape(index, state.items.size)
+                            val topCorner = if (index == 0) 16.dp else 2.dp
+                            val bottomCorner = if (index == state.items.lastIndex) 16.dp else 2.dp
+                            val rowShape = RoundedCornerShape(
+                                topStart = topCorner,
+                                topEnd = topCorner,
+                                bottomStart = bottomCorner,
+                                bottomEnd = bottomCorner,
+                            )
                             val boundsModifier = with(sharedScope) {
                                 Modifier.sharedBounds(
                                     rememberSharedContentState(announcementSharedKey(item.id)),
@@ -259,13 +265,12 @@ private fun AnnouncementRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 列表组分段圆角：miuix Card 没有 shape 参数，首/中/末的差异靠外侧 clip 裁出来
-    // （Card 自带底色，不再单独给 surfaceContainerLow）
+    // 分段圆角由外层裁切统一保持，卡片交互交给当前皮肤。
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onClick),
+            .clip(shape),
+        onClick = onClick,
         colors = CardDefaults.defaultColors()
     ) {
         Row(modifier = Modifier.padding(14.dp)) {
@@ -359,7 +364,7 @@ private fun AnnouncementRow(
                 RemoteImage(
                     url = cover,
                     contentDescription = null,
-                    shape = rememberSquircleShape(12.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.size(72.dp)
                 )
             }
@@ -367,7 +372,7 @@ private fun AnnouncementRow(
     }
 }
 
-/** 公告标签（置顶 / 最新）：使用 GPU SDF squircleBackground，与收藏页平台标签同一套观感 */
+/** 公告标签（置顶 / 最新）。 */
 @Composable
 internal fun AnnouncementChip(
     text: String,
@@ -377,7 +382,7 @@ internal fun AnnouncementChip(
 ) {
     Box(
         modifier = modifier
-            .squircleBackground(color = containerColor, cornerRadius = 6.dp)
+            .background(color = containerColor, shape = RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {

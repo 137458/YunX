@@ -51,6 +51,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,10 +65,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,25 +95,29 @@ import com.yunx.app.ui.components.blurBackdropSource
 import com.yunx.app.ui.components.rememberBlurBackdrop
 import com.yunx.app.ui.components.rememberHaptics
 import com.yunx.app.ui.components.rememberSymbolVector
-import com.yunx.app.ui.theme.rememberSquircleShape
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.Card
+import com.yunx.app.ui.skin.Checkbox
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.IconButton
+import com.yunx.app.ui.skin.LinearProgressIndicator
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.ProgressIndicatorDefaults
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.SkinGlassDialogButton as GlassDialogButton
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.UiSkin
+import com.yunx.app.ui.skin.rememberSkinShape
 import com.yunx.app.ui.util.installApk
 import com.yunx.app.ui.util.openSavedFile
 import com.yunx.app.ui.viewmodel.DownloadViewModel
 import com.yunx.app.util.ByteFormat
 import com.yunx.app.util.PermissionState
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.CardDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -128,13 +136,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.SystemUpdate
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.yunx.app.ui.skin.overScrollVertical
+import com.yunx.app.ui.skin.scrollEndHaptic
 
 /**
  * 下载页：任务列表（分片多线程下载 / 断点续传）、进度展示、暂停/继续/删除/打开。
@@ -169,8 +173,8 @@ private fun buildDownloadEntries(tasks: List<DownloadTaskEntity>): List<Download
 }
 
 @Composable
-fun DownloadScreen(
-    scrollBehavior: ScrollBehavior,
+internal fun DownloadScreen(
+    scrollBehavior: SkinChromeScrollBehavior,
     viewModel: DownloadViewModel,
     /** 下载调试开关（设置 → 关于云析 → 长按 → 开发调试）：开启后长按任务菜单里出现「调试信息」 */
     downloadDebug: Boolean = false,
@@ -328,32 +332,48 @@ fun DownloadScreen(
                 }
             }
 
-            // 悬浮添加下载任务按钮（Miuix Glass 体系：采样同级列表 backdrop）
-            GlassFloatingActionButton(
-                onClick = {
-                    if (!PermissionState.storageGranted(context)) {
-                        permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else {
-                        showAddDialog = true
-                    }
-                },
-                backdrop = listBackdrop,
-                size = 52.dp,
-                shape = fabGlassShape,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
-                        bottom = 16.dp + scaffoldPadding.calculateBottomPadding()
-                    ),
-            ) {
-                Symbol(
-                    symbol = MiuixIcons.Symbol.Add,
-                    contentDescription = AppStrings.get(R.string.dl_add_task),
-                    weight = SymbolWeights.Medium,
-                    tint = MiuixTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp)
+            val addTask: () -> Unit = {
+                if (!PermissionState.storageGranted(context)) {
+                    permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    showAddDialog = true
+                }
+            }
+            val fabModifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(
+                    end = 16.dp + scaffoldPadding.calculateEndPadding(layoutDirection),
+                    bottom = 16.dp + scaffoldPadding.calculateBottomPadding(),
                 )
+            val addIcon: @Composable () -> Unit = {
+                Icon(
+                    imageVector = rememberSymbolVector(MiuixIcons.Symbol.Add, SymbolWeights.Medium),
+                    contentDescription = AppStrings.get(R.string.dl_add_task),
+                    tint = MiuixTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            if (LocalUiSkin.current == UiSkin.COUI) {
+                Button(
+                    onClick = addTask,
+                    modifier = fabModifier.size(52.dp),
+                    minWidth = 52.dp,
+                    minHeight = 52.dp,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    insideMargin = PaddingValues(0.dp),
+                ) {
+                    addIcon()
+                }
+            } else {
+                GlassFloatingActionButton(
+                    onClick = addTask,
+                    backdrop = listBackdrop,
+                    size = 52.dp,
+                    shape = fabGlassShape,
+                    modifier = fabModifier,
+                ) {
+                    addIcon()
+                }
             }
         }
 
@@ -405,20 +425,22 @@ fun DownloadScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .squircleClip(10.dp)
-                            .clickable {
-                                haptics.tick()
-                                deleteAllLocal = !deleteAllLocal
-                            }
+                            .clip(RoundedCornerShape(10.dp))
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = deleteAllLocal,
+                                role = Role.Checkbox,
+                                onValueChange = {
+                                    haptics.tick()
+                                    deleteAllLocal = it
+                                },
+                            )
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             state = ToggleableState(deleteAllLocal),
-                            onClick = {
-                                haptics.tick()
-                                deleteAllLocal = !deleteAllLocal
-                            }
+                            onClick = null,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -533,20 +555,22 @@ private fun DeleteConfirmDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .squircleClip(10.dp)
-                        .clickable {
-                            haptics.tick()
-                            deleteLocal = !deleteLocal
-                        }
+                        .clip(RoundedCornerShape(10.dp))
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = deleteLocal,
+                            role = Role.Checkbox,
+                            onValueChange = {
+                                haptics.tick()
+                                deleteLocal = it
+                            },
+                        )
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(
                         state = ToggleableState(deleteLocal),
-                        onClick = {
-                            haptics.tick()
-                            deleteLocal = !deleteLocal
-                        }
+                        onClick = null,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -628,21 +652,23 @@ private fun FolderDownloadGroup(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors()
     ) {
         Column {
             // 头部：点击展开/收起
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (expanded) AppStrings.get(R.string.dl_collapse) else AppStrings.get(R.string.dl_expand),
+                    ) { expanded = !expanded }
                     .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 文件夹图标（圆角方块，主色容器）
                 Surface(
                     modifier = Modifier.size(44.dp),
-                    shape = rememberSquircleShape(14.dp),
+                    shape = rememberSkinShape(14.dp),
                     color = MiuixTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -678,19 +704,13 @@ private fun FolderDownloadGroup(
                         color = MiuixTheme.colorScheme.onSurfaceSecondary
                     )
                 }
-                // 总体进度徽标（Miuix GPU SDF squircleBackground）
-                Box(
-                    modifier = Modifier
-                        .squircleBackground(
-                            color = if (done) {
-                                MiuixTheme.colorScheme.secondaryContainer
-                            } else {
-                                MiuixTheme.colorScheme.surfaceContainerHighest
-                            },
-                            cornerRadius = 10.dp
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    color = if (done) {
+                        MiuixTheme.colorScheme.secondaryContainer
+                    } else {
+                        MiuixTheme.colorScheme.surfaceContainerHighest
+                    },
+                    shape = rememberSkinShape(10.dp),
                 ) {
                     Text(
                         text = when {
@@ -705,7 +725,8 @@ private fun FolderDownloadGroup(
                             MiuixTheme.colorScheme.onSecondaryContainer
                         } else {
                             MiuixTheme.colorScheme.onSurfaceSecondary
-                        }
+                        },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
                 Spacer(modifier = Modifier.width(2.dp))
@@ -800,7 +821,7 @@ private enum class TaskRowDensity(
 
     @Composable
     fun resolveIconShape(): Shape =
-        if (this == Compact) rememberSquircleShape(9.dp) else CircleShape
+        if (this == Compact) rememberSkinShape(9.dp) else CircleShape
 }
 
 /**
@@ -840,7 +861,7 @@ private fun DownloadTaskRow(
         colors = if (density.nestedContainer) {
             CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer)
         } else {
-            CardDefaults.defaultColors()
+            null
         }
     ) {
         Column(

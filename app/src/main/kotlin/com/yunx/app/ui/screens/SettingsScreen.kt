@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
@@ -68,7 +66,6 @@ import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.dialog.CouiSingleChoiceItem
-import com.itos.coui.scroll.couiVerticalScroll
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
@@ -99,10 +96,8 @@ import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.MiuixSettingsHomeScreen
+import com.yunx.app.ui.skin.SettingsHomeActions
 
 /** 可选的下载线程数档位（最高 512） */
 private val threadOptions = listOf(1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
@@ -146,7 +141,7 @@ private fun openNotificationSettings(context: Context) {
  */
 @Composable
 fun SettingsScreen(
-    scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
+    scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior = top.yukonga.miuix.kmp.basic.MiuixScrollBehavior(),
     onThemeClick: () -> Unit,
     onAboutClick: () -> Unit,
     onSupportClick: () -> Unit,
@@ -165,6 +160,41 @@ fun SettingsScreen(
     /** 隐藏调试菜单：强制弹出更新弹窗（不看版本号，仅用于预览 UI） */
     onPreviewUpdateDialog: () -> Unit,
     modifier: Modifier = Modifier
+) {
+    MiuixSettingsHomeScreen(
+        actions = SettingsHomeActions(
+            onThemeClick = onThemeClick,
+            onAboutClick = onAboutClick,
+            onSupportClick = onSupportClick,
+            linkOpenRowModifier = linkOpenRowModifier,
+            multiAccountRowModifier = multiAccountRowModifier,
+            onLinkOpenClick = onLinkOpenClick,
+            onMultiAccountDownloadClick = onMultiAccountDownloadClick,
+            onLanguageClick = onLanguageClick,
+            backupManager = backupManager,
+            onCheckUpdate = onCheckUpdate,
+            onPreviewUpdateDialog = onPreviewUpdateDialog,
+        ),
+        scrollBehavior = scrollBehavior,
+        modifier = modifier,
+    )
+}
+
+/** MIUIX 设置页的完整业务实现；COUI adapter 复用同一组动作与状态契约。 */
+@Composable
+internal fun SettingsScreenContent(
+    onThemeClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onSupportClick: () -> Unit,
+    linkOpenRowModifier: Modifier = Modifier,
+    multiAccountRowModifier: Modifier = Modifier,
+    onLinkOpenClick: () -> Unit,
+    onMultiAccountDownloadClick: () -> Unit,
+    onLanguageClick: () -> Unit,
+    backupManager: AuthBackupManager,
+    onCheckUpdate: () -> Unit,
+    onPreviewUpdateDialog: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val showThreadsSheet = remember { mutableStateOf(false) }
     val showLogSheet = remember { mutableStateOf(false) }
@@ -279,8 +309,6 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .couiVerticalScroll(rememberScrollState())
             .padding(
                 top = scaffoldPadding.calculateTopPadding() + 8.dp,
                 bottom = scaffoldPadding.calculateBottomPadding() + 16.dp

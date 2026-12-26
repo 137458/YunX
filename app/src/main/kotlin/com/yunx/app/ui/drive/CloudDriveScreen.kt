@@ -27,31 +27,34 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.yunx.app.R
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.data.network.model.ShareInfo
 import com.yunx.app.data.upload.UploadProgress
-import com.yunx.app.R
+import com.yunx.app.ui.SnackbarController
 import com.yunx.app.ui.components.FileNameText
 import com.yunx.app.ui.components.OperationSheet
 import com.yunx.app.ui.components.rememberSymbolVector
@@ -64,26 +67,27 @@ import com.yunx.app.ui.screens.CloudDriveErrorView
 import com.yunx.app.ui.screens.CloudDriveLoadingView
 import com.yunx.app.ui.screens.CloudDriveRenameDialog
 import com.yunx.app.ui.screens.CloudDriveScaffold
-import com.yunx.app.ui.screens.rememberUploadPicker
 import com.yunx.app.ui.screens.ShareResultDialog
 import com.yunx.app.ui.screens.UploadProgressDialog
-import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.screens.rememberUploadPicker
+import com.yunx.app.ui.skin.Icon
+import com.yunx.app.ui.skin.LocalUiSkin
+import com.yunx.app.ui.skin.SkinChromeScrollBehavior
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.UiSkin
 import com.yunx.app.ui.theme.effectsDefault
 import com.yunx.app.ui.theme.effectsFast
-import com.yunx.app.ui.theme.rememberSquircleShape
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
 
 /** 文件操作抽屉的步骤 */
 private enum class DriveStep { MENU, MOVE, SHARE, RENAME, DELETE }
@@ -99,7 +103,7 @@ private enum class DriveStep { MENU, MOVE, SHARE, RENAME, DELETE }
  *   包装层可在钩子里弹窗并在用户确认后调用 proceed；其余平台直接 proceed。
  */
 @Composable
-fun CloudDriveBrowser(
+internal fun CloudDriveBrowser(
     spec: DriveSpec,
     state: CloudDriveUiState,
     moveState: CloudDriveUiState,
@@ -109,7 +113,7 @@ fun CloudDriveBrowser(
     operating: Boolean,
     shareResult: ShareInfo?,
     actions: DriveActions,
-    scrollBehavior: ScrollBehavior,
+    scrollBehavior: SkinChromeScrollBehavior,
     onExit: () -> Unit,
     onDownloadStarted: () -> Unit,
     downloadLink: DownloadLink?,
@@ -200,6 +204,7 @@ fun CloudDriveBrowser(
 
     Surface(
         modifier = modifier.fillMaxSize(),
+        shape = RectangleShape,
         color = MiuixTheme.colorScheme.surface
     ) {
         AnimatedContent(
@@ -295,7 +300,7 @@ fun CloudDriveBrowser(
     val sheetStepActive = actionFile != null &&
         (step == DriveStep.MENU || step == DriveStep.MOVE || step == DriveStep.SHARE)
 
-    // 统一文件操作抽屉（常驻 OperationSheet + miuix-glass 玻璃表面 + AnimatedContent 弹窗内步骤切换，符合 §3.13）
+    // 统一双皮肤文件操作抽屉，AnimatedContent 在同一弹窗内切换步骤，符合 §3.13。
     OperationSheet(
         show = sheetStepActive && sheetFile != null,
         busy = operating,
@@ -488,13 +493,18 @@ private fun DriveActionHeader(file: ShareFile, folderIcon: ImageVector) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = rememberSquircleShape(12.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 val fileDownloadIcon = rememberSymbolVector(MiuixIcons.Symbol.Download)
+                val displayedFolderIcon = if (LocalUiSkin.current == UiSkin.COUI) {
+                    rememberSymbolVector(MiuixIcons.Symbol.Folder)
+                } else {
+                    folderIcon
+                }
                 Icon(
-                    imageVector = if (file.isdir) folderIcon else fileDownloadIcon,
+                    imageVector = if (file.isdir) displayedFolderIcon else fileDownloadIcon,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)

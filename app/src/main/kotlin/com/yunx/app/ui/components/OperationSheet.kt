@@ -33,9 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.layout.DialogDefaults
+import com.yunx.app.ui.skin.SkinGlassBottomSheet
+import com.yunx.app.ui.skin.SkinGlassDialog
 
 internal val LocalFileOperationBusy = staticCompositionLocalOf { false }
 
@@ -60,9 +60,9 @@ internal fun rememberOperationSheetState(busy: Boolean): OperationSheetState =
     rememberOperationSheetState()
 
 /**
- * 常驻型玻璃操作抽屉外壳（基于 Miuix 0.9.5-rc06 原生 `GlassBottomSheet`）：
- * - 自带 `SheetMotion.Glass` HyperOS 启动器原生弹簧入/退场动效与 `LocalGlassSheetOpaqueCards` 卡片联动；
- * - API 33+ 且存在页面 [backdrop] 时自动呈现玻璃模糊材质与辉光描边，否则无感回退不透明容器色；
+ * 常驻型双皮肤操作抽屉外壳：
+ * - Miuix 使用原生 `GlassBottomSheet`；COUI 使用原生 `BottomSheet`，各自负责窗口材质与动效；
+ * - 材质能力不足或缺少窗口采样源时回退不透明容器；
  * - 调用处保持常驻并由 [show] 驱动入/退场动画，不再因 `if (show)` 提前卸载丢失退场动画；
  * - [busy] 期间禁止下滑、返回键与点外部关闭，并经 [LocalFileOperationBusy] 下发给行级操作项。
  */
@@ -76,7 +76,7 @@ internal fun OperationSheet(
     backdrop: Backdrop? = LocalBlurBackdrop.current,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    GlassBottomSheet(
+    SkinGlassBottomSheet(
         show = show,
         backdrop = backdrop,
         title = title,
@@ -114,7 +114,7 @@ internal fun OperationSheet(
         onDispose { sheetState.hideCallback = null }
     }
 
-    GlassBottomSheet(
+    SkinGlassBottomSheet(
         show = visible,
         backdrop = backdrop,
         allowDismiss = !busy,
@@ -135,9 +135,9 @@ internal fun OperationSheet(
 }
 
 /**
- * 全仓统一常驻型玻璃弹窗封装（基于 Miuix 0.9.5-rc06 原生 `GlassDialog`）：
- * - 自带 `DialogMotion.Glass` 缩放淡入/退场弹簧动画与预测性返回；
- * - 默认读取当前页面 [LocalBlurBackdrop]，API 33+ 呈现实时玻璃模糊与边缘辉光，低版本自动退回不透明容器色；
+ * 全仓统一常驻型双皮肤弹窗封装：
+ * - Miuix 使用原生 `GlassDialog`；COUI 使用支持自由内容槽的原生居中面板，不伪造操作按钮；
+ * - 默认读取当前页面采样源，材质不可用时自动退回不透明容器色；
  * - 调用处务必保持常驻组合，仅通过 [show] 控制显隐以保留完整退场动画。
  */
 @Composable
@@ -153,7 +153,7 @@ fun GlassOverlayDialog(
     insideMargin: DpSize = DialogDefaults.insideMargin,
     content: @Composable () -> Unit,
 ) {
-    GlassDialog(
+    SkinGlassDialog(
         show = show,
         onDismissRequest = onDismissRequest,
         backdrop = backdrop,

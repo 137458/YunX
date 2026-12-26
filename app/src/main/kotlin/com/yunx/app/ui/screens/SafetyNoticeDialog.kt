@@ -44,16 +44,17 @@ import androidx.compose.ui.unit.sp
 import com.yunx.app.R
 import com.yunx.app.ui.AppSnackbarHost
 import com.yunx.app.ui.SnackbarController
+import com.yunx.app.ui.components.GlassOverlayDialog
 import com.yunx.app.ui.rememberGlobalSnackbarHostState
+import com.yunx.app.ui.skin.Button
+import com.yunx.app.ui.skin.ButtonDefaults
+import com.yunx.app.ui.skin.Surface
+import com.yunx.app.ui.skin.Text
+import com.yunx.app.ui.skin.TextButton
+import com.yunx.app.ui.skin.SkinTheme
+import com.yunx.app.ui.skin.rememberSkinShape
 import com.yunx.app.util.TextCipher
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SafetyNoticeDialog() {
@@ -73,7 +74,7 @@ fun SafetyNoticeDialog() {
 
     if (!visible) return
 
-    WindowDialog(
+    GlassOverlayDialog(
         show = visible,
         onDismissRequest = {
             // 点弹窗外部只关闭，不写入「已知晓」：否则用户误触一次后安全提示永久不再出现
@@ -88,14 +89,14 @@ fun SafetyNoticeDialog() {
                     .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
-                top.yukonga.miuix.kmp.basic.Surface(
-                    shape = com.yunx.app.ui.theme.rememberSquircleShape(6.dp),
-                    color = MiuixTheme.colorScheme.secondaryVariant
+                Surface(
+                    shape = rememberSkinShape(6.dp),
+                    color = SkinTheme.colorScheme.secondaryVariant
                 ) {
                     Text(
                         text = stringResource(R.string.sn_official),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSecondaryVariant,
+                        style = SkinTheme.textStyles.body2,
+                        color = SkinTheme.colorScheme.onSecondaryVariant,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
@@ -103,21 +104,21 @@ fun SafetyNoticeDialog() {
             }
             Text(
                 text = stringResource(R.string.sn_body, stringResource(R.string.sn_url)),
-                style = MiuixTheme.textStyles.body1,
+                style = SkinTheme.textStyles.body1,
                 lineHeight = 22.sp,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
             )
-            top.yukonga.miuix.kmp.basic.Surface(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                shape = com.yunx.app.ui.theme.rememberSquircleShape(10.dp),
-                color = MiuixTheme.colorScheme.surfaceContainer
+                shape = rememberSkinShape(10.dp),
+                color = SkinTheme.colorScheme.surfaceContainer
             ) {
                 Text(
                     text = stringResource(R.string.sn_url),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
+                    style = SkinTheme.textStyles.body2,
+                    color = SkinTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                 )
@@ -153,7 +154,7 @@ fun SafetyNoticeDialog() {
                         } else {
                             stringResource(R.string.sn_ack)
                         },
-                        style = MiuixTheme.textStyles.button
+                        style = SkinTheme.textStyles.button
                     )
                 }
             }

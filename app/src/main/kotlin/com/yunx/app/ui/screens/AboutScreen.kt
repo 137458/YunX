@@ -35,12 +35,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -48,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.icon.Icon
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.shape.CouiShape
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
@@ -63,19 +67,9 @@ import com.yunx.app.ui.components.CouiSettingsScaffold
 import com.yunx.app.ui.items.logoRes
 import com.yunx.app.util.AppLinks
 import com.yunx.app.util.AppStrings
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CloudFill
-import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.Symbol
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 关于云析页（COUI-Kit 原生设置页体系 + `miuix-squircle` GPU SDF 平滑圆角）。
+ * 关于云析页（COUI-Kit 原生设置页体系）。
  */
 @Composable
 fun AboutScreen(
@@ -109,7 +103,7 @@ fun AboutScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                CardIcon(MiuixIcons.Symbol.CloudFill)
+                CardIcon(CouiIcons.Filled.CloudData)
                 Spacer(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
@@ -185,7 +179,7 @@ fun AboutScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                CardIcon(MiuixIcons.Symbol.PrivacySecurity)
+                CardIcon(CouiIcons.Filled.PrivacyLock)
                 Spacer(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
@@ -224,12 +218,12 @@ private fun AppHeader(versionName: String, versionCode: Int) {
         Box(
             modifier = Modifier
                 .size(88.dp)
-                .squircleClip(24.dp)
+                    .clip(CouiShape(24.dp))
                 .background(
                     brush = Brush.linearGradient(
                         listOf(
                             CouiTheme.colorScheme.controlAccent,
-                            MiuixTheme.colorScheme.surfaceContainerHigh
+                                CouiTheme.colorScheme.card
                         )
                     )
                 ),
@@ -240,7 +234,7 @@ private fun AppHeader(versionName: String, versionCode: Int) {
                 contentDescription = AppStrings.get(R.string.rs_app_icon_desc),
                 modifier = Modifier
                     .size(88.dp)
-                    .squircleClip(24.dp),
+                    .clip(CouiShape(24.dp)),
                 contentScale = ContentScale.Crop
             )
         }
@@ -304,9 +298,9 @@ private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
         chips.forEach { chip ->
             Row(
                 modifier = Modifier
-                    .squircleSurface(
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                        cornerRadius = 10.dp,
+                    .background(
+                        color = CouiTheme.colorScheme.card,
+                        shape = CouiShape(10.dp),
                     )
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -348,7 +342,7 @@ private fun FeatureContent() {
                     modifier = Modifier
                         .padding(top = 8.dp)
                         .size(6.dp)
-                        .background(CouiTheme.colorScheme.controlAccent, CircleShape)
+                        .background(CouiTheme.colorScheme.controlAccent, CouiShape(999.dp, 2f))
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
@@ -389,9 +383,9 @@ private fun TechContent() {
             techs.forEach { name ->
                 Box(
                     modifier = Modifier
-                        .squircleBackground(
-                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                            cornerRadius = 8.dp,
+                        .background(
+                            color = CouiTheme.colorScheme.card,
+                            shape = CouiShape(8.dp),
                         )
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
@@ -408,20 +402,19 @@ private fun TechContent() {
 
 /** 卡片图标平滑超椭圆底 */
 @Composable
-private fun CardIcon(symbol: VariableSymbol) {
+private fun CardIcon(icon: ImageVector) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .squircleBackground(
-                color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                cornerRadius = 12.dp,
+            .background(
+                color = CouiTheme.colorScheme.card,
+                shape = CouiShape(12.dp),
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Symbol(
-            symbol = symbol,
+        Icon(
+            imageVector = icon,
             contentDescription = null,
-            weight = SymbolWeights.Medium,
             modifier = Modifier.size(20.dp),
             tint = CouiTheme.colorScheme.controlAccent,
         )

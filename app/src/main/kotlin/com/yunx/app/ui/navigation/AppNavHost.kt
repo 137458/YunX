@@ -50,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.itos.coui.menu.ProvideCouiMenuBackdrop
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -94,6 +93,13 @@ import com.yunx.app.ui.screens.MultiAccountDownloadScreen
 import com.yunx.app.ui.screens.OnboardingScreen
 import com.yunx.app.ui.screens.SupportScreen
 import com.yunx.app.ui.screens.ThemeScreen
+import com.yunx.app.ui.skin.LocalSkinPages
+import com.yunx.app.ui.skin.MiuixAboutScreen
+import com.yunx.app.ui.skin.MiuixLanguageScreen
+import com.yunx.app.ui.skin.MiuixLinkOpenScreen
+import com.yunx.app.ui.skin.MiuixMultiAccountDownloadScreen
+import com.yunx.app.ui.skin.MiuixSupportScreen
+import com.yunx.app.ui.skin.MiuixThemeScreen
 import com.yunx.app.ui.theme.AppThemeManager
 import com.yunx.app.ui.theme.BOTTOM_BAR_CONTENT_PADDING_DP
 import com.yunx.app.ui.theme.effectsDefault
@@ -211,8 +217,6 @@ fun AppNavHost(
             bottomInset + 16.dp
         }
 
-        ProvideCouiMenuBackdrop { windowSource ->
-        Box(modifier = Modifier.fillMaxSize().then(windowSource)) {
             NavHost(navController = navController, startDestination = startDestination) {
                 composable<OnboardingRoute>(
                     enterTransition = { EnterTransition.None },
@@ -399,51 +403,91 @@ fun AppNavHost(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    SupportScreen(onBack = { navController.popBackStack() })
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.support(onBack = onBack)
+                    } else {
+                        MiuixSupportScreen(onBack = onBack)
+                    }
                 }
 
                 composable<ThemeRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    ThemeScreen(onBack = { navController.popBackStack() })
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.theme(onBack = onBack)
+                    } else {
+                        MiuixThemeScreen(onBack = onBack)
+                    }
                 }
 
                 composable<LanguageRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    LanguageScreen(onBack = { navController.popBackStack() })
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.language(onBack = onBack)
+                    } else {
+                        MiuixLanguageScreen(onBack = onBack)
+                    }
                 }
 
                 composable<LinkOpenRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    LinkOpenScreen(onBack = { navController.popBackStack() })
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.linkOpen(onBack = onBack)
+                    } else {
+                        MiuixLinkOpenScreen(onBack = onBack)
+                    }
                 }
 
                 composable<MultiAccountDownloadRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    MultiAccountDownloadScreen(onBack = { navController.popBackStack() })
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.multiAccountDownload(onBack = onBack)
+                    } else {
+                        MiuixMultiAccountDownloadScreen(onBack = onBack)
+                    }
                 }
 
                 composable<AboutRoute>(
                     enterTransition = OverlayEnter,
                     popExitTransition = OverlayExit
                 ) {
-                    AboutScreen(
-                        onBack = { navController.popBackStack() },
-                        onPreviewOnboarding = {
+                    val onBack: () -> Unit = { navController.popBackStack() }
+                    val onPreviewOnboarding: () -> Unit = {
                             settings.onboardingShown = false
                             navController.navigate(OnboardingRoute) {
                                 // 与迁移前一致：预览引导时先关掉关于页
                                 popUpTo(AboutRoute) { inclusive = true }
                             }
                         }
-                    )
+                    val skinPages = LocalSkinPages.current
+                    if (skinPages != null) {
+                        skinPages.about(
+                            onBack = onBack,
+                            onPreviewOnboarding = onPreviewOnboarding,
+                        )
+                    } else {
+                        MiuixAboutScreen(
+                            onBack = onBack,
+                            onPreviewOnboarding = onPreviewOnboarding,
+                        )
+                    }
                 }
             }
 
@@ -454,8 +498,6 @@ fun AppNavHost(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = snackbarBottomPadding)
             )
-        }
-        }
     }
 }
 

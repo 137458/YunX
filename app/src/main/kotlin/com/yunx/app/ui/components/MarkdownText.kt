@@ -47,8 +47,9 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.yunx.app.ui.skin.HorizontalDivider
+import com.yunx.app.ui.skin.SkinTheme as MiuixTheme
+import com.yunx.app.ui.skin.Text
 
 /**
  * Markdown 富文本渲染器（标题 / 列表 / 引用分隔线 + 行内加粗与代码）。
@@ -161,7 +162,7 @@ fun MarkdownText(
                 }
 
                 is MarkdownBlock.Divider -> {
-                    top.yukonga.miuix.kmp.basic.HorizontalDivider(
+                    HorizontalDivider(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp),
